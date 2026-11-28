@@ -20,6 +20,8 @@ jobs:
       SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY || 'sb_publishable_nbc_WP9tz7KfkMSKioXptg_QQNtjTlu' }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # para las notas de versión: solo los cambios desde la versión anterior
 
       - uses: actions/setup-java@v4
         with:
@@ -195,17 +197,38 @@ jobs:
       - name: Guardar APK como artefacto
         uses: actions/upload-artifact@v4
         with:
-          name: futbol-fantasy-apk
+          name: PachangaFantasy-apk
           path: app/build/app/outputs/flutter-apk/app-release.apk
+
+      # El APK se llama PachangaFantasy.apk (nombre fijo: el enlace «latest/download/PachangaFantasy.apk» siempre vale)
+      - name: Renombrar el APK
+        run: cp app/build/app/outputs/flutter-apk/app-release.apk PachangaFantasy.apk
+
+      # Notas de esta versión: docs/esta_version.md si cambió en este envío; si no, los títulos de los commits nuevos
+      - name: Notas de la versión
+        run: |
+          ANT=$(git describe --tags --abbrev=0 --match 'v0.9.*' 2>/dev/null || true)
+          {
+            if [ -n "$ANT" ] && git diff --quiet "$ANT" HEAD -- docs/esta_version.md; then
+              echo "### Cambios desde $ANT"
+              echo
+              git log --no-merges --format='- %s' "$ANT"..HEAD
+            else
+              cat docs/esta_version.md
+            fi
+            echo
+            echo "**Descarga:** PachangaFantasy.apk (abajo, en «Assets»)."
+          } > notas_version.md
+          cat notas_version.md
 
       - name: Publicar versión descargable
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v0.9.${{ github.run_number }}
-          name: Pachanga Fantasy 0.9.${{ github.run_number }} · versión de pruebas
-          body_path: docs/novedades.md
-          files: app/build/app/outputs/flutter-apk/app-release.apk
-          prerelease: true
+          name: Pachanga Fantasy 0.9.${{ github.run_number }}
+          body_path: notas_version.md
+          files: PachangaFantasy.apk
+          prerelease: false
           make_latest: true
 
   web:

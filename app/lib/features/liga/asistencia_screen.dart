@@ -125,10 +125,27 @@ class AsistenciaScreen extends ConsumerWidget {
                       Expanded(
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                           Row(children: [
-                            Expanded(
+                            Flexible(
                               child: Text(miembros[f['miembro_id']]?.nombre ?? '…',
                                   overflow: TextOverflow.ellipsis, style: t.titleSmall),
                             ),
+                            // 0065: también los jugadores de liga sin app y los antiguos
+                            if (f['real'] == false || (f['estado'] != null && f['estado'] != 'activo' && f['estado'] != 'pendiente_registro'))
+                              Padding(
+                                padding: const EdgeInsets.only(left: 6),
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                                  decoration: BoxDecoration(
+                                    color: cs.surfaceContainerHighest,
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                  child: Text(
+                                    tr(f['estado'] != 'activo' && f['estado'] != 'pendiente_registro' ? 'ya no está' : 'sin app'),
+                                    style: t.labelSmall,
+                                  ),
+                                ),
+                              ),
+                            const Spacer(),
                             Text(f['pct'] == null ? '—' : '${f['pct']} %', style: t.labelLarge),
                           ]),
                           const SizedBox(height: 4),
