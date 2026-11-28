@@ -202,10 +202,12 @@ jobs:
 
       # El APK se llama PachangaFantasy.apk (nombre fijo: el enlace «latest/download/PachangaFantasy.apk» siempre vale)
       - name: Renombrar el APK
+        working-directory: .
         run: cp app/build/app/outputs/flutter-apk/app-release.apk PachangaFantasy.apk
 
       # Notas de esta versión: docs/esta_version.md si cambió en este envío; si no, los títulos de los commits nuevos
       - name: Notas de la versión
+        working-directory: .
         run: |
           ANT=$(git describe --tags --abbrev=0 --match 'v0.9.*' 2>/dev/null || true)
           {
