@@ -127,9 +127,11 @@ class _PorraTabState extends ConsumerState<PorraTab> {
         child: ListView(padding: const EdgeInsets.fromLTRB(16, 12, 16, 120), children: [
           const AvisoGuia('porra'),
           _cabecera(e),
-          if (e.bote != null && widget.mi.liga.porraModulo('bote')) _Bote(e: e, partidoId: widget.partido.id, onCambio: () => ref.invalidate(porraProvider(widget.partido.id))),
+          if (e.bote != null && widget.mi.liga.porraModulo('bote')) _Bote(e: e, nombres: miembros, partidoId: widget.partido.id, onCambio: () => ref.invalidate(porraProvider(widget.partido.id))),
           if (e.abierta) ..._mercados(e, miembros),
           if (e.abierta && _boleto.isNotEmpty) _tarjetaBoleto(e, miembros),
+          // 0064: lo que has cobrado en este partido (boletos + bote)
+          if (!e.abierta) ...[const SizedBox(height: 12), _MiResultado(e: e, unidad: e.modo == 'dinero' ? 'M' : 'pts')],
           if (e.mias.isNotEmpty) ...[
             const SizedBox(height: 16),
             Tx('Mis boletos', style: Theme.of(context).textTheme.titleMedium),
@@ -460,22 +462,36 @@ class _RankingPorra extends ConsumerWidget {
         padding: const EdgeInsets.all(12),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Tx('🎯 Resumen de aciertos', style: t.titleMedium),
-          Tx('Boletos y bote de cada jugador. Todo es público en la liga.', style: t.bodySmall),
+          Tx('Toda la temporada en esta liga. Balance = lo cobrado menos lo jugado. Todo es público.', style: t.bodySmall),
           for (final (i, x) in r.take(10).indexed)
-            ListTile(
-              dense: true,
-              contentPadding: EdgeInsets.zero,
-              leading: Text('${i + 1}.', style: t.titleSmall),
-              title: Text(miembros[x['miembro_id']]?.nombre ?? (x['nombre'] as String?) ?? '…'),
-              subtitle: Text([
-                if (((x['boletos'] as num?) ?? 0) > 0) trf('{a} de {b} boletos ganados', {'a': x['aciertos'], 'b': x['boletos']}),
-                if (((x['quinielas'] as num?) ?? 0) > 0)
-                  trf('bote: {p} plenos y {s} 1X2 en {q}', {'p': x['plenos'], 's': x['signos'], 'q': x['quinielas']}),
-              ].join(' · ')),
-              trailing: Text(
-                  '${((x['beneficio_total'] ?? x['beneficio']) as num) >= 0 ? '+' : ''}${((x['beneficio_total'] ?? x['beneficio']) as num).toStringAsFixed(1).replaceAll('.', ',')} $unidad',
-                  style: AppTheme.tabular(t.titleSmall)),
-            ),
+            () {
+              String n(num v) => v.toStringAsFixed(v == v.roundToDouble() ? 0 : 1).replaceAll('.', ',');
+              final balance = ((x['beneficio_total'] ?? x['beneficio']) as num);
+              final boletos = ((x['boletos'] as num?) ?? 0).toInt(), quinielas = ((x['quinielas'] as num?) ?? 0).toInt();
+              final plenos = ((x['plenos'] as num?) ?? 0).toInt(), signos = ((x['signos'] as num?) ?? 0).toInt();
+              return ListTile(
+                dense: true,
+                contentPadding: EdgeInsets.zero,
+                leading: Text('${i + 1}.', style: t.titleSmall),
+                title: Text(miembros[x['miembro_id']]?.nombre ?? (x['nombre'] as String?) ?? '…'),
+                subtitle: Text([
+                  [
+                    if (boletos > 0) trf('Boletos: {a} de {b} acertados', {'a': x['aciertos'], 'b': boletos}),
+                    if (quinielas > 0)
+                      trf('Bote: {p} y {s} en {q}', {
+                        'p': plenos == 1 ? tr('1 pleno') : trf('{n} plenos', {'n': plenos}),
+                        's': signos == 1 ? tr('1 acierto de 1X2') : trf('{n} aciertos de 1X2', {'n': signos}),
+                        'q': quinielas == 1 ? tr('1 partido') : trf('{n} partidos', {'n': quinielas}),
+                      }),
+                  ].join(' · '),
+                  if (x['cobrado'] != null)
+                    trf('Cobrado {c} {u} · jugado {j} {u}', {'c': n(x['cobrado'] as num), 'j': n((x['jugado'] as num?) ?? 0), 'u': unidad}),
+                ].join('\n')),
+                isThreeLine: x['cobrado'] != null,
+                trailing: Text('${balance >= 0 ? '+' : ''}${n(balance)} $unidad',
+                    style: AppTheme.tabular(t.titleSmall)?.copyWith(color: balance >= 0 ? Colors.green.shade700 : Colors.red.shade700)),
+              );
+            }(),
         ]),
       ),
     );
@@ -503,8 +519,10 @@ class _AvisoPublico extends StatelessWidget {
 
 /// 0061: bote del partido, como la quiniela. Entrada fija, pronóstico del resultado; pleno 70 %, 1X2 30 %, si no, se acumula.
 class _Bote extends StatelessWidget {
-  const _Bote({required this.e, required this.partidoId, required this.onCambio});
+  const _Bote({required this.e, required this.partidoId, required this.onCambio, this.nombres});
   final EstadoPorra e;
+  /// Los nombres de la liga (los mismos que en el resto de la app)
+  final Map<String, Miembro>? nombres;
   final String partidoId;
   final VoidCallback onCambio;
 
@@ -589,8 +607,15 @@ class _Bote extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
           child: Text(
               res != null
-                  ? trf('Acabó {a}-{b}: {p} plenos y {s} aciertos del 1X2. Pasan al siguiente bote {x}.',
-                      {'a': res['goles1'], 'b': res['goles2'], 'p': res['plenos'], 's': res['signos'], 'x': _m(res['arrastre'] as num)})
+                  ? trf('Acabó {a}-{b}: {p} y {s}. {x}', {
+                      'a': res['goles1'],
+                      'b': res['goles2'],
+                      'p': res['plenos'] == 1 ? tr('1 pleno') : trf('{n} plenos', {'n': res['plenos']}),
+                      's': res['signos'] == 1 ? tr('1 acierto de 1X2') : trf('{n} aciertos de 1X2', {'n': res['signos']}),
+                      'x': ((res['arrastre'] as num?) ?? 0) > 0
+                          ? trf('Pasan {x} al siguiente bote.', {'x': _m(res['arrastre'] as num)})
+                          : tr('Se repartió entero.'),
+                    })
                   : tr('Pronostica el resultado. El resultado exacto se lleva el 70 % y quien acierte el ganador o el empate se reparte el 30 %. Lo que nadie acierta se acumula para el próximo partido.'),
               style: t.bodySmall),
         ),
@@ -607,7 +632,7 @@ class _Bote extends StatelessWidget {
               dense: true,
               leading: Text(switch (q['acierto']) { 'pleno' => '🎯', 'signo' => '✅', 'nada' => '❌', 'anulada' => '↩️', _ => '⏳' },
                   style: const TextStyle(fontSize: 18)),
-              title: Text('${q['nombre']}'),
+              title: Text(nombres?[q['miembro_id']]?.nombre ?? '${q['nombre']}'),
               trailing: Row(mainAxisSize: MainAxisSize.min, children: [
                 Text('${q['goles1']}-${q['goles2']}', style: AppTheme.tabular(t.titleSmall)),
                 if (((q['premio'] as num?) ?? 0) > 0 && q['acierto'] != 'anulada')
@@ -620,6 +645,42 @@ class _Bote extends StatelessWidget {
         ],
         const SizedBox(height: 6),
       ]),
+    );
+  }
+}
+
+
+/// 0064: «En este partido has cobrado 30,21 M (bote 26 M + boletos 4,21 M) y jugado 2 M».
+class _MiResultado extends StatelessWidget {
+  const _MiResultado({required this.e, required this.unidad});
+  final EstadoPorra e;
+  final String unidad;
+
+  @override
+  Widget build(BuildContext context) {
+    String n(num v) => v.toStringAsFixed(v == v.roundToDouble() ? 0 : 2).replaceAll('.', ',');
+    final liquidados = e.mias.where((b) => const {'ganada', 'perdida', 'parcial'}.contains(b.estado)).toList();
+    final boletos = liquidados.fold<double>(0, (a, b) => a + (b.retorno ?? 0));
+    final jugadoBoletos = e.mias.where((b) => b.estado != 'anulada').fold<double>(0, (a, b) => a + b.importe);
+    final mia = e.bote?['mia'] == null ? null : Map<String, dynamic>.from(e.bote!['mia'] as Map);
+    final bote = mia == null || mia['acierto'] == null || mia['acierto'] == 'anulada' ? 0.0 : ((mia['premio'] as num?) ?? 0).toDouble();
+    final jugadoBote = mia == null ? 0.0 : ((e.bote?['entrada'] as num?) ?? 0).toDouble();
+    final jugado = jugadoBoletos + jugadoBote;
+    if (jugado == 0) return const SizedBox.shrink();
+    final cobrado = boletos + bote;
+    final t = Theme.of(context).textTheme;
+    return Card(
+      color: cobrado > jugado ? Colors.green.withValues(alpha: 0.10) : null,
+      margin: const EdgeInsets.only(bottom: 12),
+      child: ListTile(
+        leading: Text(cobrado > jugado ? '🤑' : (cobrado > 0 ? '🙂' : '😅'), style: const TextStyle(fontSize: 26)),
+        title: Text(trf('En este partido has cobrado {c} {u}', {'c': n(cobrado), 'u': unidad}), style: t.titleSmall),
+        subtitle: Text([
+          if (bote > 0) trf('bote {x} {u}', {'x': n(bote), 'u': unidad}),
+          if (boletos > 0) trf('boletos {x} {u}', {'x': n(boletos), 'u': unidad}),
+          trf('jugado {x} {u}', {'x': n(jugado), 'u': unidad}),
+        ].join(' · ')),
+      ),
     );
   }
 }

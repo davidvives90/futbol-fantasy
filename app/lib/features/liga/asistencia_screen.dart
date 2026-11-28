@@ -9,8 +9,11 @@ import '../../data/models.dart';
 import '../../data/providers.dart';
 import '../../data/repos/reglamento_repo.dart';
 
+/// 0064: cuántos partidos se ven en la tabla (12, 26 o todos).
+final periodoAsistenciaProvider = StateProvider<int>((ref) => 12);
+
 final historialAsistenciaProvider = FutureProvider.autoDispose.family<Map<String, dynamic>, String>(
-  (ref, ligaId) => ReglamentoRepo.historial(ligaId),
+  (ref, ligaId) => ReglamentoRepo.historial(ligaId, partidos: ref.watch(periodoAsistenciaProvider)),
 );
 final ausenciasMiembroProvider = FutureProvider.autoDispose.family<List<Ausencia>, String>(
   (ref, miembroId) => ReglamentoRepo.ausenciasDe(miembroId),
@@ -42,7 +45,7 @@ class AsistenciaScreen extends ConsumerWidget {
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => registrarBaja(context, ref, mi),
         icon: const Icon(Icons.event_busy_outlined),
-        label: Text(mi.soyAdmin ? 'Registrar baja' : 'Me voy a ausentar'),
+        label: Text(tr(mi.soyAdmin ? 'Registrar baja' : 'Me voy a ausentar')),
       ),
       body: datos.when(
         loading: () => const Cargando(),
@@ -78,9 +81,25 @@ class AsistenciaScreen extends ConsumerWidget {
                   ),
                 const Divider(),
               ],
+              // 0064: periodo y totales de la liga
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-                child: Text('Últimos ${partidos.length} partidos', style: t.titleMedium),
+                child: SegmentedButton<int>(
+                  segments: [
+                    ButtonSegment(value: 12, label: Text(trf('Últimos {n}', {'n': 12}))),
+                    ButtonSegment(value: 26, label: Text(trf('Últimos {n}', {'n': 26}))),
+                    ButtonSegment(value: 1000, label: Text(tr('Todos'))),
+                  ],
+                  selected: {ref.watch(periodoAsistenciaProvider)},
+                  onSelectionChanged: (v) => ref.read(periodoAsistenciaProvider.notifier).state = v.first,
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+                child: Text(
+                  trf('{n} partidos jugados en la liga · se ven {m}', {'n': h['total_partidos'] ?? partidos.length, 'm': partidos.length}),
+                  style: t.titleMedium,
+                ),
               ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
@@ -99,29 +118,43 @@ class AsistenciaScreen extends ConsumerWidget {
                 InkWell(
                   onTap: () => _detalle(context, ref, mi, f['miembro_id'] as String),
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-                    child: Row(children: [
-                      AvatarMiembro(miembros[f['miembro_id']], radio: 14),
-                      const SizedBox(width: 8),
-                      SizedBox(
-                        width: 96,
-                        child: Text(miembros[f['miembro_id']]?.nombre ?? '…', overflow: TextOverflow.ellipsis),
-                      ),
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                    child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      AvatarMiembro(miembros[f['miembro_id']], radio: 16),
+                      const SizedBox(width: 10),
                       Expanded(
-                        child: Wrap(spacing: 3, runSpacing: 3, children: [
-                          for (final e in (f['estados'] as List)) _Punto(e as String?, cs),
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Row(children: [
+                            Expanded(
+                              child: Text(miembros[f['miembro_id']]?.nombre ?? '…',
+                                  overflow: TextOverflow.ellipsis, style: t.titleSmall),
+                            ),
+                            Text(f['pct'] == null ? '—' : '${f['pct']} %', style: t.labelLarge),
+                          ]),
+                          const SizedBox(height: 4),
+                          Wrap(spacing: 3, runSpacing: 3, children: [
+                            for (final e in (f['estados'] as List)) _Punto(e as String?, cs),
+                          ]),
+                          const SizedBox(height: 4),
+                          Text(
+                            [
+                              trf('{j} jugados en total', {'j': f['total_jugados'] ?? f['jugados']}),
+                              if (f['total_pct'] != null) trf('{p} % de asistencia', {'p': f['total_pct']}),
+                              if (((f['racha'] as num?) ?? 0) >= 2) trf('racha de {n} 🔥', {'n': f['racha']}),
+                              if (f['ultimo'] != null)
+                                trf('último: {d}', {'d': _dia.format(DateTime.parse(f['ultimo'] as String).toLocal())}),
+                              if (((f['importados'] as num?) ?? 0) > 0) trf('+{n} de antes de la app', {'n': f['importados']}),
+                            ].join(' · '),
+                            style: t.bodySmall?.copyWith(color: cs.onSurfaceVariant),
+                          ),
                         ]),
-                      ),
-                      SizedBox(
-                        width: 44,
-                        child: Text(f['pct'] == null ? '—' : '${f['pct']} %', textAlign: TextAlign.end, style: t.labelLarge),
                       ),
                     ]),
                   ),
                 ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                child: Text('El % no cuenta los partidos en los que estaba de baja. Del más reciente (izquierda) al más antiguo.',
+                child: Text(tr('El % no cuenta los partidos en los que estaba de baja. Del más reciente (izquierda) al más antiguo.'),
                     style: t.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
               ),
             ]),
