@@ -1,5 +1,4 @@
 ### Novedades de esta versión
 
-- **Asistencia y bajas:** ahora recoge a todos los participantes, también los jugadores de liga sin app (pre-creados) y los antiguos que llegaron a jugar. Cuenta todos los partidos jugados, con periodo Últimos 12 / 26 / Todos y totales de cada uno: partidos jugados, % de asistencia, racha y último partido.
-- **Porra:** tarjeta «En este partido has cobrado…» (bote + boletos) y resumen de aciertos con lo cobrado, lo jugado y el balance.
-- El APK se llama ahora **PachangaFantasy.apk**.
+- El APK lleva ahora nombre y versión: **PachangaFantasy-0.9.x.apk**.
+- El botón «Descargar la nueva versión» de la app y la web llevan a la página de la última versión, donde siempre está el APK.

@@ -200,10 +200,11 @@ jobs:
           name: PachangaFantasy-apk
           path: app/build/app/outputs/flutter-apk/app-release.apk
 
-      # El APK se llama PachangaFantasy.apk (nombre fijo: el enlace «latest/download/PachangaFantasy.apk» siempre vale)
+      # El APK lleva nombre y versión: PachangaFantasy-0.9.N.apk. Para descargar siempre la última se usa la página
+      # https://github.com/davidvives90/futbol-fantasy/releases/latest
       - name: Renombrar el APK
         working-directory: .
-        run: cp app/build/app/outputs/flutter-apk/app-release.apk PachangaFantasy.apk
+        run: cp app/build/app/outputs/flutter-apk/app-release.apk PachangaFantasy-0.9.${{ github.run_number }}.apk
 
       # Notas de esta versión: docs/esta_version.md si cambió en este envío; si no, los títulos de los commits nuevos
       - name: Notas de la versión
@@ -219,7 +220,7 @@ jobs:
               cat docs/esta_version.md
             fi
             echo
-            echo "**Descarga:** PachangaFantasy.apk (abajo, en «Assets»)."
+            echo "**Descarga:** PachangaFantasy-0.9.${{ github.run_number }}.apk (abajo, en «Assets»)."
           } > notas_version.md
           cat notas_version.md
 
@@ -229,7 +230,7 @@ jobs:
           tag_name: v0.9.${{ github.run_number }}
           name: Pachanga Fantasy 0.9.${{ github.run_number }}
           body_path: notas_version.md
-          files: PachangaFantasy.apk
+          files: PachangaFantasy-0.9.${{ github.run_number }}.apk
           prerelease: false
           make_latest: true
 
