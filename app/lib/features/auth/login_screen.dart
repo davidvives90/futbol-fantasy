@@ -2,12 +2,13 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../core/errores.dart';
 import '../../core/idioma.dart';
 import '../../core/supabase.dart';
 import '../../core/utils.dart';
 import '../privacidad/consentimiento.dart' show urlPoliticaPrivacidad, urlCondiciones;
 
-/// Inicio de sesión: Google, correo y contraseña, o código/enlace al correo (sin contraseña).
+/// Inicio de sesión: Google, o email y contraseña. Dos modos: «Entrar» y «Crear cuenta».
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
 
@@ -18,7 +19,9 @@ class LoginScreen extends StatefulWidget {
 class _LoginScreenState extends State<LoginScreen> {
   final _email = TextEditingController();
   final _clave = TextEditingController();
+  final _clave2 = TextEditingController();
   bool _enviando = false;
+  bool _registro = false; // false = Entrar · true = Crear cuenta nueva
   bool _verClave = false;
   late final TapGestureRecognizer _tapCondiciones = TapGestureRecognizer()
     ..onTap = () => abrirUrl(context, urlCondiciones);
@@ -29,6 +32,7 @@ class _LoginScreenState extends State<LoginScreen> {
   void dispose() {
     _email.dispose();
     _clave.dispose();
+    _clave2.dispose();
     _tapCondiciones.dispose();
     _tapPrivacidad.dispose();
     super.dispose();
@@ -78,8 +82,7 @@ class _LoginScreenState extends State<LoginScreen> {
         if (!mounted) return;
         final m = e.message.toLowerCase();
         if (m.contains('invalid login') || m.contains('invalid credentials')) {
-          mostrarError(context,
-              'Email o contraseña incorrectos. Si siempre entrabas con código o con Google, entra así y crea tu contraseña en Perfil › Cuenta.');
+          await _credencialesIncorrectas();
         } else if (m.contains('not confirmed')) {
           mostrarError(context, 'Confirma tu email con el enlace que te enviamos al crear la cuenta.');
         } else {
@@ -91,26 +94,81 @@ class _LoginScreenState extends State<LoginScreen> {
     });
   }
 
+  /// Email o contraseña incorrectos: puede que aún no tenga cuenta.
+  Future<void> _credencialesIncorrectas() async {
+    final crear = await showDialog<bool>(
+      context: context,
+      builder: (d) => AlertDialog(
+        title: const Tx('Email o contraseña incorrectos'),
+        content: const Tx(
+            '¿Es la primera vez que entras? Crea tu cuenta con este email. Si ya tenías cuenta con Google, entra con Google; si has olvidado la contraseña, pide una nueva.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(d, false), child: const Tx('Volver a probar')),
+          FilledButton(onPressed: () => Navigator.pop(d, true), child: const Tx('Crear cuenta nueva')),
+        ],
+      ),
+    );
+    if (crear == true && mounted) {
+      setState(() {
+        _registro = true;
+        _clave2.clear();
+      });
+    }
+  }
+
   Future<void> _crearCuenta() async {
     if (!_emailValido()) return;
     if (_clave.text.length < 8) {
       mostrarError(context, 'La contraseña debe tener al menos 8 caracteres');
       return;
     }
+    if (_clave.text != _clave2.text) {
+      mostrarError(context, 'Las dos contraseñas no coinciden');
+      return;
+    }
     await _ocupado(() async {
-      final ok = await ejecutar(context,
-          () => sb.auth.signUp(email: _mail, password: _clave.text, emailRedirectTo: Env.loginRedirect));
-      if (ok && mounted && sb.auth.currentSession == null) {
+      try {
+        final r = await sb.auth.signUp(email: _mail, password: _clave.text, emailRedirectTo: Env.loginRedirect);
+        if (!mounted) return;
+        if (r.session != null) return; // cuenta creada y dentro (el router lleva a completar el perfil)
+        // Supabase no avisa si el correo ya tenía cuenta: devuelve un usuario sin identidades
+        if ((r.user?.identities ?? const []).isEmpty) {
+          mostrarError(context,
+              'Ese email ya tiene cuenta. Entra con tu contraseña o con Google; si no la recuerdas, pulsa «¿Has olvidado la contraseña?».');
+          setState(() => _registro = false);
+          return;
+        }
         await showDialog<void>(
           context: context,
           builder: (d) => AlertDialog(
             title: const Tx('Revisa tu correo'),
             content: Text(trf(
-                'Te hemos enviado un enlace a {e} para confirmar la cuenta. Si ya tenías cuenta con ese correo, entra con el código y crea tu contraseña en Perfil › Cuenta.',
+                'Te hemos enviado un enlace a {e} para confirmar la cuenta. Ábrelo y después entra con tu email y contraseña.',
                 {'e': _mail})),
             actions: [FilledButton(onPressed: () => Navigator.pop(d), child: const Tx('Entendido'))],
           ),
         );
+        if (mounted) setState(() => _registro = false);
+      } on AuthException catch (e, s) {
+        if (!mounted) return;
+        final m = e.message.toLowerCase();
+        if (m.contains('already registered') || m.contains('already exists')) {
+          mostrarError(context, 'Ese email ya tiene cuenta. Entra con tu contraseña o con Google.');
+          setState(() => _registro = false);
+        } else if (m.contains('password')) {
+          mostrarError(context, 'Contraseña demasiado débil. Usa al menos 8 caracteres con letras y números.');
+        } else if (m.contains('rate limit') || e.statusCode == '429') {
+          mostrarError(context, 'Demasiados intentos seguidos. Espera unos minutos o entra con Google.');
+        } else if ((e.statusCode ?? '').startsWith('5') || m.contains('sending') || m.contains('smtp') || m.contains('unexpected')) {
+          // El servidor no pudo enviar el correo de confirmación: la cuenta no se crea
+          Errores.registrar(e, s);
+          mostrarError(context,
+              'No hemos podido enviar el correo de confirmación y la cuenta no se ha creado. Entra con Google o inténtalo más tarde.');
+        } else {
+          mostrarError(context, e.message);
+        }
+      } catch (e) {
+        if (mounted) mostrarError(context, mensajeError(e));
       }
     });
   }
@@ -155,8 +213,8 @@ class _LoginScreenState extends State<LoginScreen> {
                   const SizedBox(height: 12),
                   Tx('Convocatorias, caja y liga Fantasy con tus amigos', textAlign: TextAlign.center, style: t.bodyMedium),
                   const SizedBox(height: 24),
-                  // Google primero: es lo más rápido
-                  if (const bool.fromEnvironment('GOOGLE_LOGIN')) ...[
+                  // Google primero: es lo más rápido. Siempre visible (APK y web), salvo que se compile con GOOGLE_LOGIN=false
+                  if (const bool.fromEnvironment('GOOGLE_LOGIN', defaultValue: true)) ...[
                     OutlinedButton.icon(
                       onPressed: _enviando ? null : _google,
                       style: OutlinedButton.styleFrom(
@@ -176,6 +234,21 @@ class _LoginScreenState extends State<LoginScreen> {
                     ]),
                     const SizedBox(height: 12),
                   ],
+                  SegmentedButton<bool>(
+                    segments: [
+                      ButtonSegment(value: false, icon: const Icon(Icons.login), label: Tx('Entrar')),
+                      ButtonSegment(value: true, icon: const Icon(Icons.person_add_alt_1_outlined), label: Tx('Crear cuenta')),
+                    ],
+                    selected: {_registro},
+                    showSelectedIcon: false,
+                    onSelectionChanged: _enviando ? null : (v) => setState(() => _registro = v.first),
+                  ),
+                  const SizedBox(height: 16),
+                  if (_registro) ...[
+                    Tx('Regístrate con tu email y elige una contraseña. Después podrás entrar desde el móvil o la web.',
+                        style: t.bodySmall),
+                    const SizedBox(height: 12),
+                  ],
                   TextField(
                     controller: _email,
                     keyboardType: TextInputType.emailAddress,
@@ -184,22 +257,44 @@ class _LoginScreenState extends State<LoginScreen> {
                     decoration: InputDecoration(labelText: tr('Email'), prefixIcon: const Icon(Icons.mail_outline)),
                   ),
                   const SizedBox(height: 12),
-                  ...[
-                    TextField(
-                      controller: _clave,
-                      obscureText: !_verClave,
-                      autofillHints: const [AutofillHints.password],
-                      onSubmitted: (_) => _entrarConClave(),
-                      decoration: InputDecoration(
-                        labelText: tr('Contraseña'),
-                        prefixIcon: const Icon(Icons.key_outlined),
-                        suffixIcon: IconButton(
-                          tooltip: tr(_verClave ? 'Ocultar' : 'Mostrar'),
-                          icon: Icon(_verClave ? Icons.visibility_off_outlined : Icons.visibility_outlined),
-                          onPressed: () => setState(() => _verClave = !_verClave),
-                        ),
+                  TextField(
+                    controller: _clave,
+                    obscureText: !_verClave,
+                    autofillHints: [_registro ? AutofillHints.newPassword : AutofillHints.password],
+                    textInputAction: _registro ? TextInputAction.next : TextInputAction.done,
+                    onSubmitted: (_) => _registro ? null : _entrarConClave(),
+                    decoration: InputDecoration(
+                      labelText: tr(_registro ? 'Contraseña nueva (mínimo 8 caracteres)' : 'Contraseña'),
+                      prefixIcon: const Icon(Icons.key_outlined),
+                      suffixIcon: IconButton(
+                        tooltip: tr(_verClave ? 'Ocultar' : 'Mostrar'),
+                        icon: Icon(_verClave ? Icons.visibility_off_outlined : Icons.visibility_outlined),
+                        onPressed: () => setState(() => _verClave = !_verClave),
                       ),
                     ),
+                  ),
+                  if (_registro) ...[
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: _clave2,
+                      obscureText: !_verClave,
+                      autofillHints: const [AutofillHints.newPassword],
+                      onSubmitted: (_) => _crearCuenta(),
+                      decoration: InputDecoration(
+                          labelText: tr('Repite la contraseña'), prefixIcon: const Icon(Icons.key_outlined)),
+                    ),
+                    const SizedBox(height: 20),
+                    FilledButton(
+                      onPressed: _enviando ? null : _crearCuenta,
+                      style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+                      child: Text(tr(_enviando ? 'Creando cuenta…' : 'Crear cuenta')),
+                    ),
+                    const SizedBox(height: 8),
+                    TextButton(
+                      onPressed: _enviando ? null : () => setState(() => _registro = false),
+                      child: const Tx('¿Ya tienes cuenta? Entrar'),
+                    ),
+                  ] else ...[
                     Align(
                       alignment: Alignment.centerRight,
                       child: TextButton(onPressed: _enviando ? null : _olvide, child: const Tx('¿Has olvidado la contraseña?')),
@@ -210,10 +305,10 @@ class _LoginScreenState extends State<LoginScreen> {
                       child: Text(tr(_enviando ? 'Entrando…' : 'Entrar')),
                     ),
                     const SizedBox(height: 8),
-                    TextButton(onPressed: _enviando ? null : _crearCuenta, child: const Tx('¿Primera vez? Crear cuenta con esta contraseña')),
-                    // 0062: ya no se entra con código. Quien entraba así crea su contraseña con «¿Has olvidado…?»
-                    Tx('¿Antes entrabas con un código del correo? Pulsa «¿Has olvidado la contraseña?» y crea una.',
-                        textAlign: TextAlign.center, style: t.bodySmall),
+                    TextButton(
+                      onPressed: _enviando ? null : () => setState(() => _registro = true),
+                      child: const Tx('¿Primera vez? Crear cuenta nueva'),
+                    ),
                   ],
                   const SizedBox(height: 28),
                   // Condiciones y privacidad, visibles antes de entrar

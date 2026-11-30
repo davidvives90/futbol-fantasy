@@ -3,7 +3,7 @@
 Gracias por probar Pachanga Fantasy. Instala el APK de abajo (Android) o entra en la versión web desde el móvil o el ordenador.
 
 ### Qué probar
-1. **Entrar**: con Google, con email y contraseña o con un código que te llega al correo.
+1. **Entrar**: con Google, o con email y contraseña. Si es tu primera vez, pulsa «Crear cuenta».
 2. **Unirte a la liga** con el código o el enlace que te pasen por WhatsApp.
 3. **Apuntarte**: en Inicio pulsa «Voy», «Duda» o «No voy». También desde la notificación.
 4. **Después del partido**: pon el resultado, quién marcó y estrellas a tus compañeros.
