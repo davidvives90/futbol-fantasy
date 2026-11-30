@@ -283,7 +283,7 @@ Future<void> nuevaVotacion(BuildContext context, WidgetRef ref, MiLiga mi, {Regl
                 Row(children: [
                   Expanded(child: TextField(controller: opciones[i], decoration: InputDecoration(hintText: 'Opción ${i + 1}'))),
                   if (opciones.length > 2)
-                    IconButton(onPressed: () => setState(() => opciones.removeAt(i)), icon: const Icon(Icons.close)),
+                    IconButton(tooltip: tr('Quitar'), onPressed: () => setState(() => opciones.removeAt(i)), icon: const Icon(Icons.close)),
                 ]),
               if (opciones.length < 6)
                 Align(
@@ -376,7 +376,7 @@ Future<void> nuevaEncuestaFechas(BuildContext context, WidgetRef ref, MiLiga mi)
                 contentPadding: EdgeInsets.zero,
                 leading: const Icon(Icons.event),
                 title: Text(fechaHora(fechas[i])),
-                trailing: IconButton(icon: const Icon(Icons.close), onPressed: () => setState(() => fechas.removeAt(i))),
+                trailing: IconButton(tooltip: tr('Quitar'), icon: const Icon(Icons.close), onPressed: () => setState(() => fechas.removeAt(i))),
               ),
             if (fechas.length < 6)
               OutlinedButton.icon(

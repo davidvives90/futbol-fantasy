@@ -66,7 +66,8 @@ class _HomeShellState extends ConsumerState<HomeShell> {
 
     // Solo 3 pestañas: Inicio · Fantasy · Liga. Clasificación (rama 2) y Caja (rama 3) se abren desde Liga.
     // Con el Fantasy desactivado en la liga, su pestaña desaparece (rama 1 del shell).
-    final fantasy = ref.watch(ligaActualProvider)?.liga.fantasyActivo ?? true;
+    final ligaAct = ref.watch(ligaActualProvider)?.liga;
+    final fantasy = (ligaAct?.fantasyActivo ?? true) && !(ligaAct != null && ref.watch(soloLoMioProvider(ligaAct.id)));
     final ramas = [0, if (fantasy) 1, 4];
     const destinos = [
       (Icons.home_outlined, Icons.home, 'Inicio'),
@@ -180,6 +181,8 @@ class LigaAppBar extends ConsumerWidget implements PreferredSizeWidget {
       ),
       actions: [
         ...?actions,
+        // 0069: buscador global
+        IconButton(tooltip: tr('Buscar'), icon: const Icon(Icons.search), onPressed: () => context.push('/buscar')),
         const CampanaAvisos(),
         // Perfil: fuera de la barra inferior para dejarla en 5 destinos (guía de Material 3).
         if (mostrarPerfil)

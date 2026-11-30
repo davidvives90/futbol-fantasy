@@ -88,13 +88,13 @@ class RevisionTab extends ConsumerWidget {
       builder: (c) => StatefulBuilder(
         builder: (c, setD) {
           Widget contador(int valor, ValueChanged<int> set) => Row(mainAxisSize: MainAxisSize.min, children: [
-                IconButton(
+                IconButton(tooltip: tr('Menos'), 
                   visualDensity: VisualDensity.compact,
                   onPressed: valor > 0 ? () => setD(() => set(valor - 1)) : null,
                   icon: const Icon(Icons.remove_circle_outline),
                 ),
                 SizedBox(width: 22, child: Text('$valor', textAlign: TextAlign.center)),
-                IconButton(
+                IconButton(tooltip: tr('Más'), 
                   visualDensity: VisualDensity.compact,
                   onPressed: () => setD(() => set(valor + 1)),
                   icon: const Icon(Icons.add_circle_outline),

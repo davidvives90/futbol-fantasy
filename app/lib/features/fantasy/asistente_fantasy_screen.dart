@@ -266,11 +266,11 @@ class _AsistenteFantasyScreenState extends ConsumerState<AsistenteFantasyScreen>
             _radio('ciega', _subastaTipo, 'Ciega', 'Nadie ve las pujas hasta que cierra.', (v) => _subastaTipo = v),
             Row(children: [
               Expanded(child: Tx('Jugadores al día', style: t.bodyMedium)),
-              IconButton(
+              IconButton(tooltip: tr('Menos'), 
                   onPressed: _subastaLote > 1 ? () => setState(() => _subastaLote--) : null,
                   icon: const Icon(Icons.remove_circle_outline)),
               Text('$_subastaLote', style: t.titleMedium),
-              IconButton(
+              IconButton(tooltip: tr('Más'), 
                   onPressed: _subastaLote < 10 ? () => setState(() => _subastaLote++) : null,
                   icon: const Icon(Icons.add_circle_outline)),
             ]),

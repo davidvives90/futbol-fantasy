@@ -753,7 +753,7 @@ class _Marcador extends StatelessWidget {
     return Column(children: [
       EtiquetaEquipo(equipo),
       Row(mainAxisSize: MainAxisSize.min, children: [
-        IconButton(
+        IconButton(tooltip: tr('Menos'), 
           onPressed: valor > 0 ? () => onCambio(valor - 1) : null,
           icon: const Icon(Icons.remove_circle_outline),
           iconSize: 30,

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/liga_activa.dart';
 import '../../core/idioma.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -51,7 +52,7 @@ class PartidoDetalleScreen extends ConsumerWidget {
             ('Revisión', RevisionTab(partido: p, mi: mi)),
           if (e == EstadoPartido.cerrado) ('Resultado', ResultadoTab(partido: p, mi: mi)),
           // 0055: porra del partido (se abre con los equipos hechos)
-          if (mi.liga.porraActiva &&
+          if (mi.liga.porraActiva && !ref.watch(soloLoMioProvider(mi.liga.id)) &&
               const [EstadoPartido.equipos_hechos, EstadoPartido.jugado, EstadoPartido.post_partido,
                       EstadoPartido.en_revision, EstadoPartido.cerrado].contains(e))
             ('Porra', PorraTab(partido: p, mi: mi)),

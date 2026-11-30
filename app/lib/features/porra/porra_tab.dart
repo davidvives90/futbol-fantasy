@@ -297,7 +297,7 @@ class _PorraTabState extends ConsumerState<PorraTab> {
               title: Text(_nombreSel(s, miembros)),
               trailing: Row(mainAxisSize: MainAxisSize.min, children: [
                 Text(_cuota(s.cuota), style: AppTheme.tabular(t.titleSmall)),
-                IconButton(icon: const Icon(Icons.close, size: 18), onPressed: () => _alternar(s)),
+                IconButton(tooltip: tr('Quitar'), icon: const Icon(Icons.close, size: 18), onPressed: () => _alternar(s)),
               ]),
             ),
           if (_tiposPosibles.length > 1)
@@ -537,9 +537,9 @@ class _Bote extends StatelessWidget {
         Widget marcador(String equipo, int v, void Function(int) cambia) => Column(children: [
               Text(equipo, style: Theme.of(c).textTheme.titleSmall, textAlign: TextAlign.center),
               Row(mainAxisSize: MainAxisSize.min, children: [
-                IconButton(onPressed: v > 0 ? () => setD(() => cambia(v - 1)) : null, icon: const Icon(Icons.remove_circle_outline)),
+                IconButton(tooltip: tr('Menos'), onPressed: v > 0 ? () => setD(() => cambia(v - 1)) : null, icon: const Icon(Icons.remove_circle_outline)),
                 SizedBox(width: 36, child: Text('$v', textAlign: TextAlign.center, style: Theme.of(c).textTheme.headlineMedium)),
-                IconButton(onPressed: v < 30 ? () => setD(() => cambia(v + 1)) : null, icon: const Icon(Icons.add_circle_outline)),
+                IconButton(tooltip: tr('Más'), onPressed: v < 30 ? () => setD(() => cambia(v + 1)) : null, icon: const Icon(Icons.add_circle_outline)),
               ]),
             ]);
         return AlertDialog(

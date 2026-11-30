@@ -18,6 +18,7 @@ import '../../data/providers.dart';
 import '../../data/repos/post_partido_repo.dart';
 import '../shell/home_shell.dart';
 import 'agenda.dart';
+import 'primeros_pasos.dart';
 import 'selector_asistencia.dart';
 import '../../core/guias.dart';
 import '../liga/marca_liga_screen.dart';
@@ -112,6 +113,7 @@ class _PartidosScreenState extends ConsumerState<PartidosScreen> {
             return ListView(padding: EdgeInsets.only(bottom: 140 + MediaQuery.paddingOf(context).bottom), children: [
               if (ligas.length > 1) _SelectorLigaInicio(ligas: ligas, filtro: filtro),
               const AvisoGuia('inicio'),
+              if (unaLiga) PrimerosPasos(mi: mi),
               // Lo urgente arriba; luego mis partidos (de todas mis ligas o de la elegida)
               _Pendientes(mi: mi, soloLiga: filtro),
               AgendaPersonal(ligaId: filtro),

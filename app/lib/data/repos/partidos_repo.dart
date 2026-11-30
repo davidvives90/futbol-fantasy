@@ -187,4 +187,8 @@ class PartidosRepo {
   static Future<void> calcularPuntos(String partidoId) async {
     await sb.rpc('calcular_puntos', params: {'p_partido': partidoId});
   }
+
+  /// 0069: el admin insiste a los que no han respondido (aviso con botones «Voy / No voy»). Devuelve a cuántos.
+  static Future<int> insistirConvocatoria(String partidoId) async =>
+      ((await sb.rpc('insistir_convocatoria', params: {'p_partido': partidoId})) as num?)?.toInt() ?? 0;
 }

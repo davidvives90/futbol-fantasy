@@ -193,6 +193,14 @@ class PerfilCuerpo extends ConsumerWidget {
             ),
           ),
         ),
+        if (mi.liga.fantasyActivo || mi.liga.porraActiva)
+          SwitchListTile(
+            secondary: const Icon(Icons.visibility_off_outlined),
+            title: const Tx('Solo lo mío'),
+            subtitle: Text(trf('Oculta el Fantasy y la porra de {l} en este móvil', {'l': mi.liga.nombre})),
+            value: ref.watch(soloLoMioProvider(mi.liga.id)),
+            onChanged: (v) => cambiarSoloLoMio(ref, mi.liga.id, v),
+          ),
         SwitchListTile(
           secondary: const Icon(Icons.sentiment_very_satisfied_outlined),
           title: const Tx('Avisos con humor'),

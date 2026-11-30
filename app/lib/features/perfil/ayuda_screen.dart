@@ -62,7 +62,7 @@ class _AyudaScreenState extends ConsumerState<AyudaScreen> {
               border: const OutlineInputBorder(),
               suffixIcon: _q.isEmpty
                   ? null
-                  : IconButton(
+                  : IconButton(tooltip: tr('Borrar'), 
                       icon: const Icon(Icons.clear),
                       onPressed: () => setState(() {
                             _buscar.clear();

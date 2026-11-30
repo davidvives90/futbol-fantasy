@@ -5,7 +5,8 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/exportar.dart';
 import '../onboarding/crear_liga_screen.dart' show QueIncluyeNivel;
-import 'liga_screen.dart' show precrearJugadores, regenerarCodigoLiga;
+import '../../core/contactos.dart';
+import 'liga_screen.dart' show precrearJugadores, regenerarCodigoLiga, invitarDesdeAgenda;
 import '../../core/supabase.dart';
 import '../../core/ui.dart';
 import '../../core/utils.dart';
@@ -310,6 +311,13 @@ class _AjustesLigaScreenState extends ConsumerState<AjustesLigaScreen> {
           texto: 'Créalos ya y mándales su enlace: al entrar heredan sus estadísticas',
           onTap: () => precrearJugadores(context, ref, mi),
         ),
+        if (Contactos.disponible)
+          Opcion(
+            icono: Icons.contacts_outlined,
+            titulo: 'Invitar desde mis contactos',
+            texto: 'Elige en la agenda: se crea su ficha y le llega su enlace por WhatsApp',
+            onTap: () => invitarDesdeAgenda(context, ref, mi),
+          ),
         Opcion(
           icono: Icons.merge_type,
           titulo: 'Unir fichas duplicadas',

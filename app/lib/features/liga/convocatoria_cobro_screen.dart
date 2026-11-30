@@ -134,8 +134,6 @@ class _ConvocatoriaCobroScreenState extends ConsumerState<ConvocatoriaCobroScree
       body: ListView(padding: const EdgeInsets.all(16), children: [
         Tx('Cómo se apunta la gente', style: t.titleMedium),
         const SizedBox(height: 4),
-        Tx('Elige el modo que mejor encaje con vuestro grupo. Puedes cambiarlo cuando quieras.', style: t.bodySmall),
-        const SizedBox(height: 4),
         for (final (v, titulo, sub) in modosConvocatoria)
           ListTile(
             contentPadding: EdgeInsets.zero,
@@ -148,7 +146,7 @@ class _ConvocatoriaCobroScreenState extends ConsumerState<ConvocatoriaCobroScree
                 Tx('Actual', style: t.labelSmall?.copyWith(color: Theme.of(context).colorScheme.primary)),
               ],
             ]),
-            subtitle: Text(tr(sub)),
+            subtitle: _modo == v ? Text(tr(sub)) : null, // 0069: la explicación solo de la opción elegida
             onTap: () => setState(() {
               _modo = v;
               if (v == 'minimo') _minimo ??= (mi.liga.plazas * 0.8).round().clamp(4, 60);
@@ -208,7 +206,7 @@ class _ConvocatoriaCobroScreenState extends ConsumerState<ConvocatoriaCobroScree
             leading: Icon(_modoEquipos == v ? Icons.radio_button_checked : Icons.radio_button_off,
                 color: _modoEquipos == v ? Theme.of(context).colorScheme.primary : null),
             title: Text(tr(titulo)),
-            subtitle: Text(tr(sub)),
+            subtitle: _modoEquipos == v ? Text(tr(sub)) : null,
             onTap: () => setState(() => _modoEquipos = v),
           ),
         if (_modoEquipos == 'capitanes')
@@ -227,7 +225,7 @@ class _ConvocatoriaCobroScreenState extends ConsumerState<ConvocatoriaCobroScree
             groupValue: _modoCobro,
             onChanged: (x) => setState(() => _modoCobro = x!),
             title: Text(tr(titulo)),
-            subtitle: Text(tr(sub)),
+            subtitle: _modoCobro == v ? Text(tr(sub)) : null,
           ),
         if (_modoCobro == 'tarifa_plana')
           _CampoEuros(controller: _tarifa, etiqueta: 'Tarifa por jugador y partido'),

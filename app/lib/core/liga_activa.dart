@@ -53,3 +53,13 @@ class InvitacionPendienteNotifier extends Notifier<String?> {
 }
 
 final invitacionPendienteProvider = NotifierProvider<InvitacionPendienteNotifier, String?>(InvitacionPendienteNotifier.new);
+
+/// 0069: «Solo lo mío» por liga y en este móvil: oculta el Fantasy y la porra aunque la liga los tenga activados.
+final soloLoMioProvider = StateProvider.family<bool, String>(
+  (ref, ligaId) => ref.watch(prefsProvider).getBool('solo_lo_mio_$ligaId') ?? false,
+);
+
+void cambiarSoloLoMio(WidgetRef ref, String ligaId, bool valor) {
+  ref.read(prefsProvider).setBool('solo_lo_mio_$ligaId', valor);
+  ref.read(soloLoMioProvider(ligaId).notifier).state = valor;
+}

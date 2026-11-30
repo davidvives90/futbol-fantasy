@@ -18,6 +18,7 @@ import '../shell/home_shell.dart';
 import 'chip_rango.dart';
 import '../../core/avatar.dart';
 import '../../core/info.dart';
+import '../../core/contactos.dart';
 import '../../core/ui.dart';
 import '../perfil/perfil_screen.dart' show PerfilCuerpo;
 import 'ajustes_liga_screen.dart';
@@ -230,7 +231,7 @@ Future<void> precrearJugadores(BuildContext context, WidgetRef ref, MiLiga mi) a
               ListTile(
                 leading: const Icon(Icons.person_outline),
                 title: Text(f['nombre'] as String),
-                trailing: IconButton(
+                trailing: IconButton(tooltip: tr('Compartir'), 
                   icon: const Icon(Icons.share),
                   onPressed: () => Share.share(
                     _textoInvitacion(mi.liga.nombre, f['nombre'] as String, f['token'] as String),
@@ -245,6 +246,119 @@ Future<void> precrearJugadores(BuildContext context, WidgetRef ref, MiLiga mi) a
     }
   }
 
+
+/// 0069: invitar eligiendo personas de la agenda del móvil (Android). El admin crea su ficha y les manda su enlace
+/// personal por WhatsApp; un jugador les manda el enlace de la liga.
+Future<void> invitarDesdeAgenda(BuildContext context, WidgetRef ref, MiLiga mi) async {
+  final elegidos = <({String nombre, String telefono})>[];
+  Future<void> anadir(void Function(void Function()) setS) async {
+    try {
+      final c = await Contactos.elegir();
+      if (c != null && !elegidos.any((e) => Contactos.internacional(e.telefono) == Contactos.internacional(c.telefono))) {
+        setS(() => elegidos.add(c));
+      }
+    } catch (e) {
+      if (context.mounted) mostrarError(context, e);
+    }
+  }
+
+  // Primera persona directamente; luego se pueden añadir más
+  final primero = await Contactos.elegir().catchError((_) => null);
+  if (primero == null || !context.mounted) return;
+  elegidos.add(primero);
+  final seguir = await showModalBottomSheet<bool>(
+    context: context,
+    isScrollControlled: true,
+    builder: (c) => StatefulBuilder(
+      builder: (c, setS) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Tx('Invitar a la liga', style: Theme.of(c).textTheme.titleLarge),
+              subtitle: Tx(mi.soyAdmin
+                  ? 'Se crea su ficha y le llega su enlace personal por WhatsApp.'
+                  : 'Le llegará el enlace de la liga por WhatsApp.'),
+            ),
+            for (final e in elegidos)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.person_outline),
+                title: Text(e.nombre),
+                subtitle: Text(e.telefono),
+                trailing: IconButton(
+                  tooltip: tr('Quitar'),
+                  icon: const Icon(Icons.close),
+                  onPressed: () => setS(() => elegidos.remove(e)),
+                ),
+              ),
+            BotonSecundario(icono: Icons.contacts_outlined, texto: 'Añadir otro contacto', onPressed: () => anadir(setS)),
+            const SizedBox(height: 8),
+            BotonPrincipal(
+              texto: mi.soyAdmin ? 'Crear e invitar' : 'Invitar',
+              icono: Icons.send,
+              onPressed: elegidos.isEmpty ? null : () => Navigator.pop(c, true),
+            ),
+          ]),
+        ),
+      ),
+    ),
+  );
+  if (seguir != true || elegidos.isEmpty || !context.mounted) return;
+
+  // Enlaces: personales (admin, con ficha creada) o el de la liga (jugador)
+  final envios = <({String nombre, String telefono, String texto})>[];
+  if (mi.soyAdmin) {
+    try {
+      final filas = await LigasRepo.precrearJugadores(mi.liga.id, [for (final e in elegidos) e.nombre]);
+      ref.invalidate(miembrosProvider(mi.liga.id));
+      for (final e in elegidos) {
+        final f = filas.where((f) => f['nombre'] == e.nombre).firstOrNull;
+        envios.add((nombre: e.nombre, telefono: e.telefono,
+            texto: _textoInvitacion(mi.liga.nombre, e.nombre.split(' ').first, (f?['token'] as String?) ?? mi.liga.codigoInvitacion)));
+      }
+    } catch (e) {
+      if (context.mounted) mostrarError(context, e);
+      return;
+    }
+  } else {
+    for (final e in elegidos) {
+      envios.add((nombre: e.nombre, telefono: e.telefono,
+          texto: _textoInvitacion(mi.liga.nombre, e.nombre.split(' ').first, mi.liga.codigoInvitacion)));
+    }
+  }
+  if (!context.mounted) return;
+  if (envios.length == 1) {
+    await Contactos.whatsapp(envios.first.telefono, envios.first.texto);
+    return;
+  }
+  // Varios: un botón de WhatsApp por persona (WhatsApp solo abre un chat cada vez)
+  final enviados = <String>{};
+  await showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    builder: (c) => StatefulBuilder(
+      builder: (c, setS) => SafeArea(
+        child: ListView(shrinkWrap: true, children: [
+          const ListTile(title: Tx('Envía a cada uno su invitación'), subtitle: Tx('Toca cada nombre para abrir su chat de WhatsApp.')),
+          for (final e in envios)
+            ListTile(
+              leading: Icon(enviados.contains(e.telefono) ? Icons.check_circle : Icons.chat_outlined,
+                  color: enviados.contains(e.telefono) ? AppColores.of(c).exito : null),
+              title: Text(e.nombre),
+              subtitle: Text(e.telefono),
+              trailing: const Icon(Icons.send),
+              onTap: () async {
+                await Contactos.whatsapp(e.telefono, e.texto);
+                setS(() => enviados.add(e.telefono));
+              },
+            ),
+        ]),
+      ),
+    ),
+  );
+}
 
 /// Admin: el código actual deja de funcionar y se crea otro.
 Future<void> regenerarCodigoLiga(BuildContext context, WidgetRef ref, MiLiga mi) async {
@@ -292,6 +406,15 @@ class _Invitar extends ConsumerWidget {
           child: Tx('Pásalo por WhatsApp: con el enlace se instala la app y entran directos a la liga.',
               style: Theme.of(context).textTheme.bodySmall),
         ),
+        if (Contactos.disponible)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+            child: BotonSecundario(
+              icono: Icons.contacts_outlined,
+              texto: 'Elegir de mis contactos',
+              onPressed: () => invitarDesdeAgenda(context, ref, mi),
+            ),
+          ),
       ]),
     );
   }

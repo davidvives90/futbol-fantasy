@@ -117,9 +117,9 @@ class _CrearPartidoScreenState extends ConsumerState<CrearPartidoScreen> {
           const SizedBox(height: 8),
           Row(children: [
             const Expanded(child: Tx('Plazas')),
-            IconButton(onPressed: _plazas > 6 ? () => setState(() => _plazas--) : null, icon: const Icon(Icons.remove)),
+            IconButton(tooltip: tr('Menos'), onPressed: _plazas > 6 ? () => setState(() => _plazas--) : null, icon: const Icon(Icons.remove)),
             Text('$_plazas', style: Theme.of(context).textTheme.titleLarge),
-            IconButton(onPressed: _plazas < 44 ? () => setState(() => _plazas++) : null, icon: const Icon(Icons.add)),
+            IconButton(tooltip: tr('Más'), onPressed: _plazas < 44 ? () => setState(() => _plazas++) : null, icon: const Icon(Icons.add)),
           ]),
           Row(children: [
             const Expanded(child: Tx('Equipos')),

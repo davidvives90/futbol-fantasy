@@ -331,6 +331,25 @@ class _TarjetaCita extends ConsumerWidget {
       );
     }
 
+    // Admin de esa liga: cuántos activos no han respondido (con la convocatoria abierta)
+    var sinResponder = 0;
+    final soyAdmin =
+        ref.watch(misLigasProvider).valueOrNull?.where((l) => l.liga.id == cita.ligaId).firstOrNull?.soyAdmin ?? false;
+    if (soyAdmin && conv != null && sit != _Situacion.cerrada) {
+      final activos = ref
+          .watch(miembrosProvider(cita.ligaId))
+          .valueOrNull
+          ?.where((m) => m.estado == EstadoMiembro.activo && m.perfilId != null)
+          .map((m) => m.id)
+          .toSet();
+      if (activos != null) {
+        final respondieron = {
+          for (final i in conv)
+            if (i.estado != EstadoInscripcion.pendiente) i.miembroId,
+        };
+        sinResponder = activos.difference(respondieron).length;
+      }
+    }
     final Widget acciones;
     if (sit == _Situacion.cerrada) {
       acciones = Text(trf('Podrás apuntarte el {f}', {'f': fechaHora(cita.abreEn!)}), style: t.bodySmall);
@@ -456,6 +475,31 @@ class _TarjetaCita extends ConsumerWidget {
                     ]),
                   const SizedBox(height: 8),
                   acciones,
+                  // 0069: el admin ve cuántos no han respondido y les insiste con un toque
+                  if (sinResponder > 0)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: Row(children: [
+                        Icon(Icons.hourglass_empty, size: 16, color: cs.onSurfaceVariant),
+                        const SizedBox(width: 4),
+                        Expanded(
+                          child: Text(
+                              sinResponder == 1 ? tr('1 sin responder') : trf('{n} sin responder', {'n': sinResponder}),
+                              style: t.bodySmall),
+                        ),
+                        TextButton.icon(
+                          style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
+                          onPressed: () => ejecutar(context, () async {
+                            final n = await PartidosRepo.insistirConvocatoria(cita.partidoId);
+                            if (context.mounted) {
+                              mostrarOk(context, n == 1 ? tr('Aviso enviado a 1 jugador') : trf('Avisos enviados a {n} jugadores', {'n': n}));
+                            }
+                          }),
+                          icon: const Icon(Icons.notifications_active_outlined, size: 18),
+                          label: Text(tr('Insistir')),
+                        ),
+                      ]),
+                    ),
                 ]),
               ),
             ),

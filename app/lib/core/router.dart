@@ -1,3 +1,4 @@
+import '../features/buscar/buscador_screen.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -108,6 +109,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/unirse',
         builder: (_, state) => UnirseScreen(codigoInicial: state.uri.queryParameters['codigo']),
       ),
+      GoRoute(path: '/buscar', builder: (_, __) => const BuscadorScreen()),
       GoRoute(path: '/buscar-ligas', builder: (_, __) => const BuscarLigasScreen()),
       // Perfil sale de la barra inferior (se abre desde el avatar de la barra superior).
       GoRoute(path: '/perfil', builder: (_, __) => const PerfilScreen()),

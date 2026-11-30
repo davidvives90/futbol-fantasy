@@ -143,7 +143,7 @@ class ReglamentoScreen extends ConsumerWidget {
                   )
               else
                 Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                  IconButton.filledTonal(
+                  IconButton.filledTonal(tooltip: tr('Menos'), 
                     onPressed: (valor as num) > r.minimo ? () => setState(() => valor = (valor as num).toInt() - 1) : null,
                     icon: const Icon(Icons.remove),
                   ),
@@ -151,7 +151,7 @@ class ReglamentoScreen extends ConsumerWidget {
                     width: 120,
                     child: Text(r.texto(valor), textAlign: TextAlign.center, style: Theme.of(ctx).textTheme.titleLarge),
                   ),
-                  IconButton.filledTonal(
+                  IconButton.filledTonal(tooltip: tr('Más'), 
                     onPressed: (valor as num) < r.maximo ? () => setState(() => valor = (valor as num).toInt() + 1) : null,
                     icon: const Icon(Icons.add),
                   ),
