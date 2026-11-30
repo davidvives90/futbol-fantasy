@@ -286,6 +286,8 @@ class _TarjetaCita extends ConsumerWidget {
     var sit = _situacion(estado, cita.fijo, cita.abreEn);
     if (llenoSinMi && sit == _Situacion.responde) sit = _Situacion.completo;
     final a = _aspecto(context, sit, puesto);
+    // «¡Responde!» (y el borde de color) solo en el próximo partido; en los demás, la tarjeta va sin etiqueta
+    final verEstado = !(sit == _Situacion.responde && !destacada);
     final t = Theme.of(context).textTheme;
     final cs = Theme.of(context).colorScheme;
     final dia = DateFormat('EEEE d MMM', idiomaActual).format(cita.fecha);
@@ -390,7 +392,7 @@ class _TarjetaCita extends ConsumerWidget {
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(destacada ? 20 : 16),
-        side: sit == _Situacion.responde ? BorderSide(color: a.color, width: 2) : BorderSide.none,
+        side: sit == _Situacion.responde && destacada ? BorderSide(color: a.color, width: 2) : BorderSide.none,
       ),
       child: InkWell(
         onTap: () => _abrir(context, ref),
@@ -414,6 +416,7 @@ class _TarjetaCita extends ConsumerWidget {
                     else
                       const Spacer(),
                     // Mi estado, bien visible
+                    if (verEstado)
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                       decoration: BoxDecoration(color: a.color.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(20)),
