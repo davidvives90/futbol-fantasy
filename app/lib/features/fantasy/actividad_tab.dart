@@ -25,7 +25,7 @@ class ActividadTab extends ConsumerWidget {
     final m = '${x['manager'] ?? '…'}', j = '${x['jugador'] ?? '…'}', i = _m((x['importe'] as num?) ?? 0);
     return switch (x['tipo']) {
       'compra' => (Icons.shopping_cart_outlined, Colors.green.shade700, trf('{m} ficha a {j} por {i}', {'m': m, 'j': j, 'i': i})),
-      'venta' => (Icons.sell_outlined, Theme.of(context).colorScheme.onSurfaceVariant, trf('{m} vende a {j} por {i}', {'m': m, 'j': j, 'i': i})),
+      'venta' => (Icons.sell_outlined, const Color(0xFF6B6760), trf('{m} vende a {j} por {i}', {'m': m, 'j': j, 'i': i})),
       'clausula_pagada' => (Icons.flash_on, Colors.deepOrange,
           x['otro'] == null
               ? trf('{m} paga la cláusula de {j} ({i})', {'m': m, 'j': j, 'i': i})
