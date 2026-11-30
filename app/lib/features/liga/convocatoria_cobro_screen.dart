@@ -21,6 +21,9 @@ class _ConvocatoriaCobroScreenState extends ConsumerState<ConvocatoriaCobroScree
   String _modoCobro = 'por_partido';
   bool _precioFijo = true;
   final _precio = TextEditingController(text: '5');
+  final _tarifa = TextEditingController(text: '5');
+  final _cuota = TextEditingController(text: '20');
+  double _redondeo = 0, _multa = 0;
   bool _cargado = false;
   bool _guardando = false;
   String _modo = 'apertura';
@@ -31,21 +34,40 @@ class _ConvocatoriaCobroScreenState extends ConsumerState<ConvocatoriaCobroScree
   int _capitanes = 1;
   final _bizum = TextEditingController();
 
+  bool get _usaTarifaInvitado => const {'invitados_resto', 'cuota_mensual', 'factura_mensual'}.contains(_modoCobro);
+
   @override
   void dispose() {
     _precio.dispose();
+    _tarifa.dispose();
+    _cuota.dispose();
     _bizum.dispose();
     super.dispose();
   }
 
   Future<void> _guardar(String ligaId) async {
     double? precio;
-    if (_precioFijo) {
-      precio = double.tryParse(_precio.text.trim().replaceAll(',', '.'));
-      if (precio == null || precio < 0) {
-        mostrarError(context, 'Escribe un precio válido para reservas e invitados');
+    double? num(TextEditingController c) => double.tryParse(c.text.trim().replaceAll(',', '.'));
+    final tarifa = num(_tarifa), cuota = num(_cuota);
+    if (_modoCobro == 'tarifa_plana' && (tarifa == null || tarifa <= 0)) {
+      mostrarError(context, 'Escribe la tarifa plana por partido');
+      return;
+    }
+    if (_modoCobro == 'cuota_mensual' && (cuota == null || cuota <= 0)) {
+      mostrarError(context, 'Escribe la cuota mensual de los fijos');
+      return;
+    }
+    // Tarifa de invitados: obligatoria en «invitados con tarifa» y «cuota mensual»; en factura mensual, vacía = pagan como los fijos
+    if (_usaTarifaInvitado) {
+      final txt = _precio.text.trim();
+      precio = txt.isEmpty ? null : num(_precio);
+      if ((txt.isNotEmpty && (precio == null || precio < 0)) ||
+          (precio == null && _modoCobro != 'factura_mensual')) {
+        mostrarError(context, 'Escribe la tarifa de reservas e invitados');
         return;
       }
+    } else {
+      precio = _precioFijo ? num(_precio) : null;
     }
     setState(() => _guardando = true);
     final ok = await ejecutar(
@@ -61,6 +83,10 @@ class _ConvocatoriaCobroScreenState extends ConsumerState<ConvocatoriaCobroScree
         'horas_reserva_fijos': _horasReserva,
         'modo_cobro': _modoCobro,
         'precio_invitado': precio,
+        if (_modoCobro == 'tarifa_plana') 'tarifa_plana': tarifa,
+        if (_modoCobro == 'cuota_mensual') 'cuota_mensual': cuota,
+        'redondeo': _redondeo,
+        'multa_baja_tarde': _multa,
         'recordatorio_deudas': _recordatorio,
         'modo_equipos': _modoEquipos,
         'capitanes_por_equipo': _capitanes,
@@ -90,7 +116,11 @@ class _ConvocatoriaCobroScreenState extends ConsumerState<ConvocatoriaCobroScree
       _duracion = l.duracionPartidoMin;
       _horasApertura = l.horasAperturaConvocatoria;
       _horasReserva = l.horasReservaFijos;
-      if (l.precioInvitado != null) _precio.text = l.precioInvitado!.toStringAsFixed(2);
+      _precio.text = l.precioInvitado?.toStringAsFixed(2) ?? (l.facturaMensual ? '' : '5');
+      if (l.tarifaPlana != null) _tarifa.text = l.tarifaPlana!.toStringAsFixed(2);
+      if (l.cuotaMensual != null) _cuota.text = l.cuotaMensual!.toStringAsFixed(2);
+      _redondeo = l.redondeo;
+      _multa = l.multaBajaTarde;
       _recordatorio = l.recordatorioDeudas;
       _modoEquipos = l.modoEquipos;
       _capitanes = l.capitanesPorEquipo;
@@ -190,41 +220,66 @@ class _ConvocatoriaCobroScreenState extends ConsumerState<ConvocatoriaCobroScree
             onCambio: (v) => setState(() => _capitanes = v),
           ),
         const Divider(height: 32),
-        Text('Cobro', style: t.titleMedium),
-        RadioListTile<String>(
-          value: 'por_partido',
-          groupValue: _modoCobro,
-          onChanged: (v) => setState(() => _modoCobro = v!),
-          title: const Tx('Por partido'),
-          subtitle: const Tx('El coste de cada partido se reparte entre los que juegan ese día.'),
-        ),
-        RadioListTile<String>(
-          value: 'factura_mensual',
-          groupValue: _modoCobro,
-          onChanged: (v) => setState(() => _modoCobro = v!),
-          title: const Tx('Factura mensual'),
-          subtitle: const Text('Reservas e invitados pagan su precio al jugar. Al llegar la factura del mes, '
-              'se resta lo que pagaron y el resto se reparte entre los fijos según los partidos que jugó cada uno.'),
-        ),
-        const Divider(height: 32),
-        Text('Precio para reservas e invitados', style: t.titleMedium),
-        SwitchListTile(
-          value: _precioFijo,
-          onChanged: (v) => setState(() => _precioFijo = v),
-          title: Text(_precioFijo ? 'Precio fijo por partido' : 'Precio variable'),
-          subtitle: Text(_precioFijo
-              ? 'Pagan siempre lo mismo cada partido que juegan.'
-              : 'Pagan la misma cuota por partido que los fijos (se calcula al liquidar la factura).'),
-        ),
-        if (_precioFijo)
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: TextField(
-              controller: _precio,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              decoration:  InputDecoration(labelText: tr('Precio por partido'), suffixText: '€'),
-            ),
+        Tx('Cómo se paga el campo', style: t.titleMedium),
+        for (final (v, titulo, sub) in modosCobro)
+          RadioListTile<String>(
+            value: v,
+            groupValue: _modoCobro,
+            onChanged: (x) => setState(() => _modoCobro = x!),
+            title: Text(tr(titulo)),
+            subtitle: Text(tr(sub)),
           ),
+        if (_modoCobro == 'tarifa_plana')
+          _CampoEuros(controller: _tarifa, etiqueta: 'Tarifa por jugador y partido'),
+        if (_modoCobro == 'cuota_mensual')
+          _CampoEuros(controller: _cuota, etiqueta: 'Cuota mensual de cada fijo',
+              ayuda: 'En Pagos › Cobros tendrás el botón «Apuntar la cuota de este mes».'),
+        if (_usaTarifaInvitado)
+          _CampoEuros(
+              controller: _precio,
+              etiqueta: 'Tarifa de reservas e invitados por partido',
+              ayuda: _modoCobro == 'factura_mensual' ? 'Déjalo vacío si pagan lo mismo que los fijos.' : null),
+        if (_modoCobro == 'por_partido' || _modoCobro == 'invitados_resto') ...[
+          const SizedBox(height: 12),
+          Tx('Redondeo de la cuota', style: t.titleSmall),
+          const SizedBox(height: 6),
+          SegmentedButton<double>(
+            showSelectedIcon: false,
+            segments: [
+              ButtonSegment(value: 0, label: Text(tr('Exacto'))),
+              const ButtonSegment(value: 0.5, label: Text('0,50 €')),
+              const ButtonSegment(value: 1, label: Text('1 €')),
+            ],
+            selected: {_redondeo},
+            onSelectionChanged: (v) => setState(() => _redondeo = v.first),
+          ),
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Tx(
+                _redondeo == 0
+                    ? 'Se cobra al céntimo (6,25 €).'
+                    : 'Se redondea al alza (6,25 € → 6,50 €) y la diferencia va al bote del equipo.',
+                style: t.bodySmall),
+          ),
+        ],
+        const SizedBox(height: 16),
+        Tx('Multa por borrarse el mismo día', style: t.titleSmall),
+        const SizedBox(height: 6),
+        SegmentedButton<double>(
+          showSelectedIcon: false,
+          segments: [
+            ButtonSegment(value: 0, label: Text(tr('No'))),
+            const ButtonSegment(value: 1, label: Text('1 €')),
+            const ButtonSegment(value: 2, label: Text('2 €')),
+            const ButtonSegment(value: 5, label: Text('5 €')),
+          ],
+          selected: {_multa},
+          onSelectionChanged: (v) => setState(() => _multa = v.first),
+        ),
+        Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: Tx('Si alguien que iba se borra el mismo día del partido, paga la multa y va al bote.', style: t.bodySmall),
+        ),
         const SizedBox(height: 24),
         Tx('Pagos', style: t.titleMedium),
         Padding(
@@ -279,4 +334,22 @@ class _Selector extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Campo de importe en euros (mismo aspecto en todos los ajustes de cobro).
+class _CampoEuros extends StatelessWidget {
+  const _CampoEuros({required this.controller, required this.etiqueta, this.ayuda});
+  final TextEditingController controller;
+  final String etiqueta;
+  final String? ayuda;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(top: 8),
+        child: TextField(
+          controller: controller,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          decoration: InputDecoration(labelText: tr(etiqueta), suffixText: '€', helperText: ayuda == null ? null : tr(ayuda!), helperMaxLines: 2),
+        ),
+      );
 }

@@ -117,4 +117,23 @@ class CajaRepo {
         'webp' => 'image/webp',
         _ => 'application/octet-stream',
       };
+
+  // ───────── 0068: Bote del equipo y cuota mensual
+  static Future<Map<String, dynamic>> boteResumen(String ligaId) async =>
+      Map<String, dynamic>.from(await sb.rpc('bote_resumen', params: {'p_liga': ligaId}) as Map);
+
+  static Future<void> crearObjetivo(String ligaId, String nombre, double meta) =>
+      sb.rpc('bote_crear_objetivo', params: {'p_liga': ligaId, 'p_nombre': nombre, 'p_meta': meta});
+
+  static Future<void> borrarObjetivo(String objetivoId) => sb.rpc('bote_borrar_objetivo', params: {'p_objetivo': objetivoId});
+
+  /// Importe positivo = aportación; negativo = gasto.
+  static Future<void> moverBote(String ligaId, double importe, String concepto) =>
+      sb.rpc('bote_aportar', params: {'p_liga': ligaId, 'p_importe': importe, 'p_concepto': concepto});
+
+  static Future<void> conseguirObjetivo(String objetivoId, double gastado) =>
+      sb.rpc('bote_conseguir', params: {'p_objetivo': objetivoId, 'p_gastado': gastado});
+
+  static Future<Map<String, dynamic>> cobrarCuotaMensual(String ligaId) async =>
+      Map<String, dynamic>.from(await sb.rpc('cobrar_cuota_mensual', params: {'p_liga': ligaId}) as Map);
 }

@@ -156,6 +156,10 @@ class Liga {
     this.ordenEspera = 'prioridad',
     this.modoCobro = 'por_partido',
     this.precioInvitado,
+    this.tarifaPlana,
+    this.cuotaMensual,
+    this.redondeo = 0,
+    this.multaBajaTarde = 0,
     this.plazasFijas,
     this.modoValoracion = 'rapida',
     this.puntosPodio = const [5, 3, 1],
@@ -314,8 +318,12 @@ class Liga {
   /// 'prioridad' (fijos que vuelven, reservas, invitados) | 'anotacion' (por orden de apuntarse).
   final String ordenEspera;
 
-  /// 'por_partido' | 'factura_mensual'.
+  /// 0068: 'por_partido' (reparto igual) | 'invitados_resto' | 'tarifa_plana' | 'cuota_mensual' | 'factura_mensual'.
   final String modoCobro;
+
+  /// 0068: tarifa plana por partido, cuota mensual de los fijos, redondeo al alza (0 · 0,5 · 1) y multa por baja el mismo día.
+  final double? tarifaPlana, cuotaMensual;
+  final double redondeo, multaBajaTarde;
 
   /// Precio fijo por partido para reservas e invitados; null = variable (misma cuota que los fijos).
   final double? precioInvitado;
@@ -357,6 +365,10 @@ class Liga {
       ordenEspera: (m['orden_espera'] ?? 'prioridad') as String,
       modoCobro: (m['modo_cobro'] ?? 'por_partido') as String,
       precioInvitado: toDouble(m['precio_invitado']),
+      tarifaPlana: toDouble(m['tarifa_plana']),
+      cuotaMensual: toDouble(m['cuota_mensual']),
+      redondeo: toDouble(m['redondeo']) ?? 0,
+      multaBajaTarde: toDouble(m['multa_baja_tarde']) ?? 0,
       plazasFijas: m['plazas_fijas'] == null ? null : toInt(m['plazas_fijas']),
       modoValoracion: (m['modo_valoracion'] ?? 'rapida') as String,
       puntosPodio: m['puntos_podio'] is List && (m['puntos_podio'] as List).length == 3
@@ -650,10 +662,14 @@ class Partido {
     this.temporadaId,
     this.arbitroId,
     this.eventoEspecial,
+    this.desgloseCobro,
   });
 
   final String id, ligaId;
   final String? temporadaId;
+
+  /// 0068: cuentas del partido (coste, invitados, cuota, redondeo y lo que fue al bote).
+  final Map<String, dynamic>? desgloseCobro;
   /// 0050: árbitro de este partido (si no, el de la liga).
   final String? arbitroId;
 
@@ -687,8 +703,18 @@ class Partido {
         temporadaId: m['temporada_id'] as String?,
         arbitroId: m['arbitro_id'] as String?,
         eventoEspecial: m['evento_especial'] as String?,
+        desgloseCobro: m['desglose_cobro'] == null ? null : Map<String, dynamic>.from(m['desglose_cobro'] as Map),
       );
 }
+
+/// 0068: modos de cobro (id, título, explicación corta).
+const modosCobro = <(String, String, String)>[
+  ('por_partido', 'Reparto igual', 'El coste del campo se divide entre todos los que juegan.'),
+  ('invitados_resto', 'Invitados con tarifa y fijos el resto', 'Reservas e invitados pagan su tarifa; lo que falta se reparte entre los fijos.'),
+  ('tarifa_plana', 'Tarifa plana para todos', 'Todos pagan lo mismo. Lo que sobra va al bote; si falta, lo pone el bote.'),
+  ('cuota_mensual', 'Cuota mensual de los fijos', 'Los fijos pagan una cuota al mes. Lo que pagan reservas e invitados va al bote.'),
+  ('factura_mensual', 'Factura mensual del campo', 'Invitados pagan su tarifa; la factura del mes se reparte entre los fijos según lo que jugó cada uno.'),
+];
 
 class Inscripcion {
   Inscripcion({required this.miembroId, required this.estado, required this.inscritoEn, this.equipo, this.rango,

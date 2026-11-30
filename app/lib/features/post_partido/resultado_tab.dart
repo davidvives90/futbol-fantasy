@@ -3,6 +3,7 @@ import '../../core/idioma.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme.dart';
+import '../caja/bote_tab.dart' show DesgloseCobro;
 import '../../core/utils.dart';
 import '../../data/models.dart';
 import '../../data/providers.dart';
@@ -99,6 +100,8 @@ class ResultadoTab extends ConsumerWidget {
             _TarjetaPodio(podio: podio, miembros: miembros, acta: d.acta, porVotos: mi.liga.votaPodio),
           if (d.equipoJornada.isNotEmpty)
             _TarjetaEquipoJornada(filas: d.equipoJornada, miembros: miembros),
+          // 0068: cuentas del partido (coste, invitados, cuota, redondeo y bote)
+          if (partido.desgloseCobro != null) DesgloseCobro(d: partido.desgloseCobro!),
           _PuntosManagerSeccion(partido: partido, mi: mi, puntos: d.puntos),
           const SizedBox(height: 8),
           Tx('Puntos Fantasy', style: Theme.of(context).textTheme.titleMedium),

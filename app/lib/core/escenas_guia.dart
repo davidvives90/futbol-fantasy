@@ -626,4 +626,67 @@ final Map<String, WidgetBuilder> _escenas = {
         ),
         _fila(c, tr('Bizum'), '600 000 000', delante: const Icon(Icons.phone_android)),
       ])),
+  'caja_bote': (c) {
+    final cs = Theme.of(c).colorScheme;
+    Widget objetivo(String n, double llevamos, double meta, {bool res = false}) {
+      final w = _tarjeta(c, [
+        Row(children: [
+          Expanded(child: Text(n, style: const TextStyle(fontWeight: FontWeight.w700))),
+          Text('${(100 * llevamos / meta).round()} %', style: TextStyle(color: cs.primary, fontWeight: FontWeight.w700)),
+        ]),
+        const SizedBox(height: 6),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(6),
+          child: LinearProgressIndicator(value: llevamos / meta, minHeight: 10, color: cs.tertiary),
+        ),
+        const SizedBox(height: 4),
+        Text(trf('Llevamos {a} de {b}', {'a': '${llevamos.toStringAsFixed(2).replaceAll('.', ',')} €', 'b': '${meta.toStringAsFixed(0)} €'}),
+            style: Theme.of(c).textTheme.bodySmall),
+      ]);
+      return res ? Resaltar(etiqueta: 'Objetivo', child: w) : w;
+    }
+
+    return MarcoPantalla(titulo: 'Pagos', child: Column(children: [
+      _pestanasArriba(c, const ['Mis pagos', 'Bote'], 1),
+      const SizedBox(height: 8),
+      Card(
+        margin: EdgeInsets.zero,
+        color: cs.tertiaryContainer,
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Row(children: [
+            Icon(Icons.savings_outlined, size: 30, color: cs.onTertiaryContainer),
+            const SizedBox(width: 10),
+            Text('63,50 €', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: cs.onTertiaryContainer)),
+          ]),
+        ),
+      ),
+      const SizedBox(height: 6),
+      objetivo(tr('Balón nuevo'), 28.5, 35, res: true),
+      objetivo(tr('Petos'), 0, 25),
+    ]));
+  },
+  'caja_desglose': (c) {
+    final col = AppColores.of(c);
+    Widget fila(String a, String b, {bool f = false, Color? color}) => Padding(
+          padding: const EdgeInsets.symmetric(vertical: 5),
+          child: Row(children: [
+            Expanded(child: Text(a, style: TextStyle(fontWeight: f ? FontWeight.w700 : FontWeight.w400))),
+            Text(b, style: TextStyle(fontWeight: f ? FontWeight.w800 : FontWeight.w500, color: color)),
+          ]),
+        );
+    return MarcoPantalla(titulo: 'Resultado', child: Column(children: [
+      const SizedBox(height: 8),
+      _tarjeta(c, [
+        Text(tr('Cuentas del partido'), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+        const SizedBox(height: 6),
+        fila(tr('Coste del campo'), '60,00 €'),
+        fila(trf('{n} invitados × {p}', {'n': 2, 'p': '5,00 €'}), '10,00 €'),
+        fila(trf('Resto entre {n} fijos', {'n': 8}), '6,25 €'),
+        Resaltar(child: fila(tr('Redondeado a'), '6,50 €', f: true)),
+        const Divider(),
+        fila(tr('Al bote del equipo'), '+2,00 €', f: true, color: col.exito),
+      ]),
+    ]));
+  },
 };

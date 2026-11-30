@@ -12,6 +12,7 @@ import '../../data/repos/caja_repo.dart';
 import '../shell/home_shell.dart';
 import '../../core/avatar.dart';
 import '../../core/guias.dart';
+import 'bote_tab.dart';
 
 final _movimientosProvider = FutureProvider.autoDispose.family<List<Movimiento>, String>(
   (ref, miembroId) => CajaRepo.movimientos(miembroId),
@@ -29,20 +30,27 @@ class CajaScreen extends ConsumerWidget {
     final mi = ref.watch(ligaActualProvider);
     if (mi == null) return const Scaffold(body: Cargando());
 
-    // 0061: más sencillo. El jugador ve solo lo suyo (sin pestañas); el admin, además, Cobros y Facturas.
+    // 0068: el jugador ve lo suyo y el Bote del equipo; el admin, además, Cobros y Facturas.
     if (!mi.soyAdmin) {
-      return Scaffold(
-        appBar: LigaAppBar(actions: const [BotonGuia('caja')]),
-        body: _MiSaldo(mi: mi),
+      return DefaultTabController(
+        length: 2,
+        child: Scaffold(
+          appBar: LigaAppBar(
+            actions: const [BotonGuia('caja')],
+            bottom: TabBar(tabs: [Tab(text: tr('Mis pagos')), Tab(text: tr('Bote'))]),
+          ),
+          body: TabBarView(children: [_MiSaldo(mi: mi), BoteTab(mi: mi)]),
+        ),
       );
     }
-    final tabs = [Tab(text: tr('Mis pagos')), Tab(text: tr('Cobros')), Tab(text: tr('Facturas'))];
+    final tabs = [Tab(text: tr('Mis pagos')), Tab(text: tr('Bote')), Tab(text: tr('Cobros')), Tab(text: tr('Facturas'))];
     return DefaultTabController(
       length: tabs.length,
       child: Scaffold(
         appBar: LigaAppBar(actions: const [BotonGuia('caja')], bottom: TabBar(tabs: tabs)),
         body: TabBarView(children: [
           _MiSaldo(mi: mi),
+          BoteTab(mi: mi),
           _Deudores(mi: mi),
           _Facturas(mi: mi),
         ]),
@@ -193,7 +201,8 @@ class _MiSaldo extends ConsumerWidget {
     final movs = ref.watch(_movimientosProvider(mi.yo.id));
     final saldo = saldos.valueOrNull?.where((s) => s.miembroId == mi.yo.id).firstOrNull?.saldo ?? 0;
     final colores = AppColores.of(context);
-    final color = saldo < 0 ? colores.aviso : colores.exito;
+    // Verde: a tu favor · ámbar: debes · gris: al día
+    final color = saldo < -0.005 ? colores.aviso : (saldo > 0.005 ? colores.exito : Theme.of(context).colorScheme.onSurfaceVariant);
 
     return RefreshIndicator(
       onRefresh: () async {
@@ -319,11 +328,55 @@ class _Deudores extends ConsumerWidget {
                   title: Text(miembros[s.miembroId]!.nombre),
                   trailing: Text(euros(s.saldo),
                       style: AppTheme.tabular(Theme.of(context).textTheme.bodyLarge)
-                          ?.copyWith(color: s.saldo < 0 ? AppColores.of(context).aviso : null)),
+                          ?.copyWith(
+                              color: s.saldo < -0.005
+                                  ? AppColores.of(context).aviso
+                                  : (s.saldo > 0.005 ? AppColores.of(context).exito : Theme.of(context).colorScheme.onSurfaceVariant))),
                   onTap: () => _registrar(context, ref, miembros[s.miembroId]!, -s.saldo),
                 ),
+            if (mi.liga.modoCobro == 'cuota_mensual')
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                child: FilledButton.icon(
+                  onPressed: () async {
+                    if (!await confirmar(context, 'Cuota del mes',
+                        trf('Se apunta {c} a cada fijo como cuota de este mes.', {'c': euros(mi.liga.cuotaMensual ?? 0)}),
+                        accion: 'Apuntar')) {
+                      return;
+                    }
+                    if (!context.mounted) return;
+                    await ejecutar(context, () async {
+                      final r = await CajaRepo.cobrarCuotaMensual(mi.liga.id);
+                      if (context.mounted) mostrarOk(context, trf('Cuota apuntada a {n} fijos', {'n': r['fijos']}));
+                    });
+                    ref.invalidate(saldosProvider(mi.liga.id));
+                  },
+                  icon: const Icon(Icons.event_repeat),
+                  label: const Tx('Apuntar la cuota de este mes'),
+                ),
+              ),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+              child: OutlinedButton.icon(
+                onPressed: pendiente.abs() < 0.005
+                    ? null
+                    : () {
+                        final lineas = [
+                          for (final s in ordenados)
+                            if (s.saldo < -0.005 && miembros[s.miembroId] != null)
+                              '• ${miembros[s.miembroId]!.nombre}: ${euros(-s.saldo)}',
+                        ];
+                        final texto = '${tr('Pendiente de pago')} (${mi.liga.nombre}):\n${lineas.join('\n')}'
+                            '${mi.liga.bizumTelefono == null ? '' : '\n\nBizum: ${mi.liga.bizumTelefono}'}';
+                        Clipboard.setData(ClipboardData(text: texto));
+                        mostrarOk(context, 'Lista copiada: pégala en WhatsApp');
+                      },
+                icon: const Icon(Icons.copy_all_outlined),
+                label: const Tx('Copiar lista para WhatsApp'),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
               child: OutlinedButton.icon(
                 onPressed: pendiente.abs() < 0.005
                     ? null

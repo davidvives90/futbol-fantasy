@@ -119,6 +119,10 @@ const guias = <String, Guia>{
         'Cuando pagues (Bizum, efectivo…), pulsa «Ya he pagado». El administrador lo confirma y desaparece de la lista.', escena: 'caja_pagado'),
     TarjetaGuia(Icons.campaign_rounded, _naranja, 'Recordatorios',
         'Si la liga quiere, la app recuerda las deudas cada semana o cada mes. Nadie tiene que ir persiguiendo a nadie.', escena: 'caja_recordatorios'),
+    TarjetaGuia(Icons.savings_rounded, _naranja, 'El bote del equipo',
+        'Los redondeos, lo que pagan los invitados y las multas van a una hucha común. Crea objetivos (balón, petos, cena) y todos ven cuánto falta.', escena: 'caja_bote'),
+    TarjetaGuia(Icons.receipt_long_rounded, _verde, 'Cuentas del partido',
+        'En cada partido jugado ves la cuenta exacta: coste del campo, lo que pagan los invitados, cuánto toca a cada uno y lo que fue al bote.', escena: 'caja_desglose'),
   ]),
 };
 

@@ -7,6 +7,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/supabase.dart';
 import '../../data/models.dart';
 import '../../data/providers.dart';
+import '../caja/bote_tab.dart';
 import '../caja/caja_screen.dart';
 import '../equipos/prediccion_card.dart';
 import '../fantasy/fantasy_providers.dart';
@@ -161,6 +162,7 @@ class _SincronizacionLigasState extends ConsumerState<SincronizacionLigas> {
       ref.invalidate(saldosProvider(ligaId));
       ref.invalidate(avisosPagoProvider(ligaId));
     }
+    if (hay(['bote_movimientos', 'bote_objetivos', 'movimientos'])) ref.invalidate(boteProvider(ligaId));
     ref.read(latidoProvider('liga:$ligaId').notifier).state++;
   }
 
@@ -175,7 +177,7 @@ class _SincronizacionLigasState extends ConsumerState<SincronizacionLigas> {
         'liga:$id',
         [
           ('ligas', 'id', id),
-          for (final t in ['partidos', 'miembros', 'apuestas', 'quinielas', 'movimientos', 'avisos_pago', ..._fantasy])
+          for (final t in ['partidos', 'miembros', 'apuestas', 'quinielas', 'movimientos', 'avisos_pago', 'bote_movimientos', 'bote_objetivos', ..._fantasy])
             (t, 'liga_id', id),
         ],
         (tabla, fila) => _agrupador.avisar(
