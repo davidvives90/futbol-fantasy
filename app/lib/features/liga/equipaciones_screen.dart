@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/ui.dart';
 import '../../core/idioma.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -47,6 +48,24 @@ class _EquipacionesScreenState extends ConsumerState<EquipacionesScreen> {
     final cs = Theme.of(context).colorScheme;
 
     return Scaffold(
+      bottomNavigationBar: BarraGuardar(onGuardar: _guardando
+              ? null
+              : () async {
+                  setState(() => _guardando = true);
+                  final lista = [
+                    for (var i = 0; i < 4; i++)
+                      Equipacion(_nombres[i].text.trim().isEmpty ? _eq![i].nombre : _nombres[i].text.trim(), _eq![i].colorHex)
+                          .toMap(),
+                  ];
+                  final ok = await ejecutar(context, () => LigasRepo.actualizarLiga(mi.liga.id, {'equipaciones': lista}),
+                      ok: 'Equipaciones guardadas');
+                  if (!mounted) return;
+                  setState(() => _guardando = false);
+                  if (ok) {
+                    refrescarLigas(ref);
+                    Navigator.of(context).maybePop();
+                  }
+                }, guardando: _guardando),
       appBar: AppBar(title: const Tx('Equipaciones')),
       body: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 32), children: [
         Text('Elige qué lleva cada equipo. Se verá en los equipos, el post-partido y el resultado.',
@@ -94,28 +113,6 @@ class _EquipacionesScreenState extends ConsumerState<EquipacionesScreen> {
               ]),
             ),
           ),
-        const SizedBox(height: 20),
-        FilledButton(
-          onPressed: _guardando
-              ? null
-              : () async {
-                  setState(() => _guardando = true);
-                  final lista = [
-                    for (var i = 0; i < 4; i++)
-                      Equipacion(_nombres[i].text.trim().isEmpty ? _eq![i].nombre : _nombres[i].text.trim(), _eq![i].colorHex)
-                          .toMap(),
-                  ];
-                  final ok = await ejecutar(context, () => LigasRepo.actualizarLiga(mi.liga.id, {'equipaciones': lista}),
-                      ok: 'Equipaciones guardadas');
-                  if (!mounted) return;
-                  setState(() => _guardando = false);
-                  if (ok) {
-                    refrescarLigas(ref);
-                    Navigator.of(context).maybePop();
-                  }
-                },
-          child: const Tx('Guardar'),
-        ),
       ]),
     );
   }

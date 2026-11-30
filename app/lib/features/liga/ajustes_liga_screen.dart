@@ -4,7 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/exportar.dart';
+import '../onboarding/crear_liga_screen.dart' show QueIncluyeNivel;
+import 'liga_screen.dart' show precrearJugadores, regenerarCodigoLiga;
 import '../../core/supabase.dart';
+import '../../core/ui.dart';
 import '../../core/utils.dart';
 import '../../data/models.dart';
 import '../../data/providers.dart';
@@ -12,7 +15,10 @@ import '../../data/repos/ligas_repo.dart';
 
 /// Ajustes de la liga (solo admin): todo lo que se configura, agrupado, fuera de la vista de jugadores.
 class AjustesLigaScreen extends ConsumerStatefulWidget {
-  const AjustesLigaScreen({super.key});
+  const AjustesLigaScreen({super.key, this.enPestana = false});
+
+  /// true: contenido de la pestaña «Ajustes» de Liga (sin Scaffold ni AppBar propios).
+  final bool enPestana;
 
   @override
   ConsumerState<AjustesLigaScreen> createState() => _AjustesLigaScreenState();
@@ -28,7 +34,7 @@ class _AjustesLigaScreenState extends ConsumerState<AjustesLigaScreen> {
       context: context,
       builder: (c) => AlertDialog(
         title: Text(trf('¿Pasar a modo {n}?', {'n': nombre})),
-        content: Text(tr(nivelesLiga.firstWhere((n) => n.$1 == nivel).$4)),
+        content: SingleChildScrollView(child: QueIncluyeNivel(nivel: nivel)),
         actions: [
           TextButton(onPressed: () => Navigator.pop(c, false), child: const Tx('Cancelar')),
           FilledButton(onPressed: () => Navigator.pop(c, true), child: const Tx('Cambiar')),
@@ -268,69 +274,115 @@ class _AjustesLigaScreenState extends ConsumerState<AjustesLigaScreen> {
     final mi = ref.watch(ligaActualProvider);
     if (mi == null) return const Scaffold(body: Cargando());
     if (!mi.soyAdmin) {
-      return Scaffold(appBar: AppBar(), body: const Vacio('Solo los administradores pueden cambiar los ajustes.'));
+      const v = Vacio('Solo los administradores pueden cambiar los ajustes.');
+      return widget.enPestana ? v : Scaffold(appBar: AppBar(), body: v);
     }
-    Widget grupo(String t) => Padding(
-          padding: const EdgeInsets.fromLTRB(20, 24, 20, 6),
-          child: Text(t.toUpperCase(),
-              style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                  letterSpacing: 1, color: Theme.of(context).colorScheme.onSurfaceVariant)),
-        );
-    Widget opcion(IconData i, String titulo, String sub, String ruta) => ListTile(
-          leading: Icon(i),
-          title: Text(tr(titulo)),
-          subtitle: Text(tr(sub)),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: () => context.push(ruta),
-        );
-    return Scaffold(
-      appBar: AppBar(title: const Tx('Ajustes de la liga')),
-      body: ListView(padding: const EdgeInsets.only(bottom: 32), children: [
-        grupo(tr('Modo de la liga')),
+    Widget grupo(String t) => Seccion(t);
+    Widget opcion(IconData i, String titulo, String sub, String ruta) =>
+        Opcion(icono: i, titulo: titulo, texto: sub, onTap: () => context.push(ruta));
+    final lista = ListView(padding: const EdgeInsets.only(bottom: 32), children: [
+        grupo('Modo de la liga'),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: SegmentedButton<String>(
             showSelectedIcon: false,
             segments: [
-              for (final (id, icono, nombre, _) in nivelesLiga)
-                ButtonSegment(value: id, icon: Icon(icono), label: Text(tr(nombre))),
+              for (final (id, icono, _, _) in nivelesLiga)
+                ButtonSegment(value: id, icon: Icon(icono), label: Text(tr(nombreCortoNivel(id)))),
             ],
             selected: {mi.liga.nivel},
             onSelectionChanged: (x) => _cambiarNivel(mi.liga, x.first),
           ),
         ),
         Padding(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
           child: Text(tr(nivelesLiga.firstWhere((n) => n.$1 == mi.liga.nivel, orElse: () => nivelesLiga.last).$4),
               style: Theme.of(context).textTheme.bodySmall),
         ),
-        grupo(tr('Liga')),
+        grupo('Liga'),
         opcion(Icons.edit_outlined, 'Datos de la liga', 'Nombre, campo, plazas, equipos y precio', '/liga/editar'),
         opcion(Icons.palette_outlined, 'Color y logotipo', 'La imagen de tu liga dentro de la app', '/liga/marca'),
         opcion(Icons.checkroom, 'Equipaciones', 'Qué lleva cada equipo (p. ej. blanco y color)', '/liga/equipaciones'),
-        opcion(Icons.menu_book_outlined, 'Normas y guía', 'Lo acordado en la liga y cómo funciona todo', '/guia'),
-        grupo(tr('Partidos')),
+        grupo('Jugadores'),
+        Opcion(
+          icono: Icons.person_add_alt,
+          titulo: 'Jugadores sin la app',
+          texto: 'Créalos ya y mándales su enlace: al entrar heredan sus estadísticas',
+          onTap: () => precrearJugadores(context, ref, mi),
+        ),
+        Opcion(
+          icono: Icons.merge_type,
+          titulo: 'Unir fichas duplicadas',
+          texto: 'Un jugador sin cuenta y su cuenta real',
+          onTap: () => _unirFichas(mi),
+        ),
+        opcion(Icons.history_edu_outlined, 'Importar historial', 'Estadísticas de temporadas anteriores (CSV, Excel o a mano)',
+            '/liga/historial'),
+        Opcion(
+          icono: Icons.vpn_key_off_outlined,
+          titulo: 'Regenerar código',
+          texto: 'El código actual dejará de funcionar.',
+          color: Theme.of(context).colorScheme.error,
+          onTap: () => regenerarCodigoLiga(context, ref, mi),
+        ),
+        grupo('Partidos'),
         opcion(Icons.event_repeat, 'Programar temporada', 'Partidos recurrentes entre dos fechas', '/temporada'),
         opcion(Icons.how_to_reg_outlined, 'Convocatoria y cobro',
             '${tr(modosConvocatoria.firstWhere((m) => m.$1 == mi.liga.modoConvocatoria, orElse: () => modosConvocatoria.first).$2)} · ${tr('lista de espera y cobro')}',
             '/liga/convocatoria'),
-        ListTile(
-          leading: const Icon(Icons.assignment_outlined),
-          title: const Tx('Quién rellena el acta'),
-          subtitle: Text(_textoActa(mi)),
-          trailing: const Icon(Icons.chevron_right),
+        Opcion(
+          icono: Icons.assignment_outlined,
+          titulo: 'Quién rellena el acta',
+          texto: _textoActa(mi),
           onTap: () => _elegirActa(mi),
         ),
-        ListTile(
-          leading: const Icon(Icons.casino_outlined),
-          title: const Tx('Porra del partido'),
-          subtitle: Text(mi.liga.porraActiva
-              ? (mi.liga.porraModo == 'dinero' ? tr('Activada · con dinero Fantasy') : tr('Activada · solo puntos'))
-              : tr('Desactivada')),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: () => _porra(mi),
-        ),
+        opcion(Icons.emoji_events_outlined, 'Votación tras el partido',
+            mi.liga.votaPodio ? 'Podio Top 3 (1.º, 2.º y 3.º)' : 'Notas a cada compañero', '/liga/reglas'),
+        if (mi.liga.fantasyActivo)
+          Opcion(
+            icono: Icons.casino_outlined,
+            titulo: 'Porra del partido',
+            texto: mi.liga.porraActiva
+                ? (mi.liga.porraModo == 'dinero' ? 'Activada · con dinero Fantasy' : 'Activada · solo puntos')
+                : 'Desactivada',
+            onTap: () => _porra(mi),
+          ),
+        if (mi.liga.esAvanzada || _verTodo) ...[
+          grupo('Módulos'),
+          _Interruptor(
+            icono: Icons.shield_outlined,
+            titulo: 'Fantasy',
+            activo: mi.liga.fantasyActivo,
+            on: 'Mercado, plantillas y alineaciones',
+            off: 'Desactivado: la liga usa solo convocatorias, caja y estadísticas',
+            campo: 'fantasy_activo',
+            ligaId: mi.liga.id,
+          ),
+          _Interruptor(
+            icono: Icons.insights_outlined,
+            titulo: 'Pronóstico del partido',
+            activo: mi.liga.prediccionActiva,
+            on: 'Con los equipos hechos, la app estima goles y probabilidades',
+            off: 'Desactivado',
+            campo: 'prediccion_activa',
+            ligaId: mi.liga.id,
+          ),
+          _Interruptor(
+            icono: Icons.star_half_outlined,
+            titulo: 'Post-partido detallado',
+            activo: mi.liga.valoracionAvanzada,
+            on: 'Además: «Destacó en», autogoles/paradas/penaltis, «No le vi» y valoración por aspectos',
+            off: 'Simple: goles y asistencias, nota del 1 al 5 a todos y estrella MVP',
+            campo: 'valoracion_avanzada',
+            ligaId: mi.liga.id,
+          ),
+          opcion(Icons.rule, 'Puntuación y valoraciones', 'Puntos por acción, valoración rápida o detallada', '/liga/reglas'),
+          if (mi.liga.fantasyActivo)
+            opcion(Icons.storefront_outlined, 'Fantasy', 'Bonus, opciones avanzadas y reiniciar', '/liga/fantasy'),
+        ],
+        grupo('Otros'),
         _Interruptor(
+          icono: Icons.sentiment_very_satisfied_outlined,
           titulo: 'Avisos con humor',
           activo: mi.liga.avisosHumor,
           on: 'Títulos con gracia en las notificaciones de la liga',
@@ -338,83 +390,38 @@ class _AjustesLigaScreenState extends ConsumerState<AjustesLigaScreen> {
           campo: 'avisos_humor',
           ligaId: mi.liga.id,
         ),
-        opcion(Icons.emoji_events_outlined, 'Votación tras el partido',
-            mi.liga.votaPodio ? 'Podio Top 3 (1.º, 2.º y 3.º)' : 'Notas a cada compañero', '/liga/reglas'),
-        if (mi.liga.esAvanzada || _verTodo) ...[
-        grupo(tr('Módulos')),
-        _Interruptor(
-          titulo: 'Fantasy',
-          activo: mi.liga.fantasyActivo,
-          on: 'Mercado, plantillas y alineaciones',
-          off: 'Desactivado: la liga usa solo convocatorias, caja y estadísticas',
-          campo: 'fantasy_activo',
-          ligaId: mi.liga.id,
-        ),
-        _Interruptor(
-          titulo: 'Pronóstico del partido',
-          activo: mi.liga.prediccionActiva,
-          on: 'Con los equipos hechos, la app estima goles y probabilidades',
-          off: 'Desactivado',
-          campo: 'prediccion_activa',
-          ligaId: mi.liga.id,
-        ),
-        _Interruptor(
-          titulo: 'Post-partido detallado',
-          activo: mi.liga.valoracionAvanzada,
-          on: 'Además: «Destacó en», autogoles/paradas/penaltis, «No le vi» y valoración por aspectos',
-          off: 'Simple: goles y asistencias, nota del 1 al 5 a todos y estrella MVP',
-          campo: 'valoracion_avanzada',
-          ligaId: mi.liga.id,
-        ),
-        ],
-        grupo(tr('Normas y votaciones')),
-        opcion(Icons.gavel_outlined, 'Reglamento', 'Modalidad (${mi.liga.nombreModalidad}) y reglas del partido', '/reglamento'),
-        opcion(Icons.how_to_vote_outlined, 'Votaciones', 'Pregunta a la liga o somete a votación un cambio de regla', '/votaciones'),
-        opcion(Icons.event_busy_outlined, 'Asistencia y bajas', 'Historial de cada jugador y bajas temporales', '/asistencia'),
-        opcion(Icons.history_edu_outlined, 'Importar historial', 'Estadísticas de temporadas anteriores (CSV, Excel o a mano)',
-            '/liga/historial'),
-        ListTile(
-          leading: const Icon(Icons.merge_type),
-          title: const Tx('Unir fichas duplicadas'),
-          subtitle: const Tx('Un jugador sin cuenta y su cuenta real'),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: () => _unirFichas(mi),
-        ),
-        ListTile(
-          leading: const Icon(Icons.table_view_outlined),
-          title: const Tx('Exportar a Excel'),
-          subtitle: const Tx('Caja, saldos, asistencia y clasificación'),
+        Opcion(
+          icono: Icons.table_view_outlined,
+          titulo: 'Exportar a Excel',
+          texto: 'Caja, saldos, asistencia y clasificación',
           trailing: const Icon(Icons.download_outlined),
           onTap: () => exportarLigaExcel(context, mi.liga),
         ),
-        if (mi.liga.esAvanzada || _verTodo) ...[
-        grupo(tr('Puntuación y Fantasy')),
-        opcion(Icons.rule, 'Puntuación y valoraciones', 'Puntos por acción, valoración rápida o detallada', '/liga/reglas'),
-        if (mi.liga.fantasyActivo)
-          opcion(Icons.storefront_outlined, 'Fantasy', 'Bonus, opciones avanzadas y reiniciar', '/liga/fantasy'),
-        ],
         if (!mi.liga.esAvanzada && !_verTodo)
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-            child: OutlinedButton.icon(
+            child: BotonSecundario(
               onPressed: () => setState(() => _verTodo = true),
-              icon: const Icon(Icons.tune),
-              label: const Tx('Ver todas las opciones'),
+              icono: Icons.tune,
+              texto: 'Ver todas las opciones',
             ),
           ),
-      ]),
-    );
+      ]);
+    if (widget.enPestana) return lista;
+    return Scaffold(appBar: AppBar(title: const Tx('Ajustes de la liga')), body: lista);
   }
 }
 
 
 class _Interruptor extends ConsumerWidget {
-  const _Interruptor({required this.titulo, required this.activo, required this.on, required this.off, required this.campo, required this.ligaId});
+  const _Interruptor({required this.icono, required this.titulo, required this.activo, required this.on, required this.off, required this.campo, required this.ligaId});
+  final IconData icono;
   final String titulo, on, off, campo, ligaId;
   final bool activo;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => SwitchListTile(
+        secondary: IconoCuadro(icono),
         title: Text(tr(titulo)),
         subtitle: Text(tr(activo ? on : off)),
         value: activo,

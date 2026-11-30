@@ -1112,11 +1112,32 @@ const nombresModalidad = <String, String>{
 /// Niveles de liga (0045): qué se activa con cada uno. El avanzado parte del medio y se ajusta a mano.
 const nivelesLiga = <(String, IconData, String, String)>[
   ('basico', Icons.directions_walk, 'Básico · Pachanga rápida',
-      'Quién va, equipos equilibrados, votación rápida del Top 3 y pagos. Sin Fantasy ni porra. Listo en 1 minuto.'),
+      'Lo justo para organizar el partido y cobrar. Listo en 1 minuto.'),
   ('medio', Icons.directions_run, 'Medio · Liga entre amigos',
-      'Lo básico más el Fantasy: mercado sencillo, presupuesto cerrado y suplente automático. Porra con 1-X-2 y bote.'),
+      'Lo básico más el Fantasy y una porra sencilla con bote.'),
   ('avanzado', Icons.bolt, 'Avanzado · Mánager Pro',
-      'Todo: copias por rareza, cláusulas, subastas, ariete, cesiones y porra completa con combinadas y seguro.'),
+      'Todos los extras y personalización total de cada regla.'),
+];
+
+/// Nombre corto del nivel (para botones): Básico, Medio, Avanzado.
+String nombreCortoNivel(String id) => switch (id) { 'basico' => 'Básico', 'avanzado' => 'Avanzado', _ => 'Medio' };
+
+/// 0067: qué incluye cada modo, para compararlos de un vistazo (lo que no incluye sale tachado).
+/// (icono, texto, básico, medio, avanzado)
+const funcionesNivel = <(IconData, String, bool, bool, bool)>[
+  (Icons.how_to_reg_outlined, 'Convocatoria: quién va y lista de espera', true, true, true),
+  (Icons.balance, 'Equipos nivelados automáticos', true, true, true),
+  (Icons.payments_outlined, 'Pagos y cobros', true, true, true),
+  (Icons.emoji_events_outlined, 'Votación del Top 3 tras el partido', true, true, true),
+  (Icons.leaderboard_outlined, 'Clasificación y estadísticas', true, true, true),
+  (Icons.shield_outlined, 'Fantasy: fichar, alinear y sumar puntos', false, true, true),
+  (Icons.casino_outlined, 'Porra 1-X-2 con bote', false, true, true),
+  (Icons.insights_outlined, 'Pronóstico del partido', false, true, true),
+  (Icons.star_half_outlined, 'Valoración detallada por aspectos', false, false, true),
+  (Icons.gavel, 'Subastas, cláusulas y cesiones', false, false, true),
+  (Icons.sports_soccer, 'Capitán, ariete y alineación táctica', false, false, true),
+  (Icons.layers_outlined, 'Porra completa: goleador, MVP y combinadas', false, false, true),
+  (Icons.tune, 'Personalización total de cada regla', false, false, true),
 ];
 
 /// Valores de cada nivel. [extra] sobrescribe (lo que el admin elige en el asistente).

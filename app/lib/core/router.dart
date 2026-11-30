@@ -176,7 +176,7 @@ final routerProvider = Provider<GoRouter>((ref) {
             GoRoute(path: '/caja', builder: (_, __) => const CajaScreen()),
           ]),
           StatefulShellBranch(routes: [
-            GoRoute(path: '/liga', builder: (_, __) => const LigaScreen()),
+            GoRoute(path: '/liga', builder: (_, s) => LigaScreen(pestana: s.uri.queryParameters['tab'])),
           ]),
         ],
       ),

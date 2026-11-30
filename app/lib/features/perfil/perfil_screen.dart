@@ -19,16 +19,42 @@ import '../master/master_screen.dart';
 import '../shell/home_shell.dart';
 import '../stats/ficha_screen.dart';
 import '../../core/guias.dart';
+import '../../core/ui.dart';
 
-class PerfilScreen extends ConsumerWidget {
+/// Pantalla suelta de Mi perfil (ruta /perfil). El contenido es [PerfilCuerpo], que también es la pestaña «Mi perfil» de Liga.
+class PerfilScreen extends StatelessWidget {
   const PerfilScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(
+          title: const Tx('Mi perfil'),
+          actions: [
+            TextButton.icon(
+              onPressed: () => context.push('/perfil/editar'),
+              icon: const Icon(Icons.edit_outlined, size: 18),
+              label: const Tx('Editar'),
+            ),
+            const SizedBox(width: 8),
+          ],
+        ),
+        body: const PerfilCuerpo(),
+      );
+}
+
+/// Datos propios del usuario: su carta, sus ligas, preferencias, cuenta y ayuda.
+class PerfilCuerpo extends ConsumerWidget {
+  const PerfilCuerpo({super.key, this.conEditar = false});
+
+  /// En la pestaña (sin AppBar propia) se muestra un botón «Editar mi perfil» arriba.
+  final bool conEditar;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final mi = ref.watch(ligaActualProvider);
     final perfil = ref.watch(miPerfilProvider).valueOrNull;
     final ligas = ref.watch(misLigasProvider).valueOrNull ?? const <MiLiga>[];
-    if (mi == null || perfil == null) return const Scaffold(body: Cargando());
+    if (mi == null || perfil == null) return const Cargando();
 
     final t = Theme.of(context).textTheme;
     final cs = Theme.of(context).colorScheme;
@@ -40,20 +66,16 @@ class PerfilScreen extends ConsumerWidget {
               style: t.labelMedium?.copyWith(letterSpacing: 1, color: cs.onSurfaceVariant, fontWeight: FontWeight.w700)),
         );
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Tx('Mi perfil'),
-        actions: [
-          TextButton.icon(
-            onPressed: () => context.push('/perfil/editar'),
-            icon: const Icon(Icons.edit_outlined, size: 18),
-            label: const Tx('Editar'),
-          ),
-          const SizedBox(width: 8),
-        ],
-      ),
-      body: ListView(children: [
+    return ListView(children: [
         // Mi carta de jugador en la liga activa
+        if (conEditar)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+            child: Row(children: [
+              Expanded(child: Text(perfil.nombre, style: t.titleLarge, overflow: TextOverflow.ellipsis)),
+              BotonSecundario(icono: Icons.edit_outlined, texto: 'Editar mi perfil', onPressed: () => context.push('/perfil/editar')),
+            ]),
+          ),
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
           child: CartaJugador(miembro: mi.yo, resumen: resumen),
@@ -79,9 +101,9 @@ class PerfilScreen extends ConsumerWidget {
                     child: const Tx('Ver esta'),
                   ),
           ),
-        ListTile(
-          leading: const Icon(Icons.add_circle_outline),
-          title: const Tx('Crear o unirse a otra liga'),
+        Opcion(
+          icono: Icons.add_circle_outline,
+          titulo: 'Crear o unirse a otra liga',
           onTap: () => context.push('/onboarding'),
         ),
 
@@ -104,34 +126,30 @@ class PerfilScreen extends ConsumerWidget {
             trailing: const Icon(Icons.chevron_right),
             onTap: () => context.push('/master'),
           ),
-        ListTile(
-          leading: const Icon(Icons.lightbulb_outline),
-          title: const Tx('Cómo funciona'),
-          subtitle: const Tx('Tarjetas explicativas de cada pantalla, para leer o compartir'),
-          trailing: const Icon(Icons.chevron_right),
+        Opcion(
+          icono: Icons.lightbulb_outline,
+          titulo: 'Cómo funciona',
+          texto: 'Tarjetas explicativas de cada pantalla, para leer o compartir',
           onTap: () => Navigator.of(context).push(MaterialPageRoute(
               builder: (_) => GuiasScreen(fantasy: mi.liga.fantasyActivo, porra: mi.liga.porraActiva))),
         ),
-        ListTile(
-          leading: const Icon(Icons.help_outline),
-          title: const Tx('Preguntas frecuentes'),
-          subtitle: const Tx('Respuestas rápidas con buscador'),
-          trailing: const Icon(Icons.chevron_right),
+        Opcion(
+          icono: Icons.help_outline,
+          titulo: 'Preguntas frecuentes',
+          texto: 'Respuestas rápidas con buscador',
           onTap: () => context.push('/ayuda'),
         ),
-        ListTile(
-          leading: const Icon(Icons.menu_book_outlined),
-          title: const Tx('Guía y normas'),
-          subtitle: const Tx('Palabras de la app, puntos y reglas de tu liga'),
-          trailing: const Icon(Icons.chevron_right),
+        Opcion(
+          icono: Icons.menu_book_outlined,
+          titulo: 'Guía y normas',
+          texto: 'Palabras de la app, puntos y reglas de tu liga',
           onTap: () => context.push('/guia'),
         ),
 
-        ListTile(
-          leading: const Icon(Icons.rate_review_outlined),
-          title: const Tx('Enviar comentarios'),
-          subtitle: const Tx('¿Algo no se entiende o falla? Cuéntanoslo'),
-          trailing: const Icon(Icons.chevron_right),
+        Opcion(
+          icono: Icons.rate_review_outlined,
+          titulo: 'Enviar comentarios',
+          texto: '¿Algo no se entiende o falla? Cuéntanoslo',
           onTap: () => _comentarios(context),
         ),
 
@@ -139,10 +157,10 @@ class PerfilScreen extends ConsumerWidget {
         FutureBuilder<bool>(
           future: Anuncios.hayOpcionesPrivacidad(),
           builder: (_, s) => s.data == true
-              ? ListTile(
-                  leading: const Icon(Icons.privacy_tip_outlined),
-                  title: const Tx('Privacidad y anuncios'),
-                  subtitle: const Tx('Cambia tu consentimiento de anuncios personalizados'),
+              ? Opcion(
+                  icono: Icons.privacy_tip_outlined,
+                  titulo: 'Privacidad y anuncios',
+                  texto: 'Cambia tu consentimiento de anuncios personalizados',
                   onTap: Anuncios.abrirOpcionesPrivacidad,
                 )
               : const SizedBox.shrink(),
@@ -210,16 +228,15 @@ class PerfilScreen extends ConsumerWidget {
           title: Text(sb.auth.currentUser?.email ?? ''),
           subtitle: Text(etiquetaPosicion(perfil.posicion)),
         ),
-        ListTile(
-          leading: const Icon(Icons.key_outlined),
-          title: const Tx('Contraseña'),
-          subtitle: const Tx('Crea o cambia tu contraseña para entrar con email'),
-          trailing: const Icon(Icons.chevron_right),
+        Opcion(
+          icono: Icons.key_outlined,
+          titulo: 'Contraseña',
+          texto: 'Crea o cambia tu contraseña para entrar con email',
           onTap: () => context.push('/contrasena'),
         ),
-        ListTile(
-          leading: const Icon(Icons.logout),
-          title: const Tx('Cerrar sesión'),
+        Opcion(
+          icono: Icons.logout,
+          titulo: 'Cerrar sesión',
           onTap: () async {
             if (!await confirmar(context, 'Cerrar sesión', '¿Seguro que quieres salir?')) return;
             await ref.read(ligaActivaIdProvider.notifier).elegir(null);
@@ -227,16 +244,14 @@ class PerfilScreen extends ConsumerWidget {
             await sb.auth.signOut();
           },
         ),
-        ListTile(
-          leading: const Icon(Icons.policy_outlined),
-          title: const Tx('Privacidad y datos'),
-          subtitle: const Tx('Política, permisos opcionales y eliminar la cuenta'),
-          trailing: const Icon(Icons.chevron_right),
+        Opcion(
+          icono: Icons.policy_outlined,
+          titulo: 'Privacidad y datos',
+          texto: 'Política, permisos opcionales y eliminar la cuenta',
           onTap: () => context.push('/privacidad'),
         ),
         const SizedBox(height: 24),
-      ]),
-    );
+      ]);
   }
 }
 

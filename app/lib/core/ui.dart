@@ -1,0 +1,136 @@
+import 'package:flutter/material.dart';
+
+import 'idioma.dart';
+
+/// Piezas comunes para que todas las pantallas se vean y se comporten igual:
+/// - Títulos de sección: [Seccion].
+/// - Filas de menú: [Opcion] (icono en cuadradito de color, título, explicación y flecha).
+/// - Botones: [BotonPrincipal] (relleno, ancho completo) y [BotonSecundario] (con borde).
+/// - Pantallas de ajustes con cambios: [BarraGuardar] abajo, siempre en el mismo sitio.
+///   Regla: si un cambio se aplica al momento (interruptor), NO hay botón Guardar;
+///   si la pantalla es un formulario, el botón «Guardar» va siempre abajo con [BarraGuardar].
+
+/// Título de sección en mayúsculas pequeñas.
+class Seccion extends StatelessWidget {
+  const Seccion(this.texto, {super.key, this.ayuda});
+  final String texto;
+  final Widget? ayuda;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final cs = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 24, 16, 6),
+      child: Row(children: [
+        Expanded(
+          child: Text(tr(texto).toUpperCase(),
+              style: t.labelMedium?.copyWith(letterSpacing: 1, color: cs.onSurfaceVariant, fontWeight: FontWeight.w700)),
+        ),
+        if (ayuda != null) ayuda!,
+      ]),
+    );
+  }
+}
+
+/// Cuadradito con el icono (mismo tamaño y forma en toda la app).
+class IconoCuadro extends StatelessWidget {
+  const IconoCuadro(this.icono, {super.key, this.color, this.tamano = 40});
+  final IconData icono;
+  final Color? color;
+  final double tamano;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final c = color ?? cs.primary;
+    return Container(
+      width: tamano,
+      height: tamano,
+      decoration: BoxDecoration(color: c.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(tamano * 0.28)),
+      child: Icon(icono, color: c, size: tamano * 0.55),
+    );
+  }
+}
+
+/// Fila de menú estándar.
+class Opcion extends StatelessWidget {
+  const Opcion({
+    super.key,
+    required this.icono,
+    required this.titulo,
+    this.texto,
+    this.onTap,
+    this.color,
+    this.trailing,
+  });
+  final IconData icono;
+  final String titulo;
+  final String? texto;
+  final VoidCallback? onTap;
+  final Color? color;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) => ListTile(
+        leading: IconoCuadro(icono, color: color),
+        title: Text(tr(titulo)),
+        subtitle: texto == null ? null : Text(tr(texto!)),
+        trailing: trailing ?? (onTap == null ? null : const Icon(Icons.chevron_right)),
+        onTap: onTap,
+      );
+}
+
+/// Botón principal: relleno y a todo el ancho.
+class BotonPrincipal extends StatelessWidget {
+  const BotonPrincipal({super.key, required this.texto, required this.onPressed, this.icono, this.cargando = false});
+  final String texto;
+  final IconData? icono;
+  final VoidCallback? onPressed;
+  final bool cargando;
+
+  @override
+  Widget build(BuildContext context) {
+    final hijo = cargando
+        ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
+        : Text(tr(texto));
+    final estilo = FilledButton.styleFrom(minimumSize: const Size.fromHeight(48));
+    return icono == null || cargando
+        ? FilledButton(onPressed: cargando ? null : onPressed, style: estilo, child: hijo)
+        : FilledButton.icon(onPressed: onPressed, style: estilo, icon: Icon(icono), label: hijo);
+  }
+}
+
+/// Botón secundario con borde.
+class BotonSecundario extends StatelessWidget {
+  const BotonSecundario({super.key, required this.texto, required this.onPressed, this.icono});
+  final String texto;
+  final IconData? icono;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) => icono == null
+      ? OutlinedButton(onPressed: onPressed, child: Text(tr(texto)))
+      : OutlinedButton.icon(onPressed: onPressed, icon: Icon(icono, size: 18), label: Text(tr(texto)));
+}
+
+/// Barra fija abajo con el botón «Guardar» (Scaffold.bottomNavigationBar). Igual en todas las pantallas de ajustes.
+class BarraGuardar extends StatelessWidget {
+  const BarraGuardar({super.key, required this.onGuardar, this.guardando = false, this.texto = 'Guardar'});
+  final VoidCallback? onGuardar;
+  final bool guardando;
+  final String texto;
+
+  @override
+  Widget build(BuildContext context) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+          child: BotonPrincipal(
+            texto: guardando ? 'Guardando…' : texto,
+            icono: Icons.check,
+            cargando: guardando,
+            onPressed: onGuardar,
+          ),
+        ),
+      );
+}

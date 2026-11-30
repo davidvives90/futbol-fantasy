@@ -18,6 +18,9 @@ import '../shell/home_shell.dart';
 import 'chip_rango.dart';
 import '../../core/avatar.dart';
 import '../../core/info.dart';
+import '../../core/ui.dart';
+import '../perfil/perfil_screen.dart' show PerfilCuerpo;
+import 'ajustes_liga_screen.dart';
 
 String _enlacePersonal(String token) => '${Env.webInvitacion}/$token';
 
@@ -26,75 +29,96 @@ String _textoInvitacion(String liga, String? nombre, String codigo) =>
     'Descarga la app y únete desde este enlace: ${_enlacePersonal(codigo)}\n'
     'Si ya tienes la app, pega este código en "Unirse": $codigo';
 
+/// Tercera pestaña: «Mi liga» (lo de todos), «Mi perfil» (lo tuyo) y «Ajustes» (solo administradores).
 class LigaScreen extends ConsumerWidget {
-  const LigaScreen({super.key});
+  const LigaScreen({super.key, this.pestana});
+
+  /// 'perfil' o 'ajustes' para abrir directamente esa pestaña.
+  final String? pestana;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final mi = ref.watch(ligaActualProvider);
     if (mi == null) return const Scaffold(body: Cargando());
+    final admin = mi.soyAdmin;
+    final pestanas = ['liga', 'perfil', if (admin) 'ajustes'];
+    final inicial = pestanas.indexOf(pestana ?? 'liga').clamp(0, pestanas.length - 1);
+    return DefaultTabController(
+      key: ValueKey('${mi.liga.id}-$admin-$pestana'),
+      length: pestanas.length,
+      initialIndex: inicial,
+      child: Scaffold(
+        appBar: LigaAppBar(
+          mostrarPerfil: false,
+          bottom: TabBar(tabs: [
+            Tab(icon: const Icon(Icons.groups_outlined), text: tr('Mi liga')),
+            Tab(icon: const Icon(Icons.person_outline), text: tr('Mi perfil')),
+            if (admin) Tab(icon: const Icon(Icons.settings_outlined), text: tr('Ajustes')),
+          ]),
+        ),
+        body: TabBarView(children: [
+          _MiLiga(mi: mi),
+          const PerfilCuerpo(conEditar: true),
+          if (admin) const AjustesLigaScreen(enPestana: true),
+        ]),
+      ),
+    );
+  }
+}
+
+/// Lo que ve todo el mundo de la liga.
+class _MiLiga extends ConsumerWidget {
+  const _MiLiga({required this.mi});
+  final MiLiga mi;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
     final liga = mi.liga;
     final miembros = ref.watch(miembrosProvider(liga.id));
-
-    return Scaffold(
-      appBar: const LigaAppBar(),
-      body: RefreshIndicator(
+    return RefreshIndicator(
         onRefresh: () async {
           ref.invalidate(miembrosProvider(liga.id));
           refrescarLigas(ref);
         },
         child: ListView(padding: const EdgeInsets.only(bottom: 32), children: [
           _Datos(mi: mi),
-          // Lo del administrador, junto y separado de lo que ve todo el mundo
-          if (mi.soyAdmin) const _PanelAdmin(),
           _Accesos(mi: mi),
-          Card(
-            margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-            child: Column(children: [
-              ListTile(
-                leading: const Icon(Icons.gavel_outlined),
-                title: const Tx('Reglamento'),
-                subtitle: Text('${mi.liga.nombreModalidad}: cesión, saques, cambios, calzado…'),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => context.push('/reglamento'),
-              ),
-              const Divider(height: 1, indent: 56),
-              ListTile(
-                leading: const Icon(Icons.how_to_vote_outlined),
-                title: const Tx('Votaciones'),
-                subtitle: const Tx('Lo que se decide entre todos'),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => context.push('/votaciones'),
-              ),
-              const Divider(height: 1, indent: 56),
-              ListTile(
-                leading: const Icon(Icons.event_busy_outlined),
-                title: const Tx('Asistencia y bajas'),
-                subtitle: const Tx('Quién viene, quién falta y quién está lesionado'),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => context.push('/asistencia'),
-              ),
-              const Divider(height: 1, indent: 56),
-              ListTile(
-                leading: const Icon(Icons.menu_book_outlined),
-                title: const Tx('Guía y normas de la liga'),
-                subtitle: const Tx('Lo acordado, cómo puntúa y cómo funciona el Fantasy'),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => context.push('/guia'),
-              ),
-            ]),
+          const Seccion('La liga'),
+          Opcion(
+            icono: Icons.gavel_outlined,
+            titulo: 'Reglamento',
+            texto: '${mi.liga.nombreModalidad}: cesión, saques, cambios, calzado…',
+            onTap: () => context.push('/reglamento'),
+          ),
+          Opcion(
+            icono: Icons.how_to_vote_outlined,
+            titulo: 'Votaciones',
+            texto: 'Lo que se decide entre todos',
+            onTap: () => context.push('/votaciones'),
+          ),
+          Opcion(
+            icono: Icons.event_busy_outlined,
+            titulo: 'Asistencia y bajas',
+            texto: 'Quién viene, quién falta y quién está lesionado',
+            onTap: () => context.push('/asistencia'),
+          ),
+          Opcion(
+            icono: Icons.menu_book_outlined,
+            titulo: 'Guía y normas de la liga',
+            texto: 'Lo acordado, cómo puntúa y cómo funciona el Fantasy',
+            onTap: () => context.push('/guia'),
           ),
           miembros.when(
             loading: () => const Cargando(),
             error: (e, _) => ErrorVista(e, onRetry: () => ref.invalidate(miembrosProvider(liga.id))),
             data: (lista) => _Miembros(mi: mi, miembros: lista),
           ),
-          const SizedBox(height: 8),
+          const Seccion('Invitar'),
           _Invitar(mi: mi),
           const SizedBox(height: 16),
           Center(
             child: TextButton.icon(
-              style: TextButton.styleFrom(foregroundColor: Theme.of(context).colorScheme.error),
+              style: AppButtons.peligroTexto(context),
               icon: const Icon(Icons.logout, size: 18),
               label: const Tx('Abandonar la liga'),
               onPressed: () async {
@@ -112,7 +136,6 @@ class LigaScreen extends ConsumerWidget {
             ),
           ),
         ]),
-      ),
     );
   }
 }
@@ -138,14 +161,9 @@ class _Datos extends StatelessWidget {
             if (l.precioEstimado != null)
               Chip(avatar: const Icon(Icons.euro, size: 18), label: Text('~${euros(l.precioEstimado)}/jugador')),
             Chip(
-              avatar: Icon(l.publica ? Icons.public : Icons.lock_outline, size: 18),
-              label: Text(l.publica ? 'Pública' : 'Privada'),
-            ),
-            Chip(
               avatar: Icon(nivelesLiga.firstWhere((n) => n.$1 == l.nivel, orElse: () => nivelesLiga.last).$2, size: 18),
-              label: Text(trf('Modo {n}', {'n': tr(nivelesLiga.firstWhere((n) => n.$1 == l.nivel, orElse: () => nivelesLiga.last).$3).toLowerCase()})),
+              label: Text(trf('Modo {n}', {'n': tr(nombreCortoNivel(l.nivel)).toLowerCase()})),
             ),
-            if (l.esAvanzada && l.fantasy.bonusRoles) const Chip(label: Tx('Bonus por rol en la alineación')),
           ]),
           const SizedBox(height: 8),
           ListTile(
@@ -167,11 +185,8 @@ class _Datos extends StatelessWidget {
   }
 }
 
-class _Invitar extends ConsumerWidget {
-  const _Invitar({required this.mi});
-  final MiLiga mi;
-
-  Future<void> _precrear(BuildContext context, WidgetRef ref) async {
+/// Admin: crear jugadores que aún no tienen la app y enviarles su enlace personal.
+Future<void> precrearJugadores(BuildContext context, WidgetRef ref, MiLiga mi) async {
     final ctrl = TextEditingController();
     final nombres = await showDialog<List<String>>(
       context: context,
@@ -230,6 +245,22 @@ class _Invitar extends ConsumerWidget {
     }
   }
 
+
+/// Admin: el código actual deja de funcionar y se crea otro.
+Future<void> regenerarCodigoLiga(BuildContext context, WidgetRef ref, MiLiga mi) async {
+  if (!await confirmar(context, 'Regenerar código', 'El código actual dejará de funcionar.',
+      accion: 'Regenerar', tipo: TipoConfirmacion.peligro)) {
+    return;
+  }
+  if (!context.mounted) return;
+  await ejecutar(context, () => LigasRepo.regenerarCodigo(mi.liga.id), ok: 'Código regenerado');
+  refrescarLigas(ref);
+}
+
+class _Invitar extends ConsumerWidget {
+  const _Invitar({required this.mi});
+  final MiLiga mi;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final codigo = mi.liga.codigoInvitacion;
@@ -256,57 +287,11 @@ class _Invitar extends ConsumerWidget {
             ),
           ]),
         ),
-        if (mi.soyAdmin)
-          OverflowBar(alignment: MainAxisAlignment.end, children: [
-            TextButton(
-              style: AppButtons.peligroTexto(context),
-              onPressed: () async {
-                if (!await confirmar(context, 'Regenerar código', 'El código actual dejará de funcionar.',
-                    accion: 'Regenerar', tipo: TipoConfirmacion.peligro)) {
-                  return;
-                }
-                if (!context.mounted) return;
-                await ejecutar(context, () => LigasRepo.regenerarCodigo(mi.liga.id), ok: 'Código regenerado');
-                refrescarLigas(ref);
-              },
-              child: const Tx('Regenerar código'),
-            ),
-            FilledButton.tonalIcon(
-              onPressed: () => _precrear(context, ref),
-              icon: const Icon(Icons.person_add_alt),
-              label: const Tx('Pre-crear jugadores'),
-            ),
-          ]),
-        // 0063: explicar bien los jugadores sin la app
-        if (mi.soyAdmin)
-          Container(
-            margin: const EdgeInsets.fromLTRB(12, 4, 12, 12),
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.secondaryContainer,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Icon(Icons.phone_android, color: Theme.of(context).colorScheme.onSecondaryContainer),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Tx('¿Tus amigos aún no tienen la app?', style: Theme.of(context).textTheme.titleSmall),
-                  const SizedBox(height: 2),
-                  Tx('Créalos aquí como «Jugadores de liga» y envíales su enlace personal más tarde: al entrar heredarán todas sus estadísticas.',
-                      style: Theme.of(context).textTheme.bodySmall),
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: TextButton.icon(
-                      onPressed: () => _precrear(context, ref),
-                      icon: const Icon(Icons.person_add_alt, size: 18),
-                      label: const Tx('Crear jugador'),
-                    ),
-                  ),
-                ]),
-              ),
-            ]),
-          ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+          child: Tx('Pásalo por WhatsApp: con el enlace se instala la app y entran directos a la liga.',
+              style: Theme.of(context).textTheme.bodySmall),
+        ),
       ]),
     );
   }
@@ -533,56 +518,6 @@ class _Accesos extends ConsumerWidget {
             color: miSaldo < -0.005 ? cs.error : null,
           ),
       ]),
-    );
-  }
-}
-
-
-/// Solo admin: atajos a la gestión, con texto (no un icono suelto en la barra).
-class _PanelAdmin extends StatelessWidget {
-  const _PanelAdmin();
-
-  @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final t = Theme.of(context).textTheme;
-    Widget boton(IconData i, String texto, String ruta) => Expanded(
-          child: InkWell(
-            borderRadius: BorderRadius.circular(12),
-            onTap: () => context.push(ruta),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 10),
-              child: Column(children: [
-                Icon(i, color: cs.onSecondaryContainer),
-                const SizedBox(height: 4),
-                Text(tr(texto),
-                    textAlign: TextAlign.center,
-                    style: t.labelMedium?.copyWith(color: cs.onSecondaryContainer, fontWeight: FontWeight.w700)),
-              ]),
-            ),
-          ),
-        );
-    return Card(
-      margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-      color: cs.secondaryContainer,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 12, 12, 6),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Padding(
-            padding: const EdgeInsets.only(left: 4),
-            child: Row(children: [
-              Icon(Icons.admin_panel_settings_outlined, size: 18, color: cs.onSecondaryContainer),
-              const SizedBox(width: 6),
-              Tx('Gestionar la liga', style: t.titleSmall?.copyWith(color: cs.onSecondaryContainer)),
-            ]),
-          ),
-          Row(children: [
-            boton(Icons.tune, 'Ajustes', '/liga/ajustes'),
-            boton(Icons.event_repeat, 'Temporada', '/temporada'),
-            boton(Icons.how_to_reg_outlined, 'Convocatoria y cobro', '/liga/convocatoria'),
-          ]),
-        ]),
-      ),
     );
   }
 }

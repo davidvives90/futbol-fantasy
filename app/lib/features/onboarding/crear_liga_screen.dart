@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/ui.dart';
 import '../../core/idioma.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -106,6 +107,7 @@ class _CrearLigaScreenState extends ConsumerState<CrearLigaScreen> {
     if (!widget.editar) return const _NuevaLiga();
     final plazas = _jugadoresPorEquipo * _numEquipos;
     return Scaffold(
+      bottomNavigationBar: BarraGuardar(onGuardar: _guardando ? null : _guardar, guardando: _guardando, texto: 'Guardar cambios'),
       appBar: AppBar(title: Text(widget.editar ? 'Editar liga' : 'Nueva liga')),
       body: Form(
         key: _form,
@@ -199,11 +201,6 @@ class _CrearLigaScreenState extends ConsumerState<CrearLigaScreen> {
               value: _requiereAprobacion,
               onChanged: (v) => setState(() => _requiereAprobacion = v),
             ),
-          const SizedBox(height: 24),
-          FilledButton(
-            onPressed: _guardando ? null : _guardar,
-            child: Text(widget.editar ? 'Guardar cambios' : 'Crear liga'),
-          ),
         ]),
       ),
     );
@@ -251,7 +248,8 @@ class _NuevaLigaState extends ConsumerState<_NuevaLiga> {
   ];
 
   List<String> get _pasos =>
-      ['modo', 'liga', if (_nivel == 'avanzado') 'opciones', if (_fantasy) 'mercado', 'cuando', 'fin'];
+      // Básico y medio: 3 pasos. El avanzado añade sus opciones y el tipo de mercado.
+      ['modo', 'liga', if (_nivel == 'avanzado') 'opciones', if (_nivel == 'avanzado' && _fantasy) 'mercado', 'cuando', 'fin'];
   String get _actual => _pasos[_paso];
 
   @override
@@ -262,20 +260,25 @@ class _NuevaLigaState extends ConsumerState<_NuevaLiga> {
     super.dispose();
   }
 
+  @override
+  void initState() {
+    super.initState();
+    _aplicarNivel(_nivel); // valores del modo recomendado
+  }
+
   String get _horaTexto => '${_hora.hour.toString().padLeft(2, '0')}:${_hora.minute.toString().padLeft(2, '0')}';
 
-  void _elegirNivel(String n) {
+  void _elegirNivel(String n) => setState(() => _aplicarNivel(n));
+
+  void _aplicarNivel(String n) {
     final a = ajustesNivel(n);
-    setState(() {
-      _nivel = n;
-      _fantasy = a['fantasy_activo'] as bool;
-      _postDetallado = a['valoracion_avanzada'] as bool;
-      _xg = a['prediccion_activa'] as bool;
-      _cesiones = a['cesiones_activas'] as bool;
-      _modoEquipos = a['modo_equipos'] as String;
-      _mercado = (a['modo_inicio'] as String?) ?? 'mercado';
-      _paso = 1;
-    });
+    _nivel = n;
+    _fantasy = a['fantasy_activo'] as bool;
+    _postDetallado = a['valoracion_avanzada'] as bool;
+    _xg = a['prediccion_activa'] as bool;
+    _cesiones = a['cesiones_activas'] as bool;
+    _modoEquipos = a['modo_equipos'] as String;
+    _mercado = (a['modo_inicio'] as String?) ?? 'mercado';
   }
 
   Future<void> _crear() async {
@@ -372,15 +375,20 @@ class _NuevaLigaState extends ConsumerState<_NuevaLiga> {
           ListView(padding: const EdgeInsets.all(16), children: [
             Tx('Elige un modo. Lo puedes cambiar cuando quieras en Ajustes.', style: t.bodyMedium),
             const SizedBox(height: 12),
-            for (final (id, icono, nombre, desc) in nivelesLiga)
-              _TarjetaNivel(
-                icono: icono,
-                nombre: tr(nombre),
-                texto: tr(desc),
-                recomendado: id == 'medio',
-                elegido: _nivel == id,
-                onTap: () => _elegirNivel(id),
-              ),
+            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              for (final (id, icono, _, _) in nivelesLiga)
+                Expanded(
+                  child: _BotonNivel(
+                    icono: icono,
+                    nombre: tr(nombreCortoNivel(id)),
+                    recomendado: id == 'medio',
+                    elegido: _nivel == id,
+                    onTap: () => _elegirNivel(id),
+                  ),
+                ),
+            ]),
+            const SizedBox(height: 16),
+            QueIncluyeNivel(nivel: _nivel),
           ]),
         ),
       'liga' => (
@@ -571,14 +579,11 @@ class _NuevaLigaState extends ConsumerState<_NuevaLiga> {
         ),
       ),
       body: cuerpo,
-      // En el paso del modo se avanza tocando una tarjeta
-      bottomNavigationBar: _actual == 'modo'
-          ? null
-          : SafeArea(
+      bottomNavigationBar: SafeArea(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
                 child: Row(children: [
-                  if (!fin) TextButton(onPressed: () => setState(() => _paso--), child: const Tx('Atrás')),
+                  if (!fin && _paso > 0) TextButton(onPressed: () => setState(() => _paso--), child: const Tx('Atrás')),
                   const Spacer(),
                   FilledButton(
                     onPressed: _trabajando || !puedeSeguir
@@ -597,18 +602,17 @@ class _NuevaLigaState extends ConsumerState<_NuevaLiga> {
   }
 }
 
-/// Tarjeta grande de un nivel de liga.
-class _TarjetaNivel extends StatelessWidget {
-  const _TarjetaNivel({
+/// Botón de un modo (Básico · Medio · Avanzado), en fila de tres.
+class _BotonNivel extends StatelessWidget {
+  const _BotonNivel({
     required this.icono,
     required this.nombre,
-    required this.texto,
     required this.recomendado,
     required this.elegido,
     required this.onTap,
   });
   final IconData icono;
-  final String nombre, texto;
+  final String nombre;
   final bool recomendado, elegido;
   final VoidCallback onTap;
 
@@ -616,40 +620,90 @@ class _TarjetaNivel extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final t = Theme.of(context).textTheme;
-    return Card(
-      margin: const EdgeInsets.only(bottom: 12),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: BorderSide(color: elegido ? cs.primary : cs.outlineVariant, width: elegido ? 2 : 1),
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 4),
+      child: Material(
+        color: elegido ? cs.primaryContainer : cs.surfaceContainerLow,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(color: elegido ? cs.primary : cs.outlineVariant, width: elegido ? 2 : 1),
+        ),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 6),
+            child: Column(children: [
+              Icon(icono, size: 30, color: elegido ? cs.primary : cs.onSurfaceVariant),
+              const SizedBox(height: 6),
+              Text(nombre,
+                  textAlign: TextAlign.center,
+                  style: t.titleSmall?.copyWith(fontWeight: FontWeight.w700, color: elegido ? cs.onPrimaryContainer : null)),
+              const SizedBox(height: 4),
+              SizedBox(
+                height: 18,
+                child: recomendado
+                    ? Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                        decoration: BoxDecoration(color: cs.primary, borderRadius: BorderRadius.circular(20)),
+                        child: Text(tr('Recomendado'), style: t.labelSmall?.copyWith(color: cs.onPrimary)),
+                      )
+                    : null,
+              ),
+            ]),
+          ),
+        ),
       ),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(16),
-        onTap: onTap,
+    );
+  }
+}
+
+/// Qué incluye el modo elegido: lo que sí, con ✓; lo que no, tachado y en gris.
+class QueIncluyeNivel extends StatelessWidget {
+  const QueIncluyeNivel({super.key, required this.nivel});
+  final String nivel;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final t = Theme.of(context).textTheme;
+    final (_, _, nombre, desc) = nivelesLiga.firstWhere((n) => n.$1 == nivel, orElse: () => nivelesLiga[1]);
+    bool incluye((IconData, String, bool, bool, bool) f) => switch (nivel) {
+          'basico' => f.$3,
+          'avanzado' => f.$5,
+          _ => f.$4,
+        };
+    return Card(
+      margin: EdgeInsets.zero,
+      child: AnimatedSize(
+        duration: const Duration(milliseconds: 200),
         child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Row(children: [
-            CircleAvatar(
-              radius: 26,
-              backgroundColor: cs.primaryContainer,
-              child: Icon(icono, color: cs.onPrimaryContainer, size: 28),
-            ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Wrap(spacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
-                  Text(nombre, style: t.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
-                  if (recomendado)
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                      decoration: BoxDecoration(color: cs.primary, borderRadius: BorderRadius.circular(20)),
-                      child: Text(tr('Recomendado'), style: t.labelSmall?.copyWith(color: cs.onPrimary)),
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(tr(nombre), style: t.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+            const SizedBox(height: 2),
+            Text(tr(desc), style: t.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
+            const SizedBox(height: 10),
+            for (final f in funcionesNivel)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: Row(children: [
+                  Icon(incluye(f) ? Icons.check_circle : Icons.remove_circle_outline,
+                      size: 20, color: incluye(f) ? const Color(0xFF2E7D32) : cs.outline),
+                  const SizedBox(width: 10),
+                  Icon(f.$1, size: 18, color: incluye(f) ? cs.onSurface : cs.outline),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      tr(f.$2),
+                      style: t.bodyMedium?.copyWith(
+                        color: incluye(f) ? null : cs.outline,
+                        decoration: incluye(f) ? null : TextDecoration.lineThrough,
+                      ),
                     ),
+                  ),
                 ]),
-                const SizedBox(height: 4),
-                Text(texto, style: t.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),
-              ]),
-            ),
-            const Icon(Icons.chevron_right),
+              ),
           ]),
         ),
       ),

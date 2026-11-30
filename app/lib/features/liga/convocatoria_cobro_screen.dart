@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/ui.dart';
 import '../../core/idioma.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -98,6 +99,7 @@ class _ConvocatoriaCobroScreenState extends ConsumerState<ConvocatoriaCobroScree
     final t = Theme.of(context).textTheme;
 
     return Scaffold(
+      bottomNavigationBar: BarraGuardar(onGuardar: _guardando ? null : () => _guardar(l.id), guardando: _guardando),
       appBar: AppBar(title: const Tx('Convocatoria y cobro')),
       body: ListView(padding: const EdgeInsets.all(16), children: [
         Tx('Cómo se apunta la gente', style: t.titleMedium),
@@ -250,11 +252,6 @@ class _ConvocatoriaCobroScreenState extends ConsumerState<ConvocatoriaCobroScree
             ],
             onChanged: (v) => setState(() => _recordatorio = v ?? _recordatorio),
           ),
-        ),
-        const SizedBox(height: 24),
-        FilledButton(
-          onPressed: _guardando ? null : () => _guardar(l.id),
-          child: Text(_guardando ? 'Guardando…' : 'Guardar'),
         ),
       ]),
     );

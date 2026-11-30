@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/ui.dart';
 import 'package:flutter/services.dart';
 import '../../core/idioma.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -153,6 +154,7 @@ class _PerfilFormScreenState extends ConsumerState<PerfilFormScreen> {
   Widget build(BuildContext context) {
     _rellenar(ref.watch(miPerfilProvider).valueOrNull);
     return Scaffold(
+      bottomNavigationBar: BarraGuardar(onGuardar: _guardando ? null : _guardar, guardando: _guardando),
       appBar: AppBar(title: Text(widget.inicial ? 'Tu perfil de jugador' : 'Editar perfil')),
       body: Form(
         key: _form,
@@ -254,8 +256,6 @@ class _PerfilFormScreenState extends ConsumerState<PerfilFormScreen> {
             keyboardType: TextInputType.phone,
             decoration:  InputDecoration(labelText: tr('Teléfono (opcional)')),
           ),
-          const SizedBox(height: 24),
-          FilledButton(onPressed: _guardando ? null : _guardar, child: const Tx('Guardar')),
           if (widget.inicial) ...[
             const SizedBox(height: 8),
             TextButton(onPressed: () => sb.auth.signOut(), child: const Tx('Cerrar sesión')),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'compartir.dart';
+import 'escenas_guia.dart';
 import 'idioma.dart';
 import 'liga_activa.dart';
 import 'ventajas.dart';
@@ -9,8 +10,11 @@ import 'ventajas.dart';
 /// 0060: tarjetas explicativas por pantalla. Se ven solas la primera vez (como aviso pequeño, nunca a la fuerza),
 /// siempre desde el botón «?» de cada pantalla y desde Perfil › Cómo funciona. Cada tarjeta se comparte como imagen.
 class TarjetaGuia {
-  const TarjetaGuia(this.icono, this.color, this.titulo, this.texto, {this.masGuia});
+  const TarjetaGuia(this.icono, this.color, this.titulo, this.texto, {this.masGuia, this.escena});
   final IconData icono;
+
+  /// 0067: pantalla de la app en miniatura con lo importante remarcado (ver escenas_guia.dart).
+  final String? escena;
   final Color color;
   final String titulo, texto;
 
@@ -32,89 +36,89 @@ const _verde = Color(0xFF2E7D32), _azul = Color(0xFF1565C0), _morado = Color(0xF
 Guia guiaBienvenida({bool fantasy = true}) => Guia('bienvenida', 'Así funciona', Icons.waving_hand_outlined, [
       const TarjetaGuia(Icons.touch_app_rounded, _verde, 'Apúntate con un toque',
           'Cuando haya partido, pulsa «Voy». Si eres fijo ya estás en la lista; si no puedes, «No voy» y entra el primer suplente.',
-          masGuia: 'partido'),
+          masGuia: 'partido', escena: 'partido_voy'),
       const TarjetaGuia(Icons.sports_soccer_rounded, _azul, 'Juega y puntúa',
           'Al acabar, apunta el resultado y quién marcó, y da estrellas a tus compañeros. Así salen los puntos y la clasificación.',
-          masGuia: 'post_partido'),
+          masGuia: 'post_partido', escena: 'post_resultado'),
       fantasy
           ? const TarjetaGuia(Icons.shield_rounded, _morado, 'Ficha y gana',
               'En el Fantasy tienes dinero para fichar a jugadores de tu liga. Elige a quien creas que va a brillar: sus puntos son los tuyos.',
-              masGuia: 'fantasy')
+              masGuia: 'fantasy', escena: 'fantasy_mercado')
           : const TarjetaGuia(Icons.calendar_month_rounded, _morado, 'Todo de un vistazo',
               'En Inicio ves los partidos de todas tus ligas y lo que tienes pendiente: responder, votar o pagar.',
-              masGuia: 'inicio'),
+              masGuia: 'inicio', escena: 'inicio_ligas'),
     ]);
 
 const guias = <String, Guia>{
   'inicio': Guia('inicio', 'Inicio', Icons.home_outlined, [
     TarjetaGuia(Icons.event_available, _verde, 'Tu próximo partido',
-        'Arriba del todo, en grande: día, hora, campo, cuántos vais y tus botones Voy, Duda y No voy. Con un toque, respondido.'),
+        'Arriba del todo, en grande: día, hora, campo, cuántos vais y tus botones Voy, Duda y No voy. Con un toque, respondido.', escena: 'inicio_partido'),
     TarjetaGuia(Icons.notifications_active_outlined, _naranja, 'Lo pendiente',
-        'Si tienes que votar, pagar o responder, sale aquí primero. Cuando no hay nada, no molesta.'),
+        'Si tienes que votar, pagar o responder, sale aquí primero. Cuando no hay nada, no molesta.', escena: 'inicio_pendiente'),
     TarjetaGuia(Icons.layers_outlined, _azul, 'Todas tus ligas',
-        'Si juegas en varias ligas, elige arriba «Todas mis ligas» o solo una. Cada liga tiene su color.'),
+        'Si juegas en varias ligas, elige arriba «Todas mis ligas» o solo una. Cada liga tiene su color.', escena: 'inicio_ligas'),
   ]),
   'partido': Guia('partido', 'Convocatoria', Icons.how_to_reg_outlined, [
     TarjetaGuia(Icons.touch_app_rounded, _verde, 'Voy, Duda o No voy',
-        'Responde en cuanto puedas: así se sabe enseguida si hay partido. La app avisa el día antes y unas horas antes a quien no ha contestado.'),
+        'Responde en cuanto puedas: así se sabe enseguida si hay partido. La app avisa el día antes y unas horas antes a quien no ha contestado.', escena: 'partido_voy'),
     TarjetaGuia(Icons.hourglass_top_rounded, _naranja, 'Fijos y lista de espera',
-        'Los fijos tienen plaza guardada. Si el partido está lleno, te apuntas de suplente: si alguien se borra, entras tú solo y te llega un aviso.'),
+        'Los fijos tienen plaza guardada. Si el partido está lleno, te apuntas de suplente: si alguien se borra, entras tú solo y te llega un aviso.', escena: 'partido_espera'),
     TarjetaGuia(Icons.balance_rounded, _azul, 'Equipos nivelados',
-        'La app reparte los equipos según puntos, goles y valoraciones de cada uno para que el partido esté igualado. También dice quién parte con ventaja.'),
+        'La app reparte los equipos según puntos, goles y valoraciones de cada uno para que el partido esté igualado. También dice quién parte con ventaja.', escena: 'partido_equipos'),
     TarjetaGuia(Icons.share_rounded, _turquesa, 'Compártelo en el grupo',
-        'Con el botón de compartir mandas la convocatoria, los equipos o el resultado al grupo de WhatsApp, en texto o como imagen.'),
+        'Con el botón de compartir mandas la convocatoria, los equipos o el resultado al grupo de WhatsApp, en texto o como imagen.', escena: 'partido_compartir'),
   ]),
   'post_partido': Guia('post_partido', 'Después del partido', Icons.scoreboard_outlined, [
     TarjetaGuia(Icons.scoreboard_outlined, _azul, 'Apunta el resultado',
-        'Cualquiera que haya jugado puede apuntar el resultado y quién marcó. Si varios lo apuntan, vale lo que dice la mayoría.'),
+        'Cualquiera que haya jugado puede apuntar el resultado y quién marcó. Si varios lo apuntan, vale lo que dice la mayoría.', escena: 'post_resultado'),
     TarjetaGuia(Icons.star_rounded, _oro, 'Valora a tus compañeros',
-        'Da estrellas a los que jugaron contigo (a ti no). Cuenta la media de todos: un voto raro no estropea nada.'),
+        'Da estrellas a los que jugaron contigo (a ti no). Cuenta la media de todos: un voto raro no estropea nada.', escena: 'post_estrellas'),
     TarjetaGuia(Icons.emoji_events_rounded, _naranja, 'El MVP',
-        'Elige a los 3 mejores por orden. El más votado es el MVP y gana puntos extra.'),
+        'Elige a los 3 mejores por orden. El más votado es el MVP y gana puntos extra.', escena: 'post_mvp'),
     TarjetaGuia(Icons.leaderboard_rounded, _verde, 'Así salen los puntos',
-        'Jugar, ganar, marcar, asistir, la nota de los compañeros y el MVP suman puntos. Con ellos se hacen la clasificación y el Fantasy.'),
+        'Jugar, ganar, marcar, asistir, la nota de los compañeros y el MVP suman puntos. Con ellos se hacen la clasificación y el Fantasy.', escena: 'post_puntos'),
   ]),
   'clasificacion': Guia('clasificacion', 'Clasificación', Icons.leaderboard_outlined, [
     TarjetaGuia(Icons.leaderboard_rounded, _verde, 'Rankings',
-        'Puntos, goles, asistencias, MVP y nota media. Desliza para ver cada ranking; arriba eliges esta temporada o el histórico.'),
+        'Puntos, goles, asistencias, MVP y nota media. Desliza para ver cada ranking; arriba eliges esta temporada o el histórico.', escena: 'clasif_rankings'),
     TarjetaGuia(Icons.star_rounded, _oro, 'Equipo ideal',
-        'Los que más puntos sacaron en la última jornada o en el último mes. Compártelo en el grupo como imagen.'),
+        'Los que más puntos sacaron en la última jornada o en el último mes. Compártelo en el grupo como imagen.', escena: 'clasif_ideal'),
     TarjetaGuia(Icons.compare_arrows_rounded, _rojo, 'Cara a cara',
-        'En la ficha de cada jugador ves su balance contra cada compañero y con quién gana más cuando juegan juntos.'),
+        'En la ficha de cada jugador ves su balance contra cada compañero y con quién gana más cuando juegan juntos.', escena: 'clasif_cara'),
     TarjetaGuia(Icons.workspace_premium_rounded, _morado, 'Temporadas y palmarés',
-        'Al cerrar una temporada se reparten los trofeos: campeón, pichichi, MVP… y quedan en la vitrina de cada uno.'),
+        'Al cerrar una temporada se reparten los trofeos: campeón, pichichi, MVP… y quedan en la vitrina de cada uno.', escena: 'clasif_palmares'),
   ]),
   'fantasy': Guia('fantasy', 'Fantasy', Icons.shield_outlined, [
     TarjetaGuia(Icons.shield_rounded, _morado, 'Tu equipo Fantasy',
-        'Eres mánager: tienes dinero para fichar a jugadores de tu liga. Cuando ellos juegan bien, tú sumas sus puntos.'),
+        'Eres mánager: tienes dinero para fichar a jugadores de tu liga. Cuando ellos juegan bien, tú sumas sus puntos.', escena: 'fantasy_equipo'),
     TarjetaGuia(Icons.storefront_rounded, _verde, 'Fichar en el mercado',
-        'Cada jugador tiene un precio que sube si juega bien y baja si no (verde sube, rojo baja). Ficha barato al que va a brillar.'),
+        'Cada jugador tiene un precio que sube si juega bien y baja si no (verde sube, rojo baja). Ficha barato al que va a brillar.', escena: 'fantasy_mercado'),
     TarjetaGuia(Icons.format_list_numbered_rounded, _azul, 'La alineación',
-        'Antes de cada partido elige tus titulares y el banquillo con un toque. Si un titular no juega, entra el primero del banquillo.'),
+        'Antes de cada partido elige tus titulares y el banquillo con un toque. Si un titular no juega, entra el primero del banquillo.', escena: 'fantasy_alineacion'),
     TarjetaGuia(Icons.trending_up_rounded, _oro, 'Puntos y dinero',
-        'Sumas los puntos de tus titulares (el capitán, doble). Cada punto te da dinero para seguir fichando.'),
+        'Sumas los puntos de tus titulares (el capitán, doble). Cada punto te da dinero para seguir fichando.', escena: 'fantasy_puntos'),
     TarjetaGuia(Icons.sell_rounded, _rojo, 'Vender, subastar y ceder',
-        'Desde la ficha de tu jugador: vender ya al mercado, ponerlo en subasta con tu precio, subirle la cláusula para que no te lo quiten o cederlo una jornada.'),
+        'Desde la ficha de tu jugador: vender ya al mercado, ponerlo en subasta con tu precio, subirle la cláusula para que no te lo quiten o cederlo una jornada.', escena: 'fantasy_vender'),
   ]),
   'porra': Guia('porra', 'Porra', Icons.casino_outlined, [
     TarjetaGuia(Icons.casino_rounded, _naranja, 'La porra',
-        'Antes del partido, pronostica quién gana, el resultado, el MVP o si alguien marca. Se juega con el dinero o los puntos del Fantasy, nunca con dinero real.'),
+        'Antes del partido, pronostica quién gana, el resultado, el MVP o si alguien marca. Se juega con el dinero o los puntos del Fantasy, nunca con dinero real.', escena: 'porra_1x2'),
     TarjetaGuia(Icons.savings_rounded, _oro, 'El bote',
-        'Como la quiniela: pagas una entrada y pronosticas el resultado. El pleno se lleva el 70 % y el 1X2 reparte el 30 %. Si nadie acierta, se acumula. La liga pone el primer fondo.'),
+        'Como la quiniela: pagas una entrada y pronosticas el resultado. El pleno se lleva el 70 % y el 1X2 reparte el 30 %. Si nadie acierta, se acumula. La liga pone el primer fondo.', escena: 'porra_bote'),
     TarjetaGuia(Icons.visibility_rounded, _turquesa, 'Todo a la vista',
-        'Las apuestas y el bote son públicos: todos ven lo que juega cada uno y el resumen de aciertos de la liga.'),
+        'Las apuestas y el bote son públicos: todos ven lo que juega cada uno y el resumen de aciertos de la liga.', escena: 'porra_publico'),
     TarjetaGuia(Icons.calculate_rounded, _azul, 'Cuotas',
-        'Las cuotas salen de las estadísticas de cada equipo: lo fácil paga poco y lo difícil, mucho. Se cierra cuando empieza el partido.'),
+        'Las cuotas salen de las estadísticas de cada equipo: lo fácil paga poco y lo difícil, mucho. Se cierra cuando empieza el partido.', escena: 'porra_cuotas'),
     TarjetaGuia(Icons.health_and_safety_rounded, _verde, 'Con cabeza',
-        'Hay un máximo por partido y por boleto, y la porra solo existe en ligas donde todos son mayores de 18 años.'),
+        'Hay un máximo por partido y por boleto, y la porra solo existe en ligas donde todos son mayores de 18 años.', escena: 'porra_cabeza'),
   ]),
   'caja': Guia('caja', 'Pagos', Icons.payments_outlined, [
     TarjetaGuia(Icons.account_balance_wallet_rounded, _verde, 'Cuentas claras',
-        'Cada partido sabe cuánto toca pagar por cabeza. En Pagos ves quién debe y cuánto, sin hojas de cálculo.'),
+        'Cada partido sabe cuánto toca pagar por cabeza. En Pagos ves quién debe y cuánto, sin hojas de cálculo.', escena: 'caja_cuentas'),
     TarjetaGuia(Icons.check_circle_rounded, _azul, '«Ya he pagado»',
-        'Cuando pagues (Bizum, efectivo…), pulsa «Ya he pagado». El administrador lo confirma y desaparece de la lista.'),
+        'Cuando pagues (Bizum, efectivo…), pulsa «Ya he pagado». El administrador lo confirma y desaparece de la lista.', escena: 'caja_pagado'),
     TarjetaGuia(Icons.campaign_rounded, _naranja, 'Recordatorios',
-        'Si la liga quiere, la app recuerda las deudas cada semana o cada mes. Nadie tiene que ir persiguiendo a nadie.'),
+        'Si la liga quiere, la app recuerda las deudas cada semana o cada mes. Nadie tiene que ir persiguiendo a nadie.', escena: 'caja_recordatorios'),
   ]),
 };
 
@@ -259,7 +263,7 @@ class _VisorGuiaState extends State<VisorGuia> {
                           : () => abrirGuia(context, guias[tarjetas[k].masGuia]!),
                       onCompartir: () => compartirImagen(
                         context,
-                        SizedBox(width: 360, height: 480, child: VistaTarjetaGuia(tarjeta: tarjetas[k], paraImagen: true)),
+                        SizedBox(width: 360, height: 620, child: VistaTarjetaGuia(tarjeta: tarjetas[k], paraImagen: true)),
                         nombre: 'pachanga-fantasy.png',
                       ),
                     ),
@@ -313,6 +317,7 @@ class VistaTarjetaGuia extends StatelessWidget {
     final fondo = paraImagen ? Colors.white : cs.surfaceContainerLow;
     final tinta = paraImagen ? const Color(0xFF1F1F1F) : cs.onSurface;
     final tintaSuave = paraImagen ? const Color(0xFF555555) : cs.onSurfaceVariant;
+    final escena = escenaGuia(tarjeta.escena);
     return Material(
       color: fondo,
       borderRadius: BorderRadius.circular(28),
@@ -324,7 +329,7 @@ class VistaTarjetaGuia extends StatelessWidget {
         ),
         child: Column(children: [
           Expanded(
-            flex: 5,
+            flex: escena != null ? 7 : 5,
             child: Container(
               width: double.infinity,
               decoration: BoxDecoration(
@@ -336,13 +341,16 @@ class VistaTarjetaGuia extends StatelessWidget {
               ),
               child: Stack(children: [
                 Positioned(right: -30, bottom: -30, child: Icon(tarjeta.icono, size: 200, color: Colors.white.withValues(alpha: 0.08))),
-                Center(
-                  child: Container(
-                    padding: const EdgeInsets.all(26),
-                    decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.16), shape: BoxShape.circle),
-                    child: Icon(tarjeta.icono, size: 72, color: Colors.white),
+                if (escena != null)
+                  Padding(padding: const EdgeInsets.fromLTRB(28, 40, 28, 14), child: Center(child: escena))
+                else
+                  Center(
+                    child: Container(
+                      padding: const EdgeInsets.all(26),
+                      decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.16), shape: BoxShape.circle),
+                      child: Icon(tarjeta.icono, size: 72, color: Colors.white),
+                    ),
                   ),
-                ),
                 if (numero != null && total != null)
                   Positioned(
                     left: 18,

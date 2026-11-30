@@ -1,6 +1,6 @@
 ### Novedades de esta versión
 
-- **Inicio de sesión con dos opciones claras: «Entrar» y «Crear cuenta».** Al crear cuenta pones tu email y la contraseña dos veces.
-- Si te equivocas al entrar, la app te pregunta si es tu primera vez y te lleva a crear la cuenta.
-- Si el servidor no puede enviar el correo de confirmación, la app lo dice claramente en lugar de fallar en silencio.
-- El botón **«Continuar con Google»** aparece siempre, también en la versión web.
+- **Pestaña Liga dividida en tres:** «Mi liga» (lo de todos), «Mi perfil» (tus datos y preferencias) y «Ajustes» (solo administradores, con todo lo de la liga agrupado).
+- **Crear una liga, más fácil:** eliges Básico, Medio o Avanzado y ves al momento qué incluye cada modo; lo que no incluye sale tachado. Básico y Medio se crean en 3 pasos.
+- **Tarjetas de ayuda con la pantalla real en miniatura** y el botón que hay que pulsar remarcado.
+- **Botón «Guardar» siempre abajo** y en el mismo sitio en todas las pantallas de ajustes; menús con los mismos iconos.

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/ui.dart';
 import '../../core/idioma.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -166,6 +167,7 @@ class _AjustesFantasyScreenState extends ConsumerState<AjustesFantasyScreen> {
     final t = Theme.of(context).textTheme;
 
     return Scaffold(
+      bottomNavigationBar: BarraGuardar(onGuardar: _guardando ? null : () => _guardar(mi), guardando: _guardando),
       appBar: AppBar(title: const Tx('Ajustes Fantasy')),
       body: ListView(padding: const EdgeInsets.all(16), children: [
         Card(
@@ -306,11 +308,6 @@ class _AjustesFantasyScreenState extends ConsumerState<AjustesFantasyScreen> {
             style: TextStyle(fontSize: 12)),
         const SizedBox(height: 12),
           ],
-        ),
-        const SizedBox(height: 12),
-        FilledButton(
-          onPressed: _guardando ? null : () => _guardar(mi),
-          child: const Tx('Guardar'),
         ),
         const Divider(height: 32),
         ExpansionTile(

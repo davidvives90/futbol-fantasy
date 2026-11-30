@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -95,6 +96,7 @@ class _MarcaLigaScreenState extends ConsumerState<MarcaLigaScreen> {
     final t = Theme.of(context).textTheme;
     final colorVista = _color == null ? Theme.of(context).colorScheme.primary : _de(_color!);
     return Scaffold(
+      bottomNavigationBar: BarraGuardar(onGuardar: _guardando ? null : () => _guardar(mi.liga), guardando: _guardando),
       appBar: AppBar(title: const Tx('Color y logotipo')),
       body: ListView(padding: const EdgeInsets.all(16), children: [
         // Vista previa
@@ -146,11 +148,6 @@ class _MarcaLigaScreenState extends ConsumerState<MarcaLigaScreen> {
           for (final hex in _paleta)
             _Muestra(color: _de(hex), elegido: _color?.toUpperCase() == hex, onTap: () => setState(() => _color = hex)),
         ]),
-        const SizedBox(height: 32),
-        FilledButton(
-          onPressed: _guardando ? null : () => _guardar(mi.liga),
-          child: const Tx('Guardar'),
-        ),
       ]),
     );
   }

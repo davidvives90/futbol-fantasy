@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -57,6 +58,7 @@ class _ContrasenaScreenState extends State<ContrasenaScreen> {
     };
     final t = Theme.of(context).textTheme;
     return Scaffold(
+      bottomNavigationBar: BarraGuardar(onGuardar: _guardando ? null : _guardar, guardando: _guardando, texto: 'Guardar contraseña'),
       appBar: AppBar(title: Tx(widget.recuperar ? 'Nueva contraseña' : 'Contraseña')),
       body: ListView(padding: const EdgeInsets.all(20), children: [
         if (u?.email != null) Text(u!.email!, style: t.titleMedium),
@@ -91,12 +93,6 @@ class _ContrasenaScreenState extends State<ContrasenaScreen> {
           autofillHints: const [AutofillHints.newPassword],
           onSubmitted: (_) => _guardar(),
           decoration: InputDecoration(labelText: tr('Repite la contraseña')),
-        ),
-        const SizedBox(height: 20),
-        FilledButton(
-          onPressed: _guardando ? null : _guardar,
-          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
-          child: Tx(_guardando ? 'Guardando…' : 'Guardar contraseña'),
         ),
       ]),
     );
