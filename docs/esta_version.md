@@ -1,9 +1,7 @@
 ### Novedades de esta versión
 
-- **Colores nuevos:** azul noche como color principal y oro para el dinero Fantasy y los premios. El rojo solo avisa de errores; las deudas salen en ámbar y «No voy» en gris.
-- **Bote del equipo:** una hucha común con los redondeos, lo que pagan los invitados y las multas. El administrador crea objetivos (balón, petos, cena) y todos ven cuánto falta con una barra de progreso. Al comprarlo, se descuenta del bote.
-- **Cinco formas de pagar el campo:** reparto igual, invitados con tarifa y fijos el resto, tarifa plana para todos, cuota mensual de los fijos o factura mensual.
-- **Redondeo de la cuota** a 0,50 € o 1 €; la diferencia va al bote.
-- **Multa opcional** por borrarse el mismo día del partido (va al bote).
-- **Cuentas del partido:** en cada partido jugado, todos ven el coste del campo, lo de los invitados, lo que toca a cada uno y lo que fue al bote.
-- **Copiar lista para WhatsApp** con quién debe y cuánto.
+- **Arreglado:** la app se recargaba cada pocos segundos y te devolvía atrás. Ya puedes navegar tranquilo.
+- **Partido completo:** si no tienes plaza, solo ves «Apuntarme de suplente» (sin Voy / Duda / No voy ni «¡Responde!»).
+- **Resultados de la liga:** los partidos cerrados muestran el marcador y el MVP; los que te faltan por votar, el botón «¡Vota ahora!».
+- **El botón «+» ya no tapa** el contador de plazas de la última tarjeta.
+- **Pagos por liga:** con una liga elegida arriba, el aviso muestra solo lo que debes en esa liga (y desaparece si estás al día).

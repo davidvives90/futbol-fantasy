@@ -39,7 +39,8 @@ class _Canal {
   final Duration? respaldo;
 
   RealtimeChannel? _canal;
-  Timer? _reintento, _periodico;
+  Timer? _reintento, _periodico, _sano;
+  DateTime _ultimaRecarga = DateTime.fromMillisecondsSinceEpoch(0);
   AppLifecycleListener? _ciclo;
   int _intentos = 0;
   bool _cerrado = false;
@@ -70,12 +71,20 @@ class _Canal {
     _canal = c.subscribe((estado, _) {
       if (_cerrado) return;
       if (estado == RealtimeSubscribeStatus.subscribed) {
-        if (_intentos > 0) alCambiar('*', const {}); // lo que cambió mientras no había canal
-        _intentos = 0;
+        // Lo que cambió mientras no había canal, como mucho una vez cada 30 s (si el canal cae y vuelve en bucle,
+        // no se recarga todo cada pocos segundos)
+        if (_intentos > 0 && DateTime.now().difference(_ultimaRecarga) > const Duration(seconds: 30)) {
+          _ultimaRecarga = DateTime.now();
+          alCambiar('*', const {});
+        }
+        // Los reintentos solo vuelven a empezar si el canal aguanta 60 s seguidos
+        _sano?.cancel();
+        _sano = Timer(const Duration(seconds: 60), () => _intentos = 0);
       } else if (estado == RealtimeSubscribeStatus.channelError || estado == RealtimeSubscribeStatus.timedOut) {
+        _sano?.cancel();
         _intentos++;
         _reintento?.cancel();
-        _reintento = Timer(Duration(seconds: (1 << _intentos.clamp(1, 5)).clamp(2, 60)), _suscribir);
+        _reintento = Timer(Duration(seconds: (1 << _intentos.clamp(1, 6)).clamp(2, 120)), _suscribir);
       }
     });
   }
@@ -84,6 +93,7 @@ class _Canal {
     _cerrado = true;
     _reintento?.cancel();
     _periodico?.cancel();
+    _sano?.cancel();
     _ciclo?.dispose();
     final c = _canal;
     _canal = null;
@@ -162,7 +172,7 @@ class _SincronizacionLigasState extends ConsumerState<SincronizacionLigas> {
       ref.invalidate(saldosProvider(ligaId));
       ref.invalidate(avisosPagoProvider(ligaId));
     }
-    if (hay(['bote_movimientos', 'bote_objetivos', 'movimientos'])) ref.invalidate(boteProvider(ligaId));
+    if (hay(['movimientos', 'partidos'])) ref.invalidate(boteProvider(ligaId));
     ref.read(latidoProvider('liga:$ligaId').notifier).state++;
   }
 
@@ -177,7 +187,7 @@ class _SincronizacionLigasState extends ConsumerState<SincronizacionLigas> {
         'liga:$id',
         [
           ('ligas', 'id', id),
-          for (final t in ['partidos', 'miembros', 'apuestas', 'quinielas', 'movimientos', 'avisos_pago', 'bote_movimientos', 'bote_objetivos', ..._fantasy])
+          for (final t in ['partidos', 'miembros', 'apuestas', 'quinielas', 'movimientos', 'avisos_pago', ..._fantasy])
             (t, 'liga_id', id),
         ],
         (tabla, fila) => _agrupador.avisar(

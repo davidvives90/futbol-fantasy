@@ -36,7 +36,7 @@ class MasterScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final es = ref.watch(esMasterProvider);
-    if (es.isLoading) return const Scaffold(body: Cargando());
+    if ((es.isLoading && !es.hasValue)) return const Scaffold(body: Cargando());
     if (es.value != true) {
       return Scaffold(appBar: AppBar(), body: const Vacio('Solo para la cuenta máster.', icono: Icons.lock_outline));
     }

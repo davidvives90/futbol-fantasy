@@ -43,15 +43,19 @@ class _HomeShellState extends ConsumerState<HomeShell> {
     final perfil = ref.watch(miPerfilProvider);
     final ligas = ref.watch(misLigasProvider);
 
-    if (perfil.isLoading || ligas.isLoading) return const Scaffold(body: Cargando());
-    if (perfil.hasError) {
+    // Solo la primera carga muestra «Cargando». Al recargar (tiempo real, volver a la app) se mantienen los datos
+    // anteriores: si no, se desmontaría la pantalla abierta y la app «volvería atrás».
+    if ((perfil.isLoading && !perfil.hasValue) || (ligas.isLoading && !ligas.hasValue)) {
+      return const Scaffold(body: Cargando());
+    }
+    if (perfil.hasError && !perfil.hasValue) {
       return Scaffold(body: ErrorVista(perfil.error!, onRetry: () => ref.invalidate(miPerfilProvider)));
     }
     if (perfil.value == null) return const PerfilFormScreen(inicial: true);
 
     _usarInvitacionPendiente();
 
-    if (ligas.hasError) {
+    if (ligas.hasError && !ligas.hasValue) {
       return Scaffold(body: ErrorVista(ligas.error!, onRetry: () => ref.invalidate(misLigasProvider)));
     }
     if (ligas.value!.isEmpty) return const OnboardingScreen();

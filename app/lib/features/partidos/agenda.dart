@@ -51,7 +51,7 @@ final agendaProvider = FutureProvider.autoDispose<List<CitaAgenda>>((ref) async 
 });
 
 /// Estado «visual» de una cita: color, icono y texto corto.
-enum _Situacion { vas, responde, duda, suplente, noVas, cerrada }
+enum _Situacion { vas, responde, duda, suplente, noVas, cerrada, completo }
 
 ({Color color, IconData icono, String texto}) _aspecto(BuildContext context, _Situacion s, int? puesto) {
   final c = AppColores.of(context);
@@ -67,6 +67,7 @@ enum _Situacion { vas, responde, duda, suplente, noVas, cerrada }
       ),
     _Situacion.noVas => (color: cs.outline, icono: Icons.cancel, texto: tr('No vas')),
     _Situacion.cerrada => (color: cs.outline, icono: Icons.lock_clock, texto: tr('Aún cerrada')),
+    _Situacion.completo => (color: cs.onSurfaceVariant, icono: Icons.groups, texto: tr('Completo')),
   };
 }
 
@@ -278,13 +279,17 @@ class _TarjetaCita extends ConsumerWidget {
                   ?.liga.fijosPrimero ?? true);
       puesto = esp.indexWhere((i) => i.miembroId == cita.miembroId) + 1;
     }
-    final sit = _situacion(estado, cita.fijo, cita.abreEn);
+    final faltan = cita.plazas - ocupadas;
+    final dentro = estado != null && estado.ocupaPlaza;
+    // 0069: cupo completo y no soy titular → solo «Apuntarme de suplente» (sin Voy/Duda/No voy ni «¡Responde!»)
+    final llenoSinMi = faltan <= 0 && !dentro && estado != EstadoInscripcion.espera && estado != EstadoInscripcion.baja;
+    var sit = _situacion(estado, cita.fijo, cita.abreEn);
+    if (llenoSinMi && sit == _Situacion.responde) sit = _Situacion.completo;
     final a = _aspecto(context, sit, puesto);
     final t = Theme.of(context).textTheme;
     final cs = Theme.of(context).colorScheme;
     final dia = DateFormat('EEEE d MMM', idiomaActual).format(cita.fecha);
     final hora = DateFormat('HH:mm').format(cita.fecha);
-    final faltan = cita.plazas - ocupadas;
 
     Future<void> cambiar(EstadoInscripcion e) async {
       HapticFeedback.selectionClick();
@@ -321,10 +326,19 @@ class _TarjetaCita extends ConsumerWidget {
       );
     }
 
-    final dentro = estado != null && estado.ocupaPlaza;
     final Widget acciones;
     if (sit == _Situacion.cerrada) {
       acciones = Text(trf('Podrás apuntarte el {f}', {'f': fechaHora(cita.abreEn!)}), style: t.bodySmall);
+    } else if (llenoSinMi) {
+      acciones = SizedBox(
+        width: double.infinity,
+        height: 44,
+        child: FilledButton.icon(
+          onPressed: () => cambiar(EstadoInscripcion.confirmado),
+          icon: const Icon(Icons.person_add_alt_1, size: 18),
+          label: Text(tr('Apuntarme de suplente')),
+        ),
+      );
     } else if (cita.fijo || dentro) {
       acciones = Row(children: [
         mini(EstadoInscripcion.confirmado, 'Voy', Icons.check, AppColores.of(context).exito),

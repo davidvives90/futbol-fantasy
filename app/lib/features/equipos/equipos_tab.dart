@@ -173,7 +173,7 @@ class _EquiposTabState extends ConsumerState<EquiposTab> {
     final miembros = ref.watch(miembrosPorIdProvider(widget.mi.liga.id));
     final rend = ref.watch(rendimientoProvider(widget.mi.liga.id));
     final mercado = ref.watch(ratingsMercadoProvider(widget.mi.liga.id));
-    if (conv == null || rend.isLoading || mercado.isLoading) return const Cargando();
+    if (conv == null || (rend.isLoading && !rend.hasValue) || (mercado.isLoading && !mercado.hasValue)) return const Cargando();
 
     // 0042: juegan los que ocupan plaza (confirmados, fijos sin confirmar y en duda)
     final conf = conv.where((i) => i.estado.ocupaPlaza).toList();

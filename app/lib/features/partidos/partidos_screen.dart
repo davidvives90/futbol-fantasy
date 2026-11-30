@@ -108,7 +108,8 @@ class _PartidosScreenState extends ConsumerState<PartidosScreen> {
             // Con una sola liga no hay selector: siempre es esa liga
             final filtro = ligas.length > 1 ? ref.watch(inicioLigaProvider) : mi.liga.id;
             final unaLiga = filtro != null;
-            return ListView(padding: const EdgeInsets.only(bottom: 96), children: [
+            // 0069: hueco abajo para que el botón «+» nunca tape el contador (10/10) de la última tarjeta
+            return ListView(padding: EdgeInsets.only(bottom: 140 + MediaQuery.paddingOf(context).bottom), children: [
               if (ligas.length > 1) _SelectorLigaInicio(ligas: ligas, filtro: filtro),
               const AvisoGuia('inicio'),
               // Lo urgente arriba; luego mis partidos (de todas mis ligas o de la elegida)
@@ -129,7 +130,16 @@ class _PartidosScreenState extends ConsumerState<PartidosScreen> {
                 ),
               if (unaLiga && anteriores.isNotEmpty) ...[
                 _Cabecera(trf('Resultados · {l}', {'l': mi.liga.nombre})),
-                for (final p in anterioresVisibles) _FilaPartido(p, mi: mi),
+                for (final p in anterioresVisibles)
+                  _FilaPartido(
+                    p,
+                    mi: mi,
+                    porVotar: (ref.watch(_votacionesPendientesProvider((ligaId: mi.liga.id, yo: mi.yo.id))).valueOrNull ?? const [])
+                        .any((x) => x.id == p.id),
+                    resumen: ref.watch(_resumenCerradosProvider(
+                            [for (final x in anterioresVisibles) if (x.estado == EstadoPartido.cerrado) x.id].join(',')))
+                        .valueOrNull?[p.id],
+                  ),
                 if (anteriores.length > 3)
                   Center(
                     child: TextButton(
@@ -331,7 +341,7 @@ class _Pendientes extends ConsumerWidget {
         const _Cabecera('También pendiente'),
         ...tareas.skip(1),
       ],
-      if (deudas.isNotEmpty) _LineaPagos(deudas),
+      if (deudas.isNotEmpty) _LineaPagos(deudas, soloLiga: soloLiga != null),
     ]);
   }
 
@@ -428,8 +438,11 @@ class _Pendientes extends ConsumerWidget {
 
 /// «Tienes pagos pendientes»: una sola línea, sin agobiar. Lleva a Pagos de la liga (si hay varias, pregunta cuál).
 class _LineaPagos extends ConsumerWidget {
-  const _LineaPagos(this.deudas);
+  const _LineaPagos(this.deudas, {this.soloLiga = false});
   final List<(MiLiga, double)> deudas;
+
+  /// Con una liga elegida arriba: solo su saldo y con su nombre.
+  final bool soloLiga;
 
   Future<void> _ir(BuildContext context, WidgetRef ref, MiLiga l) async {
     if (ref.read(ligaActivaIdProvider) != l.liga.id) await ref.read(ligaActivaIdProvider.notifier).elegir(l.liga.id);
@@ -470,7 +483,13 @@ class _LineaPagos extends ConsumerWidget {
             child: Row(children: [
               Icon(Icons.account_balance_wallet_outlined, size: 20, color: AppColores.of(context).aviso),
               const SizedBox(width: 10),
-              Expanded(child: Tx('Tienes pagos pendientes', style: Theme.of(context).textTheme.bodyLarge)),
+              Expanded(
+                child: Text(
+                    soloLiga && deudas.length == 1
+                        ? trf('Pendiente en {l}', {'l': deudas.first.$1.liga.nombre})
+                        : tr('Tienes pagos pendientes'),
+                    style: Theme.of(context).textTheme.bodyLarge),
+              ),
               Text(euros(total), style: Theme.of(context).textTheme.titleSmall?.copyWith(color: AppColores.of(context).aviso)),
               const Icon(Icons.chevron_right, size: 20),
             ]),
@@ -578,14 +597,44 @@ class _Tarea extends StatelessWidget {
       );
 }
 
+/// 0069: marcador final y MVP de los partidos cerrados (ids separados por comas).
+final _resumenCerradosProvider =
+    FutureProvider.autoDispose.family<Map<String, ({String marcador, String? mvp})>, String>((ref, ids) async {
+  final lista = ids.split(',').where((x) => x.isNotEmpty).toList();
+  if (lista.isEmpty) return const {};
+  final enc = await sb
+      .from('encuentros')
+      .select('partido_id, n, goles_local, goles_visitante')
+      .inFilter('partido_id', lista)
+      .order('n');
+  final mvps = await sb.from('puntos_fantasy').select('partido_id, miembro_id').inFilter('partido_id', lista).eq('es_mvp', true);
+  final marcadores = <String, List<String>>{};
+  for (final e in enc as List) {
+    if (e['goles_local'] == null || e['goles_visitante'] == null) continue;
+    (marcadores[e['partido_id'] as String] ??= []).add('${e['goles_local']} - ${e['goles_visitante']}');
+  }
+  final mvp = {for (final m in mvps as List) m['partido_id'] as String: m['miembro_id'] as String};
+  return {
+    for (final id in lista)
+      if (marcadores[id] != null || mvp[id] != null) id: (marcador: (marcadores[id] ?? const []).join(' · '), mvp: mvp[id]),
+  };
+});
+
 class _FilaPartido extends ConsumerWidget {
-  const _FilaPartido(this.p, {required this.mi});
+  const _FilaPartido(this.p, {required this.mi, this.porVotar = false, this.resumen});
   final Partido p;
   final MiLiga mi;
+
+  /// Jugué y aún no he votado.
+  final bool porVotar;
+
+  /// Marcador y MVP (solo partidos cerrados).
+  final ({String marcador, String? mvp})? resumen;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final cs = Theme.of(context).colorScheme;
+    final t = Theme.of(context).textTheme;
     final colores = AppColores.of(context);
     final (Color color, IconData icono) = switch (p.estado) {
       EstadoPartido.cerrado => (colores.exito, Icons.emoji_events_outlined),
@@ -593,6 +642,24 @@ class _FilaPartido extends ConsumerWidget {
       EstadoPartido.post_partido || EstadoPartido.en_revision || EstadoPartido.jugado => (cs.primary, Icons.how_to_vote_outlined),
       _ => (cs.onSurfaceVariant, Icons.event_outlined),
     };
+    final nombreMvp = resumen?.mvp == null ? null : ref.watch(miembrosPorIdProvider(mi.liga.id))[resumen!.mvp]?.nombre;
+    final conMarcador = p.estado == EstadoPartido.cerrado && (resumen?.marcador.isNotEmpty ?? false);
+
+    final Widget subtitulo;
+    if (conMarcador) {
+      subtitulo = Row(children: [
+        Text(resumen!.marcador, style: AppTheme.tabular(t.titleSmall)?.copyWith(fontWeight: FontWeight.w800)),
+        if (nombreMvp != null) ...[
+          const SizedBox(width: 10),
+          Icon(Icons.star_rounded, size: 16, color: cs.tertiary),
+          const SizedBox(width: 2),
+          Flexible(child: Text('MVP $nombreMvp', maxLines: 1, overflow: TextOverflow.ellipsis, style: t.bodySmall)),
+        ],
+      ]);
+    } else {
+      subtitulo = Text(p.estado.etiqueta + (!p.horaConfirmada && p.estado.antesDeJugar ? ' · hora por confirmar' : ''));
+    }
+
     return ListTile(
       leading: Container(
         width: 40,
@@ -601,8 +668,15 @@ class _FilaPartido extends ConsumerWidget {
         child: Icon(icono, color: color, size: 20),
       ),
       title: Text(fechaHora(p.fechaHora)),
-      subtitle: Text(p.estado.etiqueta + (!p.horaConfirmada && p.estado.antesDeJugar ? ' · hora por confirmar' : '')),
-      trailing: const Icon(Icons.chevron_right),
+      subtitle: subtitulo,
+      trailing: porVotar
+          ? FilledButton.icon(
+              style: FilledButton.styleFrom(minimumSize: const Size(0, 36), padding: const EdgeInsets.symmetric(horizontal: 12)),
+              onPressed: () => context.push('/partidos/${p.id}'),
+              icon: const Icon(Icons.how_to_vote, size: 18),
+              label: Text(tr('¡Vota ahora!')),
+            )
+          : const Icon(Icons.chevron_right),
       onTap: () => context.push('/partidos/${p.id}'),
     );
   }

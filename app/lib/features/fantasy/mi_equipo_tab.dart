@@ -42,7 +42,7 @@ class MiEquipoTab extends ConsumerWidget {
     final params = mi.liga.fantasy;
     final t = Theme.of(context).textTheme;
 
-    if (manager.isLoading || plantilla.isLoading) return const Cargando();
+    if ((manager.isLoading && !manager.hasValue) || (plantilla.isLoading && !plantilla.hasValue)) return const Cargando();
     if (manager.hasError) return ErrorVista(manager.error!, onRetry: () => refrescarFantasy(ref, k));
     if (manager.value == null) {
       return Vacio(

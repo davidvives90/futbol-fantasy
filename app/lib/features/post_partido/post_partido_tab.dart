@@ -334,7 +334,7 @@ class _PostPartidoTabState extends ConsumerState<PostPartidoTab> {
     final definidos = ref.watch(_encuentrosDefProvider(p.id));
     final puedoActa = ref.watch(_puedoActaProvider(p.id));
 
-    if (conv == null || aspectos.isLoading || definidos.isLoading || puedoActa.isLoading) return const Cargando();
+    if (conv == null || (aspectos.isLoading && !aspectos.hasValue) || (definidos.isLoading && !definidos.hasValue) || (puedoActa.isLoading && !puedoActa.hasValue)) return const Cargando();
     // 0050: el acta (resultado, goles, asistencias) la rellenan todos, el árbitro o los capitanes, según la liga
     final hagoActa = puedoActa.valueOrNull ?? false;
     final modoActa = widget.mi.liga.quienRellena;
@@ -357,7 +357,7 @@ class _PostPartidoTabState extends ConsumerState<PostPartidoTab> {
         icono: Icons.hourglass_bottom,
       );
     }
-    if (miEnvio.isLoading) return const Cargando();
+    if ((miEnvio.isLoading && !miEnvio.hasValue)) return const Cargando();
     if (miEnvio.hasError) {
       return ErrorVista(miEnvio.error!, onRetry: () => ref.invalidate(_miEnvioProvider(p.id)));
     }
