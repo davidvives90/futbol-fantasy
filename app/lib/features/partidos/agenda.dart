@@ -51,7 +51,7 @@ final agendaProvider = FutureProvider.autoDispose<List<CitaAgenda>>((ref) async 
 });
 
 /// Estado «visual» de una cita: color, icono y texto corto.
-enum _Situacion { vas, responde, duda, suplente, noVas, cerrada, completo }
+enum _Situacion { vas, responde, duda, suplente, noVas, cerrada, completo, sinResponder }
 
 ({Color color, IconData icono, String texto}) _aspecto(BuildContext context, _Situacion s, int? puesto) {
   final c = AppColores.of(context);
@@ -68,6 +68,7 @@ enum _Situacion { vas, responde, duda, suplente, noVas, cerrada, completo }
     _Situacion.noVas => (color: cs.outline, icono: Icons.cancel, texto: tr('No vas')),
     _Situacion.cerrada => (color: cs.outline, icono: Icons.lock_clock, texto: tr('Aún cerrada')),
     _Situacion.completo => (color: cs.onSurfaceVariant, icono: Icons.groups, texto: tr('Completo')),
+    _Situacion.sinResponder => (color: cs.onSurfaceVariant, icono: Icons.radio_button_unchecked, texto: tr('Sin responder')),
   };
 }
 
@@ -285,6 +286,8 @@ class _TarjetaCita extends ConsumerWidget {
     final llenoSinMi = faltan <= 0 && !dentro && estado != EstadoInscripcion.espera && estado != EstadoInscripcion.baja;
     var sit = _situacion(estado, cita.fijo, cita.abreEn);
     if (llenoSinMi && sit == _Situacion.responde) sit = _Situacion.completo;
+    // 0069: «¡Responde!» (y su borde) solo en el próximo partido; en los siguientes, una etiqueta tranquila
+    if (!destacada && sit == _Situacion.responde) sit = _Situacion.sinResponder;
     final a = _aspecto(context, sit, puesto);
     // «¡Responde!» (y el borde de color) solo en el próximo partido; en los demás, la tarjeta va sin etiqueta
     final verEstado = !(sit == _Situacion.responde && !destacada);

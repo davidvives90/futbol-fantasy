@@ -206,6 +206,7 @@ class SelectorIdioma extends ConsumerWidget {
 
 /// Traducciones (orden: català, galego, euskara, English, Deutsch, italiano, Nederlands, français).
 const _textos = <String, List<String>>{
+  'Sin responder': ['Sense respondre', 'Sen responder', 'Erantzun gabe', 'No reply yet', 'Noch offen', 'Senza risposta', 'Nog niet gereageerd', 'Sans réponse'],
   '¡Vota ahora!': ['Vota ara!', 'Vota agora!', 'Bozkatu orain!', 'Vote now!', 'Jetzt abstimmen!', 'Vota ora!', 'Stem nu!', 'Vote maintenant !'],
   'Pendiente en {l}': ['Pendent a {l}', 'Pendente en {l}', 'Ordaintzeko {l}-n', 'Due in {l}', 'Offen in {l}', 'Da pagare in {l}', 'Openstaand in {l}', 'À payer dans {l}'],
   'Agua para el partido': ['Aigua per al partit', 'Auga para o partido', 'Partidarako ura', 'Water for the match', 'Wasser fürs Spiel', 'Acqua per la partita', 'Water voor de wedstrijd', 'De l\'eau pour le match'],
