@@ -52,12 +52,12 @@ final resumenFantasyProvider = FutureProvider.autoDispose.family<Map<String, Res
   return {for (final e in m.entries) e.key: ResumenFantasy.fromMap(Map<String, dynamic>.from(e.value as Map))};
 });
 
-/// Color de una puntuación: verde si es buena, ámbar si normal, rojo si floja (respecto a la media de la liga ≈ 8).
+/// Color de una puntuación: verde si es buena, ámbar si normal, gris si floja (respecto a la media de la liga ≈ 8).
 Color colorPuntos(BuildContext context, double p) {
   final c = AppColores.of(context);
   if (p >= 12) return c.exito;
   if (p >= 6) return c.aviso;
-  return Theme.of(context).colorScheme.error;
+  return Theme.of(context).colorScheme.outline;
 }
 
 /// Número con la coma del idioma (7,2) y sin decimales si es entero.

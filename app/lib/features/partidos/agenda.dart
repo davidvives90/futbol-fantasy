@@ -329,7 +329,7 @@ class _TarjetaCita extends ConsumerWidget {
       acciones = Row(children: [
         mini(EstadoInscripcion.confirmado, 'Voy', Icons.check, AppColores.of(context).exito),
         mini(EstadoInscripcion.duda, 'Duda', Icons.help_outline, Colors.amber.shade700),
-        mini(EstadoInscripcion.baja, 'No voy', Icons.close, cs.error),
+        mini(EstadoInscripcion.baja, 'No voy', Icons.close, cs.outline),
       ]);
     } else if (estado == EstadoInscripcion.espera) {
       acciones = Align(

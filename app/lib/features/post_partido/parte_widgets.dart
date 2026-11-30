@@ -198,7 +198,7 @@ class ResumenJornadaScreen extends ConsumerWidget {
                           'p': m(j['precio'] as num),
                           'v': '${(j['variacion'] as num) > 0 ? '▲' : '▼'} ${m((j['variacion'] as num).abs())}',
                         }),
-                        style: TextStyle(color: (j['variacion'] as num) > 0 ? Colors.green.shade700 : cs.error),
+                        style: TextStyle(color: (j['variacion'] as num) > 0 ? AppColores.of(context).exito : cs.onSurfaceVariant),
                       ),
                   ]),
                 ),

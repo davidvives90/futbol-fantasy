@@ -468,10 +468,10 @@ class _LineaPagos extends ConsumerWidget {
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
             child: Row(children: [
-              Icon(Icons.account_balance_wallet_outlined, size: 20, color: cs.error),
+              Icon(Icons.account_balance_wallet_outlined, size: 20, color: AppColores.of(context).aviso),
               const SizedBox(width: 10),
               Expanded(child: Tx('Tienes pagos pendientes', style: Theme.of(context).textTheme.bodyLarge)),
-              Text(euros(total), style: Theme.of(context).textTheme.titleSmall?.copyWith(color: cs.error)),
+              Text(euros(total), style: Theme.of(context).textTheme.titleSmall?.copyWith(color: AppColores.of(context).aviso)),
               const Icon(Icons.chevron_right, size: 20),
             ]),
           ),

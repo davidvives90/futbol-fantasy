@@ -193,7 +193,7 @@ class _MiSaldo extends ConsumerWidget {
     final movs = ref.watch(_movimientosProvider(mi.yo.id));
     final saldo = saldos.valueOrNull?.where((s) => s.miembroId == mi.yo.id).firstOrNull?.saldo ?? 0;
     final colores = AppColores.of(context);
-    final color = saldo < 0 ? Theme.of(context).colorScheme.error : colores.exito;
+    final color = saldo < 0 ? colores.aviso : colores.exito;
 
     return RefreshIndicator(
       onRefresh: () async {
@@ -219,7 +219,7 @@ class _MiSaldo extends ConsumerWidget {
                   for (final m in lista)
                     ListTile(
                       leading: Icon(m.importe < 0 ? Icons.arrow_upward : Icons.arrow_downward,
-                          color: m.importe < 0 ? Theme.of(context).colorScheme.error : colores.exito),
+                          color: m.importe < 0 ? colores.aviso : colores.exito),
                       title: Text(m.concepto ?? m.tipo),
                       subtitle: Text(fechaCorta(m.fecha)),
                       trailing: Text(euros(m.importe), style: AppTheme.tabular(Theme.of(context).textTheme.bodyLarge)),
@@ -319,7 +319,7 @@ class _Deudores extends ConsumerWidget {
                   title: Text(miembros[s.miembroId]!.nombre),
                   trailing: Text(euros(s.saldo),
                       style: AppTheme.tabular(Theme.of(context).textTheme.bodyLarge)
-                          ?.copyWith(color: s.saldo < 0 ? Theme.of(context).colorScheme.error : null)),
+                          ?.copyWith(color: s.saldo < 0 ? AppColores.of(context).aviso : null)),
                   onTap: () => _registrar(context, ref, miembros[s.miembroId]!, -s.saldo),
                 ),
             Padding(

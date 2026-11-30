@@ -87,7 +87,7 @@ class TarjetaEquipoIdeal extends StatelessWidget {
   final String liga, titulo, subtitulo;
   final List<Map<String, dynamic>> jugadores;
 
-  static const _rojo = Color(0xFFC8102E), _rojoOscuro = Color(0xFF7A0A1C), _oro = Color(0xFFF2A229), _crema = Color(0xFFF4F1E8);
+  static const _rojo = Color(0xFF1E3A5F), _rojoOscuro = Color(0xFF0F2238), _oro = Color(0xFFF2A229), _crema = Color(0xFFF4F1E8);
 
   @override
   Widget build(BuildContext context) {

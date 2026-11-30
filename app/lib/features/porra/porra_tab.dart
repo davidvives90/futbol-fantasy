@@ -410,7 +410,7 @@ class _TarjetaBoletoHecho extends StatelessWidget {
     final (icono, color, texto) = switch (b.estado) {
       'ganada' => (Icons.emoji_events, AppColores.of(context).exito, trf('Ganado: cobras {x}', {'x': fmt(b.retorno ?? 0)})),
       'parcial' => (Icons.shield_outlined, cs.tertiary, trf('Recuperas {x}', {'x': fmt(b.retorno ?? 0)})),
-      'perdida' => (Icons.close, cs.error, tr('Perdido')),
+      'perdida' => (Icons.close, cs.outline, tr('Perdido')),
       'anulada' => (Icons.undo, cs.outline, tr('Anulado: partido cancelado')),
       _ => (Icons.hourglass_bottom, cs.primary, tr('Pendiente')),
     };
@@ -489,7 +489,7 @@ class _RankingPorra extends ConsumerWidget {
                 ].join('\n')),
                 isThreeLine: x['cobrado'] != null,
                 trailing: Text('${balance >= 0 ? '+' : ''}${n(balance)} $unidad',
-                    style: AppTheme.tabular(t.titleSmall)?.copyWith(color: balance >= 0 ? Colors.green.shade700 : Colors.red.shade700)),
+                    style: AppTheme.tabular(t.titleSmall)?.copyWith(color: balance >= 0 ? AppColores.of(context).exito : AppColores.of(context).aviso)),
               );
             }(),
         ]),
@@ -583,7 +583,7 @@ class _Bote extends StatelessWidget {
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Container(
           padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-          decoration: const BoxDecoration(gradient: LinearGradient(colors: [Color(0xFFC8102E), Color(0xFF7A0A1C)])),
+          decoration: const BoxDecoration(gradient: LinearGradient(colors: [Color(0xFF1E3A5F), Color(0xFF0F2238)])),
           child: Row(children: [
             const Text('💰', style: TextStyle(fontSize: 30)),
             const SizedBox(width: 12),

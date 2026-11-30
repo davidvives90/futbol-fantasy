@@ -71,7 +71,7 @@ class IconoConvocatoria extends StatelessWidget {
       EstadoInscripcion.confirmado => (Icons.check_circle, AppColores.of(context).exito, 'Confirmado'),
       EstadoInscripcion.pendiente => (Icons.schedule, AppColores.of(context).aviso, 'Sin confirmar'),
       EstadoInscripcion.duda => (Icons.help, AppColores.of(context).aviso, 'En duda'),
-      EstadoInscripcion.baja => (Icons.cancel, cs.error, 'Baja'),
+      EstadoInscripcion.baja => (Icons.cancel, cs.outline, 'Baja'),
       EstadoInscripcion.espera => (Icons.hourglass_bottom, cs.outline, 'En espera'),
       null => (Icons.radio_button_unchecked, cs.outline, 'Sin apuntar'),
     };

@@ -29,7 +29,7 @@ class Guia {
   final List<TarjetaGuia> tarjetas;
 }
 
-const _verde = Color(0xFF2E7D32), _azul = Color(0xFF1565C0), _morado = Color(0xFF6A1B9A), _rojo = Color(0xFFC8102E),
+const _verde = Color(0xFF2E7D32), _azul = Color(0xFF1565C0), _morado = Color(0xFF6A1B9A), _rojo = Color(0xFF1E3A5F) /* azul noche; el rojo queda para errores */,
     _naranja = Color(0xFFE65100), _oro = Color(0xFFB7791F), _turquesa = Color(0xFF00838F);
 
 /// Las 3 de bienvenida: cada una lleva a su guía con más detalle.

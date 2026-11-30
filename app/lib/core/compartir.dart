@@ -265,8 +265,8 @@ class TarjetaPartido extends StatelessWidget {
   final Map<String, dynamic> r;
   final Liga liga;
 
-  static const _verde = Color(0xFFC8102E); // rojo de la marca
-  static const _verdeOscuro = Color(0xFF7A0A1C);
+  static const _verde = Color(0xFF1E3A5F); // azul noche
+  static const _verdeOscuro = Color(0xFF0F2238);
   static const _oro = Color(0xFFF2A229);
   static const _crema = Color(0xFFF4F1E8);
 

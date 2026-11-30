@@ -510,7 +510,7 @@ class _BarraEquilibrio extends StatelessWidget {
           fontWeight: FontWeight.w600,
           color: dif < 5
               ? AppColores.of(context).exito
-              : (dif < 10 ? AppColores.of(context).aviso : Theme.of(context).colorScheme.error),
+              : AppColores.of(context).aviso,
         ),
       ),
     ]);

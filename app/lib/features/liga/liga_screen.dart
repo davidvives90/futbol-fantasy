@@ -515,7 +515,7 @@ class _Accesos extends ConsumerWidget {
             'Caja',
             miSaldo < -0.005 ? trf('Debes {x}', {'x': euros(-miSaldo)}) : tr('Al día'),
             '/caja',
-            color: miSaldo < -0.005 ? cs.error : null,
+            color: miSaldo < -0.005 ? AppColores.of(context).aviso : null,
           ),
       ]),
     );

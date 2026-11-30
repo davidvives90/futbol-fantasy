@@ -110,7 +110,7 @@ class _ResaltarState extends State<Resaltar> with SingleTickerProviderStateMixin
 
   @override
   Widget build(BuildContext context) {
-    const rojo = Color(0xFFFF3D00);
+    const rojo = Color(0xFFF2A229); // resaltado en oro de la marca (el rojo es solo para errores)
     final etiqueta = widget.etiqueta == null
         ? null
         : Container(
@@ -178,7 +178,7 @@ Widget _botonesAsistencia(BuildContext c, {int elegido = -1, int resaltar = -1})
   final datos = [
     ('Voy', Icons.check_circle_outline, col.exito),
     ('Duda', Icons.help_outline, col.aviso),
-    ('No voy', Icons.cancel_outlined, cs.error),
+    ('No voy', Icons.cancel_outlined, cs.outline),
   ];
   return Row(children: [
     for (var i = 0; i < 3; i++)
@@ -252,7 +252,7 @@ Widget _precio(BuildContext c, String valor, bool sube) {
   final cs = Theme.of(c).colorScheme;
   return Row(mainAxisSize: MainAxisSize.min, children: [
     Text(valor, style: const TextStyle(fontWeight: FontWeight.w700)),
-    Icon(sube ? Icons.arrow_drop_up : Icons.arrow_drop_down, color: sube ? col.exito : cs.error),
+    Icon(sube ? Icons.arrow_drop_up : Icons.arrow_drop_down, color: sube ? col.exito : cs.onSurfaceVariant),
   ]);
 }
 
@@ -292,12 +292,12 @@ final Map<String, WidgetBuilder> _escenas = {
           child: Wrap(spacing: 6, children: [
             Chip(label: Text(tr('Todas mis ligas')), backgroundColor: Theme.of(c).colorScheme.secondaryContainer),
             const Chip(avatar: CircleAvatar(backgroundColor: Color(0xFF1565C0)), label: Text('Lunes')),
-            const Chip(avatar: CircleAvatar(backgroundColor: Color(0xFFC8102E)), label: Text('Jueves')),
+            const Chip(avatar: CircleAvatar(backgroundColor: Color(0xFFD9822B)), label: Text('Jueves')),
           ]),
         ),
         const SizedBox(height: 10),
         _tarjeta(c, [_fila(c, 'Lunes · 21:00', 'Polideportivo Norte · 8/10', delante: const CircleAvatar(radius: 6, backgroundColor: Color(0xFF1565C0)))]),
-        _tarjeta(c, [_fila(c, 'Jueves · 20:30', 'Campo del barrio · 5/10', delante: const CircleAvatar(radius: 6, backgroundColor: Color(0xFFC8102E)))]),
+        _tarjeta(c, [_fila(c, 'Jueves · 20:30', 'Campo del barrio · 5/10', delante: const CircleAvatar(radius: 6, backgroundColor: Color(0xFFD9822B)))]),
       ])),
 
   // Convocatoria
@@ -605,8 +605,8 @@ final Map<String, WidgetBuilder> _escenas = {
   // Pagos
   'caja_cuentas': (c) => MarcoPantalla(titulo: 'Pagos', child: Column(children: [
         const SizedBox(height: 6),
-        _fila(c, 'Pepe', '', final_: Text('-6,00 €', style: TextStyle(color: Theme.of(c).colorScheme.error, fontWeight: FontWeight.w700))),
-        Resaltar(child: _fila(c, 'Luis', '', final_: Text('-12,00 €', style: TextStyle(color: Theme.of(c).colorScheme.error, fontWeight: FontWeight.w700)))),
+        _fila(c, 'Pepe', '', final_: Text('-6,00 €', style: TextStyle(color: AppColores.of(c).aviso, fontWeight: FontWeight.w700))),
+        Resaltar(child: _fila(c, 'Luis', '', final_: Text('-12,00 €', style: TextStyle(color: AppColores.of(c).aviso, fontWeight: FontWeight.w700)))),
         _fila(c, 'Marta', '', final_: Text(tr('Al día'), style: TextStyle(color: AppColores.of(c).exito, fontWeight: FontWeight.w700))),
       ])),
   'caja_pagado': (c) => MarcoPantalla(titulo: 'Pagos', child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [

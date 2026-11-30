@@ -283,7 +283,7 @@ class _CaraACaraState extends State<_CaraACara> {
             radius: 16,
             backgroundColor: switch (((x['v'] as num) - (x['d'] as num)).sign) {
               1 => Colors.green.shade600,
-              -1 => cs.error,
+              -1 => cs.outline,
               _ => cs.outline,
             },
             child: Text('${x['contra']}', style: const TextStyle(color: Colors.white, fontSize: 12)),
@@ -293,7 +293,7 @@ class _CaraACaraState extends State<_CaraACara> {
           trailing: Row(mainAxisSize: MainAxisSize.min, children: [
             cifra(x['v'], 'V', Colors.green.shade700),
             cifra(x['e'], 'E', cs.outline),
-            cifra(x['d'], 'D', cs.error),
+            cifra(x['d'], 'D', cs.outline),
           ]),
         ),
       if (contra.length > 5)
@@ -332,7 +332,7 @@ class _Extra extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     final forma = (e['forma'] as String?) ?? '';
     final destacados = Map<String, dynamic>.from((e['destacados'] as Map?) ?? const {});
-    Color colorForma(String c) => switch (c) { 'V' => Colors.green.shade600, 'D' => cs.error, _ => cs.outline };
+    Color colorForma(String c) => switch (c) { 'V' => Colors.green.shade600, 'D' => cs.onSurfaceVariant, _ => cs.outline };
     final filas = <Widget>[
       if (e['mejor_companero'] != null)
         ListTile(

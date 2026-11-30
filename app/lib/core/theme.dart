@@ -6,10 +6,14 @@ import 'package:google_fonts/google_fonts.dart';
 /// Diseño visual: claro, premium y elegante (docs/diseno_visual.md).
 ///
 /// Jerarquía de botones:
-///  1 Principal ........ FilledButton (rojo Pachanga) — una por pantalla
+///  1 Principal ........ FilledButton (azul noche) — una por pantalla
 ///  2 Premium .......... FilledButton(style: AppButtons.premium(context)) — dinero Fantasy / premios
-///  3 Secundaria ....... OutlinedButton (borde rojo)
-///  4 Herramienta admin  FilledButton.tonal (rojo claro)
+///  3 Secundaria ....... OutlinedButton (borde azul)
+///  4 Herramienta admin  FilledButton.tonal (azul claro)
+///
+/// 0068 · Paleta: el ROJO se reserva para errores y acciones peligrosas. El rojo del logo (#E2162A)
+/// solo se usa en el logotipo, el icono y la pantalla de carga. Principal: azul noche. Oro: dinero
+/// Fantasy, bote, MVP y premios. Verde: Voy, pagado, aciertos. Ámbar: Duda, pendiente y deudas.
 ///  5 Terciaria ........ TextButton
 ///  6 Destructiva ...... TextButton/OutlinedButton(style: AppButtons.peligro(context));
 ///                       en el diálogo de confirmación FilledButton(style: AppButtons.peligroRelleno(context))
@@ -21,30 +25,31 @@ class AppTheme {
   static const contenedorBajo = Color(0xFFF3F1EC);
   static const contenedorAlto = Color(0xFFE9E7E0);
   static const contenedorMasAlto = Color(0xFFE3E1D9);
-  static const bordeSuave = Color(0xFFE7E1DE);
-  static const borde = Color(0xFFB3A9AA);
-  static const texto = Color(0xFF1C1617);
+  static const bordeSuave = Color(0xFFE5E1DA);
+  static const borde = Color(0xFFA9A59C);
+  static const texto = Color(0xFF1C1A17);
   // Gris secundario con contraste ≥ 7:1 sobre el fondo claro (textos pequeños legibles al sol)
-  static const textoSecundario = Color(0xFF524849);
+  static const textoSecundario = Color(0xFF55524C);
   /// Colores del logo de Pachanga Fantasy: rojo #E2162A y oro #F2A229.
   static const marca = Color(0xFFE2162A);
   static const oroMarca = Color(0xFFF2A229);
-  // Rojo de botones y enlaces: el del logo, un punto más oscuro para que el texto blanco se lea bien (5,9:1).
-  static const verde = Color(0xFFC8102E); // nombre heredado: es el color principal
-  static const verdeClaro = Color(0xFFFDE3E5);
-  static const verdeOscuro = Color(0xFF5E0712);
+  // Principal: azul noche (botones, pestañas, enlaces, seleccionado). Texto blanco encima: 11,6:1.
+  static const verde = Color(0xFF1E3A5F); // nombre heredado: es el color principal
+  static const verdeClaro = Color(0xFFDCE7F3);
+  static const verdeOscuro = Color(0xFF0F2238);
   static const oro = Color(0xFFC4861A);
   static const sobreOro = Color(0xFF1E1606);
   static const oroClaro = Color(0xFFFBEBCB);
-  // Errores y acciones peligrosas: granate, distinto del rojo de la marca
-  static const rojo = Color(0xFF8C1D18);
-  static const rojoClaro = Color(0xFFF6DEDB);
+  // Errores y acciones peligrosas: el ÚNICO rojo de la interfaz
+  static const rojo = Color(0xFFC62828);
+  static const rojoClaro = Color(0xFFFBE4E2);
   static const exito = Color(0xFF2E7D4F);
   static const aviso = Color(0xFFB7791F);
+  // Equipos: sin rojo para no confundirlos con un error
   static const equipo1 = Color(0xFF1F4E79);
-  static const equipo2 = Color(0xFF8E2C2C);
-  static const equipo3 = Color(0xFFB08A1E);
-  static const equipo4 = Color(0xFF5B3F8C);
+  static const equipo2 = Color(0xFFD9822B);
+  static const equipo3 = Color(0xFF2E8B7A);
+  static const equipo4 = Color(0xFF6A4C93);
 
   static const ColorScheme _esquemaClaro = ColorScheme(
     brightness: Brightness.light,
@@ -52,10 +57,10 @@ class AppTheme {
     onPrimary: Colors.white,
     primaryContainer: verdeClaro,
     onPrimaryContainer: verdeOscuro,
-    secondary: Color(0xFF5A4F50),
+    secondary: Color(0xFF4F5B6B),
     onSecondary: Colors.white,
-    secondaryContainer: Color(0xFFF0E6E6),
-    onSecondaryContainer: Color(0xFF2A1E1F),
+    secondaryContainer: Color(0xFFE4E9F0),
+    onSecondaryContainer: Color(0xFF1B2533),
     tertiary: oro,
     onTertiary: sobreOro,
     tertiaryContainer: oroClaro,
@@ -63,11 +68,11 @@ class AppTheme {
     error: rojo,
     onError: Colors.white,
     errorContainer: rojoClaro,
-    onErrorContainer: Color(0xFF5C1410),
+    onErrorContainer: Color(0xFF7A1A1A),
     surface: fondo,
     onSurface: texto,
     onSurfaceVariant: textoSecundario,
-    surfaceDim: Color(0xFFE5E0DC),
+    surfaceDim: Color(0xFFE3E0D9),
     surfaceBright: tarjeta,
     surfaceContainerLowest: tarjeta,
     surfaceContainerLow: contenedorBajo,
@@ -78,9 +83,9 @@ class AppTheme {
     outlineVariant: bordeSuave,
     shadow: Color(0xFF000000),
     scrim: Color(0xFF000000),
-    inverseSurface: Color(0xFF2E2627),
-    onInverseSurface: Color(0xFFF5EFEE),
-    inversePrimary: Color(0xFFFFB3B8),
+    inverseSurface: Color(0xFF2A2D33),
+    onInverseSurface: Color(0xFFF1F2F4),
+    inversePrimary: Color(0xFF9DC1E8),
     surfaceTint: Colors.transparent,
   );
 
@@ -110,44 +115,44 @@ class AppTheme {
   }
 
 
-  /// Modo oscuro premium: carbón cálido, rojo claro de la marca y oro (mismo lenguaje que el claro).
-  static const fondoOscuro = Color(0xFF141112);
-  static const tarjetaOscura = Color(0xFF1E1A1B);
+  /// Modo oscuro: carbón neutro, azul cielo y oro (mismo lenguaje que el claro).
+  static const fondoOscuro = Color(0xFF121417);
+  static const tarjetaOscura = Color(0xFF1B1E23);
 
   static const ColorScheme _esquemaOscuro = ColorScheme(
     brightness: Brightness.dark,
-    primary: Color(0xFFFF8A92),
-    onPrimary: Color(0xFF5E0712),
-    primaryContainer: Color(0xFF7A1020),
-    onPrimaryContainer: Color(0xFFFFDADC),
-    secondary: Color(0xFFD8C2C3),
-    onSecondary: Color(0xFF3B2D2E),
-    secondaryContainer: Color(0xFF4A3A3B),
-    onSecondaryContainer: Color(0xFFF2DEDF),
-    tertiary: Color(0xFFF2B54A),
+    primary: Color(0xFF9DC1E8),
+    onPrimary: Color(0xFF0F2238),
+    primaryContainer: Color(0xFF2A4A70),
+    onPrimaryContainer: Color(0xFFDCE7F3),
+    secondary: Color(0xFFBCC6D3),
+    onSecondary: Color(0xFF26303D),
+    secondaryContainer: Color(0xFF343D4A),
+    onSecondaryContainer: Color(0xFFE4E9F0),
+    tertiary: Color(0xFFF5B84E),
     onTertiary: Color(0xFF2B1F05),
     tertiaryContainer: Color(0xFF4A3814),
     onTertiaryContainer: Color(0xFFF6E4BE),
-    error: Color(0xFFF2A59E),
+    error: Color(0xFFF28B82),
     onError: Color(0xFF5C1410),
     errorContainer: Color(0xFF6B1E18),
     onErrorContainer: Color(0xFFF9DEDB),
     surface: fondoOscuro,
-    onSurface: Color(0xFFEDE6E6),
-    onSurfaceVariant: Color(0xFFBBAFB0),
-    surfaceDim: Color(0xFF0F0D0D),
-    surfaceBright: Color(0xFF3A3233),
-    surfaceContainerLowest: Color(0xFF0F0D0D),
-    surfaceContainerLow: Color(0xFF1A1617),
-    surfaceContainer: Color(0xFF221D1E),
-    surfaceContainerHigh: Color(0xFF2B2526),
-    surfaceContainerHighest: Color(0xFF342D2E),
-    outline: Color(0xFF8A7F80),
-    outlineVariant: Color(0xFF3A3233),
+    onSurface: Color(0xFFE8EAED),
+    onSurfaceVariant: Color(0xFFB0B5BD),
+    surfaceDim: Color(0xFF0D0F12),
+    surfaceBright: Color(0xFF353A42),
+    surfaceContainerLowest: Color(0xFF0D0F12),
+    surfaceContainerLow: Color(0xFF181B20),
+    surfaceContainer: Color(0xFF1F2328),
+    surfaceContainerHigh: Color(0xFF282C32),
+    surfaceContainerHighest: Color(0xFF31363D),
+    outline: Color(0xFF80868F),
+    outlineVariant: Color(0xFF353A42),
     shadow: Color(0xFF000000),
     scrim: Color(0xFF000000),
-    inverseSurface: Color(0xFFEDE6E6),
-    onInverseSurface: Color(0xFF231D1E),
+    inverseSurface: Color(0xFFE8EAED),
+    onInverseSurface: Color(0xFF1F2328),
     inversePrimary: verde,
     surfaceTint: Colors.transparent,
   );
@@ -158,6 +163,7 @@ class AppTheme {
 
   static ColorScheme _conSemilla(ColorScheme base, Color? semilla) {
     if (semilla == null) return base;
+    semilla = _sinRojoDeError(semilla);
     final g = ColorScheme.fromSeed(seedColor: semilla, brightness: base.brightness, dynamicSchemeVariant: DynamicSchemeVariant.fidelity);
     return base.copyWith(
       primary: g.primary,
@@ -167,6 +173,14 @@ class AppTheme {
       inversePrimary: g.inversePrimary,
       surfaceTint: g.primary,
     );
+  }
+
+  /// Si la liga elige un rojo, se usa su variante granate oscura: el rojo vivo queda para los errores.
+  static Color _sinRojoDeError(Color c) {
+    final h = HSLColor.fromColor(c);
+    final rojizo = (h.hue < 15 || h.hue > 340) && h.saturation > 0.45;
+    if (!rojizo) return c;
+    return h.withLightness(h.lightness.clamp(0.0, 0.28)).withSaturation(h.saturation.clamp(0.0, 0.7)).toColor();
   }
 
   /// Mismo sistema de componentes para claro y oscuro; solo cambian los colores.
@@ -404,8 +418,8 @@ class AppColores extends ThemeExtension<AppColores> {
     exitoClaro: Color(0xFF1E3A2A),
     avisoClaro: Color(0xFF3A2E17),
     equipo1: Color(0xFF7FA8D6),
-    equipo2: Color(0xFFD98A8A),
-    equipo3: Color(0xFFE0C068),
+    equipo2: Color(0xFFF0A860),
+    equipo3: Color(0xFF6CC5B3),
     equipo4: Color(0xFFB39DDB),
   );
 

@@ -301,7 +301,7 @@ class _AlineacionCampoState extends ConsumerState<AlineacionCampo> {
         padding: const EdgeInsets.all(16),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
-            Icon(bloqueada ? Icons.lock : Icons.lock_open, size: 20, color: bloqueada ? cs.error : cs.primary),
+            Icon(bloqueada ? Icons.lock : Icons.lock_open, size: 20, color: bloqueada ? cs.outline : cs.primary),
             const SizedBox(width: 8),
             Expanded(child: Text('Alineación · ${fechaHora(widget.partido.fechaHora)}', style: t.titleMedium)),
           ]),

@@ -124,7 +124,7 @@ class SelectorAsistencia extends StatelessWidget {
       Row(children: [
         boton(EstadoInscripcion.confirmado, 'Voy', Icons.check_circle_outline, colores.exito),
         boton(EstadoInscripcion.duda, 'Duda', Icons.help_outline, colores.aviso),
-        boton(EstadoInscripcion.baja, 'No voy', Icons.cancel_outlined, cs.error),
+        boton(EstadoInscripcion.baja, 'No voy', Icons.cancel_outlined, cs.outline),
       ]),
     ]);
   }

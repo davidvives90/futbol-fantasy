@@ -202,7 +202,7 @@ class _Punto extends StatelessWidget {
   Widget build(BuildContext context) {
     final (color, borde) = switch (e) {
       'J' => (Colors.green.shade600, null),
-      'D' => (cs.error.withValues(alpha: 0.75), null),
+      'D' => (cs.outline, null),
       'N' => (cs.surfaceContainerHighest, cs.outline),
       'B' => (Colors.amber.shade600, null),
       _ => (Colors.transparent, cs.outlineVariant),
