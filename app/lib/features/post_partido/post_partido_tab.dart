@@ -702,7 +702,13 @@ class _PostPartidoTabState extends ConsumerState<PostPartidoTab> {
                   ),
                 ),
               ),
-              TextButton(onPressed: () => setState(() => _enLista = true), child: const Tx('Ver en lista')),
+              TextButton(
+                onPressed: () {
+                  Analitica.evento('voto_lista');
+                  setState(() => _enLista = true);
+                },
+                child: const Tx('Ver en lista'),
+              ),
             ]),
             const SizedBox(height: 6),
             GestureDetector(

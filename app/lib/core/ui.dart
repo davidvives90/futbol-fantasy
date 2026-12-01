@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'analitica.dart';
 
 import 'idioma.dart';
 
@@ -155,10 +156,35 @@ class BotonGestionar extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 12),
               visualDensity: VisualDensity.compact,
             ),
-            onPressed: onPressed,
+            onPressed: () {
+              Analitica.evento('gestionar_abrir');
+              onPressed();
+            },
             icon: const Icon(Icons.tune, size: 18),
             label: Text(tr('Gestionar')),
           ),
         ),
+      );
+}
+
+/// 10 y 12: la cifra protagonista de una tarjeta («8/10», «-5 €», «3.º»). Cuando cambia, el número
+/// nuevo entra con un pequeño salto, así se nota que algo ha pasado.
+class CifraAnimada extends StatelessWidget {
+  const CifraAnimada(this.texto, {super.key, this.style});
+  final String texto;
+  final TextStyle? style;
+
+  @override
+  Widget build(BuildContext context) => AnimatedSwitcher(
+        duration: const Duration(milliseconds: 280),
+        switchInCurve: Curves.easeOutBack,
+        transitionBuilder: (child, anim) => FadeTransition(
+          opacity: anim,
+          child: SlideTransition(
+            position: Tween(begin: const Offset(0, 0.35), end: Offset.zero).animate(anim),
+            child: child,
+          ),
+        ),
+        child: Text(texto, key: ValueKey(texto), style: style),
       );
 }

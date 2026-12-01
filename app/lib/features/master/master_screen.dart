@@ -629,6 +629,14 @@ class _Uso extends ConsumerWidget {
     ('Apuntarse', [('apuntarse_confirmado', 'Voy'), ('apuntarse_duda', 'Duda'), ('apuntarse_baja', 'No voy'), ('apuntarse_espera', 'Suplente')]),
     ('Votar tras el partido', [('votar_abrir', 'Abren la votación'), ('votar_ok', 'Votan')]),
     ('Pagar', [('pagar_abrir', 'Abren «Pagar»'), ('pagar_ok', 'Avisan del pago')]),
+    // Uso de la interfaz nueva (no es un embudo: cuánto se usa cada atajo frente a votar)
+    ('Interfaz', [
+      ('votar_abrir', 'Abren la votación'),
+      ('voto_lista', 'Prefieren votar en lista'),
+      ('acciones_rapidas', 'Acciones rápidas (pulsación larga)'),
+      ('fase_pasada', 'Consultan una fase pasada del partido'),
+      ('gestionar_abrir', 'Admin: abren «Gestionar»'),
+    ]),
   ];
 
   @override

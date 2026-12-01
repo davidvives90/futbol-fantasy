@@ -292,7 +292,7 @@ void avisoDeshacer(BuildContext context, String texto, VoidCallback deshacer) {
   m.clearSnackBars();
   m.showSnackBar(SnackBar(
     content: Text(texto),
-    duration: const Duration(seconds: 4),
+    duration: const Duration(seconds: 5),
     // Con acción, Flutter lo deja fijo hasta cerrarlo; aquí debe irse solo
     persist: false,
     action: SnackBarAction(label: tr('Deshacer'), onPressed: deshacer),

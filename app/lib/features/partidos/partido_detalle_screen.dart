@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/analitica.dart';
 import 'package:flutter/services.dart';
 import '../../core/liga_activa.dart';
 import '../../core/idioma.dart';
@@ -128,6 +129,7 @@ class _FasesPartidoState extends State<FasesPartido> {
   void _ir(FasePartido f) {
     if (!_disponible(f)) return;
     HapticFeedback.selectionClick();
+    if (f != faseActual(p.estado)) Analitica.evento('fase_pasada');
     setState(() {
       _ver = f;
       _verPorra = false;

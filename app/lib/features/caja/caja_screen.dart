@@ -223,7 +223,7 @@ class _MiSaldo extends ConsumerWidget {
       },
       child: ListView(children: [
         const SizedBox(height: 24),
-        Center(child: Text(euros(saldo), style: AppTheme.numero(context, size: 40, color: color))),
+        Center(child: CifraAnimada(euros(saldo), style: AppTheme.numero(context, size: 44, color: color))),
         Center(child: Text(tr(saldo < 0 ? 'Tienes pagos pendientes' : (saldo > 0 ? 'A tu favor' : 'Estás al día')))),
         if (saldo < -0.005) _Pagar(mi: mi, deuda: -saldo),
         const SizedBox(height: 16),

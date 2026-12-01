@@ -200,7 +200,20 @@ class AppTheme {
       splashFactory: InkSparkle.splashFactory,
       pageTransitionsTheme: const PageTransitionsTheme(builders: {
         TargetPlatform.android: FadeForwardsPageTransitionsBuilder(),
+        TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
       }),
+      // 11: zonas táctiles de 48 px como mínimo en todo
+      materialTapTargetSize: MaterialTapTargetSize.padded,
+      iconButtonTheme: IconButtonThemeData(
+        style: IconButton.styleFrom(minimumSize: const Size(48, 48), enableFeedback: true),
+      ),
+      expansionTileTheme: ExpansionTileThemeData(
+        shape: const Border(),
+        collapsedShape: const Border(),
+        iconColor: cs.primary,
+        collapsedIconColor: cs.primary,
+        childrenPadding: const EdgeInsets.only(bottom: 8),
+      ),
       canvasColor: fondo,
       textTheme: tt,
       dividerColor: bordeSuave,
@@ -245,6 +258,7 @@ class AppTheme {
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
+          minimumSize: const Size(48, 44),
           foregroundColor: cs.primary,
           shape: radioBoton,
           textStyle: etiqueta,
@@ -275,6 +289,7 @@ class AppTheme {
         selectedColor: cs.primaryContainer,
         side: BorderSide(color: bordeSuave),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
         labelStyle: tt.labelMedium?.copyWith(color: texto),
         secondaryLabelStyle: tt.labelMedium?.copyWith(color: cs.onPrimaryContainer),
         checkmarkColor: cs.onPrimaryContainer,
@@ -342,6 +357,7 @@ class AppTheme {
         titleTextStyle: tt.bodyLarge?.copyWith(fontWeight: FontWeight.w600),
         subtitleTextStyle: tt.bodyMedium?.copyWith(color: textoSec),
         contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+        minVerticalPadding: 8,
       ),
       tabBarTheme: TabBarThemeData(
         labelColor: cs.brightness == Brightness.light ? cs.onPrimaryContainer : cs.primary,

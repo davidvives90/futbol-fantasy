@@ -297,12 +297,16 @@ class _AjustesLigaScreenState extends ConsumerState<AjustesLigaScreen> {
       }
     }
 
+    // 13: cada sugerencia, cuando tiene sentido (la porra, tras unos partidos cerrados)
+    final cerrados = (ref.watch(partidosProvider(mi.liga.id)).valueOrNull ?? const <Partido>[])
+        .where((p) => p.estado == EstadoPartido.cerrado)
+        .length;
     final sugerencias = <(IconData, String, String, VoidCallback)>[
       if (mi.liga.campoLat == null)
         (Icons.place_outlined, 'Añade la ubicación del campo', 'Para ver el tiempo de cada partido', () => context.push('/liga/editar')),
       if (!mi.liga.fantasyActivo)
         (Icons.shield_outlined, 'Prueba el Fantasy', 'Mercado, plantillas y alineaciones con vuestros partidos', () => activar('fantasy_activo', 'Fantasy')),
-      if (mi.liga.fantasyActivo && !mi.liga.porraActiva)
+      if (mi.liga.fantasyActivo && !mi.liga.porraActiva && cerrados >= 3)
         (Icons.casino_outlined, 'Activa la porra', 'Apostad el resultado de cada partido', () => _porra(mi)),
       if (!mi.liga.prediccionActiva)
         (Icons.insights_outlined, 'Pronóstico del partido', 'La app estima goles y probabilidades', () => activar('prediccion_activa', 'Pronóstico del partido')),
