@@ -21,7 +21,6 @@ import '../../core/info.dart';
 import '../../core/contactos.dart';
 import '../../core/ui.dart';
 import '../perfil/perfil_screen.dart' show PerfilCuerpo;
-import 'ajustes_liga_screen.dart';
 
 String _enlacePersonal(String token) => '${Env.webInvitacion}/$token';
 
@@ -42,7 +41,13 @@ class LigaScreen extends ConsumerWidget {
     final mi = ref.watch(ligaActualProvider);
     if (mi == null) return const Scaffold(body: Cargando());
     final admin = mi.soyAdmin;
-    final pestanas = ['liga', 'perfil', if (admin) 'ajustes'];
+    // 3: «Ajustes» ya no es una pestaña: el admin lo abre con «Gestionar»
+    if (pestana == 'ajustes' && admin) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (context.mounted) context.push('/liga/ajustes');
+      });
+    }
+    final pestanas = ['liga', 'perfil'];
     final inicial = pestanas.indexOf(pestana ?? 'liga').clamp(0, pestanas.length - 1);
     return DefaultTabController(
       key: ValueKey('${mi.liga.id}-$admin-$pestana'),
@@ -51,16 +56,15 @@ class LigaScreen extends ConsumerWidget {
       child: Scaffold(
         appBar: LigaAppBar(
           mostrarPerfil: false,
+          actions: [if (admin) BotonGestionar(onPressed: () => context.push('/liga/ajustes'))],
           bottom: TabBar(tabs: [
             Tab(icon: const Icon(Icons.groups_outlined), text: tr('Mi liga')),
             Tab(icon: const Icon(Icons.person_outline), text: tr('Mi perfil')),
-            if (admin) Tab(icon: const Icon(Icons.settings_outlined), text: tr('Ajustes')),
           ]),
         ),
         body: TabBarView(children: [
           _MiLiga(mi: mi),
           const PerfilCuerpo(conEditar: true),
-          if (admin) const AjustesLigaScreen(enPestana: true),
         ]),
       ),
     );

@@ -1,8 +1,13 @@
-## Novedades
+## Novedades: una app más sencilla, sin perder nada
 
-- **Equipos con suspense**: al confirmarse los equipos, los jugadores aparecen uno a uno en unos 3 segundos (se puede saltar tocando). Se activa o desactiva en Ajustes › Revelar equipos con suspense.
-- **El tiempo del partido**: cada partido muestra la previsión a su hora (temperatura y probabilidad de lluvia). Si puede llover, aparece «¿Se juega?» para votar Sí/No.
-- **Ubicación del campo más fácil**: en Editar liga, pega el enlace de Google Maps (Compartir → Copiar enlace) o busca por nombre y la app saca la ciudad y la ubicación.
-- **Química**: en la ficha de cada jugador, su pareja ideal, con quién le cuesta, su víctima favorita y su bestia negra.
-- **Gala de la temporada**: premios revelados uno a uno (campeón, MVP, pichichi, el más fiel, el más borrado, pareja de la temporada…) y «Tu temporada» en números. Desde Palmarés y Perfil, también para la temporada en curso.
-- **Publicidad configurable** desde el panel máster sin publicar versión: activarla o no, frecuencia en el móvil, banners de la web y ligas sin publicidad.
+- **El partido, por fases**: Convocatoria → Equipos → Votación → Resultado. Se abre solo en la fase que toca; las pasadas se pueden consultar y las futuras salen en gris. La porra, como un botón aparte.
+- **Clasificación en una sola tabla**: elige el criterio con un toque (puntos, goles, asistencias, MVP, % victorias). Tu fila queda siempre a la vista abajo. Equipo ideal, Récords y Palmarés, en tarjetas debajo.
+- **Botón «Gestionar»** para el administrador en el partido, la caja y la liga. El jugador ya no ve nada de gestión.
+- **Caja en una sola vista**: lo que debes (o tienes a favor), el bote del equipo y tus movimientos.
+- **Ajustes más claros**: lo básico a la vista, lo demás en «Más opciones» y sugerencias según tu liga.
+- **Votar en tarjetas**: un compañero cada vez, nota de un toque y pasa solo al siguiente. Si lo prefieres, «Ver en lista».
+- **Acta con botones − y +** grandes y resumen del marcador antes de enviar.
+- **Menos «¿Seguro?»**: cambios que se pueden deshacer durante 5 segundos.
+- **Mantén pulsado un partido** en Inicio para Voy / Duda / No voy / Compartir sin entrar.
+- **Más pulido**: cifras que se animan al cambiar, botones más grandes y transiciones suaves.
+- Las funciones aparecen cuando tienen sentido (por ejemplo, «Tu temporada» tras unos partidos).

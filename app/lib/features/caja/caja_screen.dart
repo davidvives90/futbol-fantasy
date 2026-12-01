@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme.dart';
+import '../../core/ui.dart';
 import '../../core/utils.dart';
 import '../../data/models.dart';
 import '../../data/providers.dart';
@@ -31,30 +32,39 @@ class CajaScreen extends ConsumerWidget {
     final mi = ref.watch(ligaActualProvider);
     if (mi == null) return const Scaffold(body: Cargando());
 
-    // 0068: el jugador ve lo suyo y el Bote del equipo; el admin, además, Cobros y Facturas.
-    if (!mi.soyAdmin) {
-      return DefaultTabController(
-        length: 2,
-        child: Scaffold(
-          appBar: LigaAppBar(
-            actions: const [BotonGuia('caja')],
-            bottom: TabBar(tabs: [Tab(text: tr('Mis pagos')), Tab(text: tr('Bote'))]),
+    // 4: una sola vista sin pestañas: lo que debes (o tienes a favor), el bote y tus movimientos.
+    // 3: el admin tiene «Gestionar» (cobros y facturas); el jugador no ve nada de gestión.
+    final avisos = mi.soyAdmin ? (ref.watch(avisosPagoProvider(mi.liga.id)).valueOrNull?.length ?? 0) : 0;
+    return Scaffold(
+      appBar: LigaAppBar(actions: [
+        if (mi.soyAdmin)
+          BotonGestionar(
+            pendientes: avisos,
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => _GestionCaja(mi: mi))),
           ),
-          body: TabBarView(children: [_MiSaldo(mi: mi), BoteTab(mi: mi)]),
-        ),
-      );
-    }
-    final tabs = [Tab(text: tr('Mis pagos')), Tab(text: tr('Bote')), Tab(text: tr('Cobros')), Tab(text: tr('Facturas'))];
+        const BotonGuia('caja'),
+      ]),
+      body: _MiSaldo(mi: mi),
+    );
+  }
+}
+
+/// Gestión de la caja (admin): quién debe y facturas.
+class _GestionCaja extends ConsumerWidget {
+  const _GestionCaja({required this.mi});
+  final MiLiga mi;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final m = ref.watch(ligaActualProvider) ?? mi;
     return DefaultTabController(
-      length: tabs.length,
+      length: 2,
       child: Scaffold(
-        appBar: LigaAppBar(actions: const [BotonGuia('caja')], bottom: TabBar(tabs: tabs)),
-        body: TabBarView(children: [
-          _MiSaldo(mi: mi),
-          BoteTab(mi: mi),
-          _Deudores(mi: mi),
-          _Facturas(mi: mi),
-        ]),
+        appBar: AppBar(
+          title: const Tx('Gestionar la caja'),
+          bottom: TabBar(tabs: [Tab(text: tr('Cobros')), Tab(text: tr('Facturas'))]),
+        ),
+        body: TabBarView(children: [_Deudores(mi: m), _Facturas(mi: m)]),
       ),
     );
   }
@@ -213,10 +223,12 @@ class _MiSaldo extends ConsumerWidget {
       },
       child: ListView(children: [
         const SizedBox(height: 24),
-        Center(child: Text(euros(saldo), style: AppTheme.numero(context, size: 40, color: color))),
+        Center(child: CifraAnimada(euros(saldo), style: AppTheme.numero(context, size: 44, color: color))),
         Center(child: Text(tr(saldo < 0 ? 'Tienes pagos pendientes' : (saldo > 0 ? 'A tu favor' : 'Estás al día')))),
         if (saldo < -0.005) _Pagar(mi: mi, deuda: -saldo),
-        const SizedBox(height: 24),
+        const SizedBox(height: 16),
+        _ResumenBote(mi: mi),
+        const SizedBox(height: 8),
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
           child: Tx('Movimientos', style: Theme.of(context).textTheme.titleMedium),
@@ -649,6 +661,39 @@ class _AvisosPendientes extends ConsumerWidget {
             ]),
           ),
       ]),
+    );
+  }
+}
+
+/// El bote del equipo en una línea; al tocar, el detalle (objetivos, de dónde sale el dinero…).
+class _ResumenBote extends ConsumerWidget {
+  const _ResumenBote({required this.mi});
+  final MiLiga mi;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final b = ref.watch(boteProvider(mi.liga.id)).valueOrNull;
+    final cs = Theme.of(context).colorScheme;
+    final saldo = double.tryParse('${b?['saldo'] ?? 0}') ?? 0;
+    final objetivos = (b?['objetivos'] as List?) ?? const [];
+    final obj = objetivos.isEmpty ? null : Map<String, dynamic>.from(objetivos.first as Map);
+    return Card(
+      margin: const EdgeInsets.symmetric(horizontal: 16),
+      color: cs.tertiaryContainer,
+      child: ListTile(
+        leading: Icon(Icons.savings_outlined, color: cs.onTertiaryContainer, size: 32),
+        title: Text(tr('Bote del equipo'), style: TextStyle(color: cs.onTertiaryContainer)),
+        subtitle: obj == null
+            ? null
+            : Text(trf('Objetivo: {o}', {'o': obj['nombre']}), style: TextStyle(color: cs.onTertiaryContainer)),
+        trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+          Text(euros(saldo), style: AppTheme.numero(context, size: 22, color: cs.onTertiaryContainer)),
+          Icon(Icons.chevron_right, color: cs.onTertiaryContainer),
+        ]),
+        onTap: () => Navigator.of(context).push(MaterialPageRoute(
+          builder: (_) => Scaffold(appBar: AppBar(title: const Tx('Bote del equipo')), body: BoteTab(mi: mi)),
+        )),
+      ),
     );
   }
 }

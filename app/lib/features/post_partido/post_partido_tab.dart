@@ -96,6 +96,10 @@ class PostPartidoTab extends ConsumerStatefulWidget {
 
 class _PostPartidoTabState extends ConsumerState<PostPartidoTab> {
   bool _editando = false;
+  // 6: votar en tarjetas, una por compañero (o, si se prefiere, todos en lista)
+  int _iVoto = 0;
+  bool _enLista = false;
+  bool _haciaAtras = false;
   bool _enviando = false;
   final _equipoDe = <String, int>{};
 
@@ -263,6 +267,18 @@ class _PostPartidoTabState extends ConsumerState<PostPartidoTab> {
     final sinValorar = avanzado ? b.sinValorar : const <String>{};
     final esPodio = widget.mi.liga.modoValoracion == 'podio';
     final podio = b.podio.whereType<String>().toList();
+    // 7: antes de enviar el acta, el resumen: «Rojo 4 – 3 Azul · ¿Correcto?»
+    if (acta && b.encuentros.isNotEmpty) {
+      final resumen = [
+        for (final e in b.encuentros)
+          '${nombreEquipo(context, e.equipoLocal)} ${e.golesLocal} – ${e.golesVisitante} ${nombreEquipo(context, e.equipoVisitante)}',
+      ].join('\n');
+      final goleadores = b.goles.values.fold<int>(0, (a, x) => a + x);
+      final ok = await confirmar(context, '¿Es correcto?',
+          '$resumen\n\n${trf('{g} goles repartidos entre los jugadores.', {'g': goleadores})}',
+          accion: 'Sí, enviar');
+      if (!ok || !mounted) return;
+    }
     setState(() => _enviando = true);
     final ok = await ejecutar(
       context,
@@ -414,6 +430,48 @@ class _PostPartidoTabState extends ConsumerState<PostPartidoTab> {
     final esPodio = widget.mi.liga.modoValoracion == 'podio';
     final sinNadaQueEnviar = !hagoActa && esPodio && b.podio.every((x) => x == null);
 
+    void irVoto(int i) {
+      if (i < 0 || i >= companeros.length || i == _iVoto) return;
+      HapticFeedback.selectionClick();
+      setState(() {
+        _haciaAtras = i < _iVoto;
+        _iVoto = i;
+      });
+    }
+
+    Widget tarjeta(Inscripcion a, {bool grande = false, VoidCallback? alNotar}) =>
+            _TarjetaNota(
+              grande: grande,
+              miembro: miembros[a.miembroId],
+              nombre: miembros[a.miembroId]?.nombre ?? '…',
+              equipo: a.equipo!,
+              nota: b.notas[a.miembroId] ?? 3,
+              detallada: detallada,
+              avanzado: avanzado,
+              aspectos: listaAspectos,
+              notasAspecto: b.aspectos.putIfAbsent(a.miembroId, () => {}),
+              destacados: b.destacados.putIfAbsent(a.miembroId, () => {}),
+              esMvp: b.mvp == a.miembroId,
+              sinValorar: avanzado && b.sinValorar.contains(a.miembroId),
+              abierto: b.abiertos.contains(a.miembroId),
+              onNota: (v) {
+                setState(() => b.notas[a.miembroId] = v);
+                alNotar?.call();
+              },
+              onMvp: () => setState(() {
+                if (b.mvp == a.miembroId) {
+                  b.mvp = null;
+                } else {
+                  b.mvp = a.miembroId;
+                  if ((b.notas[a.miembroId] ?? 3) < 5) b.notas[a.miembroId] = 5;
+                }
+              }),
+              onSinValorar: (v) => setState(() => v ? b.sinValorar.add(a.miembroId) : b.sinValorar.remove(a.miembroId)),
+              onAbrir: () => setState(() =>
+                  b.abiertos.contains(a.miembroId) ? b.abiertos.remove(a.miembroId) : b.abiertos.add(a.miembroId)),
+              onCambio: () => setState(() {}),
+            );
+
     return Column(children: [
       Expanded(
         child: ListView(padding: const EdgeInsets.fromLTRB(16, 12, 16, 24), children: [
@@ -489,7 +547,7 @@ class _PostPartidoTabState extends ConsumerState<PostPartidoTab> {
           _Titulo('2', '¿Quién marcó y asistió?', ayuda: Ayuda.cotejo),
           Row(children: [
             Expanded(
-              child: Tx('Toca para sumar · mantén pulsado para restar',
+              child: Tx('Con − y + por cada jugador: el marcador se calcula solo',
                   style: t.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
             ),
             TextButton.icon(
@@ -627,34 +685,72 @@ class _PostPartidoTabState extends ConsumerState<PostPartidoTab> {
                 ),
             ]),
           ),
-          for (final a in companeros)
-            _TarjetaNota(
-              miembro: miembros[a.miembroId],
-              nombre: miembros[a.miembroId]?.nombre ?? '…',
-              equipo: a.equipo!,
-              nota: b.notas[a.miembroId] ?? 3,
-              detallada: detallada,
-              avanzado: avanzado,
-              aspectos: listaAspectos,
-              notasAspecto: b.aspectos.putIfAbsent(a.miembroId, () => {}),
-              destacados: b.destacados.putIfAbsent(a.miembroId, () => {}),
-              esMvp: b.mvp == a.miembroId,
-              sinValorar: avanzado && b.sinValorar.contains(a.miembroId),
-              abierto: b.abiertos.contains(a.miembroId),
-              onNota: (v) => setState(() => b.notas[a.miembroId] = v),
-              onMvp: () => setState(() {
-                if (b.mvp == a.miembroId) {
-                  b.mvp = null;
-                } else {
-                  b.mvp = a.miembroId;
-                  if ((b.notas[a.miembroId] ?? 3) < 5) b.notas[a.miembroId] = 5;
-                }
-              }),
-              onSinValorar: (v) => setState(() => v ? b.sinValorar.add(a.miembroId) : b.sinValorar.remove(a.miembroId)),
-              onAbrir: () => setState(() =>
-                  b.abiertos.contains(a.miembroId) ? b.abiertos.remove(a.miembroId) : b.abiertos.add(a.miembroId)),
-              onCambio: () => setState(() {}),
+          if (_enLista || companeros.length < 2)
+            for (final a in companeros) tarjeta(a)
+          else ...[
+            // Progreso: «3 de 9»
+            Row(children: [
+              Text(trf('{i} de {n}', {'i': _iVoto + 1, 'n': companeros.length}), style: t.labelLarge),
+              const SizedBox(width: 10),
+              Expanded(
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(4),
+                  child: TweenAnimationBuilder<double>(
+                    tween: Tween(end: (_iVoto + 1) / companeros.length),
+                    duration: const Duration(milliseconds: 250),
+                    builder: (_, v, __) => LinearProgressIndicator(value: v, minHeight: 6),
+                  ),
+                ),
+              ),
+              TextButton(
+                onPressed: () {
+                  Analitica.evento('voto_lista');
+                  setState(() => _enLista = true);
+                },
+                child: const Tx('Ver en lista'),
+              ),
+            ]),
+            const SizedBox(height: 6),
+            GestureDetector(
+              onHorizontalDragEnd: (d) {
+                final v = d.primaryVelocity ?? 0;
+                if (v < -200) irVoto(_iVoto + 1);
+                if (v > 200) irVoto(_iVoto - 1);
+              },
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 220),
+                transitionBuilder: (child, anim) => SlideTransition(
+                  position: Tween(begin: Offset(_haciaAtras ? -0.25 : 0.25, 0), end: Offset.zero).animate(anim),
+                  child: FadeTransition(opacity: anim, child: child),
+                ),
+                child: KeyedSubtree(
+                  key: ValueKey(companeros[_iVoto.clamp(0, companeros.length - 1)].miembroId),
+                  child: tarjeta(companeros[_iVoto.clamp(0, companeros.length - 1)],
+                      grande: true,
+                      // Nota simple: al tocar, pasa solo al siguiente
+                      alNotar: detallada ? null : () => Future.delayed(const Duration(milliseconds: 260), () {
+                            if (mounted) irVoto(_iVoto + 1);
+                          })),
+                ),
+              ),
             ),
+            Row(children: [
+              TextButton.icon(
+                onPressed: _iVoto > 0 ? () => irVoto(_iVoto - 1) : null,
+                icon: const Icon(Icons.chevron_left),
+                label: const Tx('Anterior'),
+              ),
+              const Spacer(),
+              if (_iVoto < companeros.length - 1)
+                FilledButton.tonalIcon(
+                  onPressed: () => irVoto(_iVoto + 1),
+                  icon: const Icon(Icons.chevron_right),
+                  label: const Tx('Siguiente'),
+                )
+              else
+                Text(tr('¡Listo! Ahora pulsa Enviar'), style: t.labelLarge?.copyWith(color: cs.primary)),
+            ]),
+          ],
           ],
         ]),
       ),
@@ -858,14 +954,19 @@ class _FilaGoles extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 2),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        // 7: nombre arriba y, debajo, dos contadores grandes con − y +
         Row(children: [
           AvatarMiembro(miembro, radio: 15),
           const SizedBox(width: 8),
-          Expanded(child: Text(nombre, overflow: TextOverflow.ellipsis)),
-          _ChipContador(icono: '⚽', valor: goles, onCambio: onGoles),
-          const SizedBox(width: 6),
-          _ChipContador(icono: '🅰️', valor: asistencias, onCambio: onAsistencias),
+          Expanded(child: Text(nombre, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600))),
         ]),
+        const SizedBox(height: 4),
+        Row(children: [
+          Expanded(child: _ChipContador(icono: '⚽', etiqueta: 'Goles', valor: goles, onCambio: onGoles)),
+          const SizedBox(width: 8),
+          Expanded(child: _ChipContador(icono: '🅰️', etiqueta: 'Asist.', valor: asistencias, onCambio: onAsistencias)),
+        ]),
+        const SizedBox(height: 6),
         if (extras.isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(bottom: 6),
@@ -876,10 +977,10 @@ class _FilaGoles extends StatelessWidget {
   }
 }
 
-/// Chip que suma al tocar y resta al mantener pulsado.
+/// 7: contador grande: − valor + (tocar el número también suma).
 class _ChipContador extends StatelessWidget {
-  const _ChipContador({required this.icono, required this.valor, required this.onCambio});
-  final String icono;
+  const _ChipContador({required this.icono, required this.etiqueta, required this.valor, required this.onCambio});
+  final String icono, etiqueta;
   final int valor;
   final ValueChanged<int> onCambio;
 
@@ -887,31 +988,45 @@ class _ChipContador extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final activo = valor > 0;
-    return Material(
-      color: activo ? cs.primaryContainer : cs.surfaceContainerHighest,
-      shape: const StadiumBorder(),
-      child: InkWell(
-        customBorder: const StadiumBorder(),
-        onTap: valor < 50
-            ? () {
-                HapticFeedback.selectionClick();
-                onCambio(valor + 1);
-              }
-            : null,
-        onLongPress: valor > 0
-            ? () {
-                HapticFeedback.mediumImpact();
-                onCambio(valor - 1);
-              }
-            : null,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          child: Text('$icono $valor',
-              style: TextStyle(
-                  fontWeight: activo ? FontWeight.w700 : FontWeight.w400,
-                  color: activo ? cs.onPrimaryContainer : cs.onSurfaceVariant)),
-        ),
+    Widget boton(IconData i, int nuevo, bool ok, String tooltip) => IconButton.filledTonal(
+          tooltip: tooltip,
+          constraints: const BoxConstraints.tightFor(width: 44, height: 44),
+          onPressed: ok
+              ? () {
+                  HapticFeedback.selectionClick();
+                  onCambio(nuevo);
+                }
+              : null,
+          icon: Icon(i, size: 22),
+        );
+    return Container(
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(
+        color: activo ? cs.primaryContainer : cs.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(26),
       ),
+      child: Row(children: [
+        boton(Icons.remove, valor - 1, valor > 0, trf('Quitar {x}', {'x': tr(etiqueta)})),
+        Expanded(
+          child: InkWell(
+            onTap: valor < 50 ? () => onCambio(valor + 1) : null,
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              AnimatedSwitcher(
+                duration: const Duration(milliseconds: 160),
+                transitionBuilder: (c, a) => ScaleTransition(scale: a, child: c),
+                child: Text('$icono $valor',
+                    key: ValueKey(valor),
+                    style: TextStyle(
+                        fontSize: 17,
+                        fontWeight: activo ? FontWeight.w800 : FontWeight.w500,
+                        color: activo ? cs.onPrimaryContainer : cs.onSurfaceVariant)),
+              ),
+              Text(tr(etiqueta), style: TextStyle(fontSize: 10.5, color: cs.onSurfaceVariant)),
+            ]),
+          ),
+        ),
+        boton(Icons.add, valor + 1, valor < 50, trf('Añadir {x}', {'x': tr(etiqueta)})),
+      ]),
     );
   }
 }
@@ -962,7 +1077,9 @@ class _TarjetaNota extends StatelessWidget {
     required this.onSinValorar,
     required this.onAbrir,
     required this.onCambio,
+    this.grande = false,
   });
+  final bool grande;
   final Miembro? miembro;
   final String nombre;
   final int equipo, nota;
@@ -986,11 +1103,24 @@ class _TarjetaNota extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.fromLTRB(12, 4, 4, 8),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          if (grande)
+            Padding(
+              padding: const EdgeInsets.only(top: 14, bottom: 6),
+              child: Center(
+                child: Column(children: [
+                  AvatarMiembro(miembro, radio: 36, anillo: colorEquipo(context, equipo)),
+                  const SizedBox(height: 8),
+                  Text(nombre, style: t.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
+                ]),
+              ),
+            ),
           Row(children: [
-            AvatarMiembro(miembro, radio: 16, anillo: colorEquipo(context, equipo)),
-            const SizedBox(width: 10),
+            if (!grande) ...[
+              AvatarMiembro(miembro, radio: 16, anillo: colorEquipo(context, equipo)),
+              const SizedBox(width: 10),
+            ],
             Expanded(
-              child: Text(nombre,
+              child: Text(grande ? '' : nombre,
                   style: t.titleSmall?.copyWith(
                       decoration: sinValorar ? TextDecoration.lineThrough : null,
                       color: sinValorar ? cs.onSurfaceVariant : null)),
@@ -1024,7 +1154,7 @@ class _TarjetaNota extends StatelessWidget {
                   Expanded(
                     child: Padding(
                       padding: const EdgeInsets.only(right: 6),
-                      child: _BotonNota(n: n, texto: _textos[n]!, elegida: nota == n, onTap: () => onNota(n)),
+                      child: _BotonNota(n: n, texto: _textos[n]!, elegida: nota == n, grande: grande, onTap: () => onNota(n)),
                     ),
                   ),
               ])
@@ -1085,7 +1215,8 @@ class _TarjetaNota extends StatelessWidget {
 
 /// Nota del 1 al 5 con su palabra debajo (1 Mal · 3 Normal · 5 Crack).
 class _BotonNota extends StatelessWidget {
-  const _BotonNota({required this.n, required this.texto, required this.elegida, required this.onTap});
+  const _BotonNota({required this.n, required this.texto, required this.elegida, required this.onTap, this.grande = false});
+  final bool grande;
   final int n;
   final String texto;
   final bool elegida;
@@ -1104,15 +1235,15 @@ class _BotonNota extends StatelessWidget {
           onTap();
         },
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 8),
+          padding: EdgeInsets.symmetric(vertical: grande ? 16 : 8),
           child: Column(children: [
             Text('$n',
                 style: TextStyle(
-                    fontSize: 18, fontWeight: FontWeight.w800, color: elegida ? cs.onPrimary : cs.onSurface)),
+                    fontSize: grande ? 26 : 18, fontWeight: FontWeight.w800, color: elegida ? cs.onPrimary : cs.onSurface)),
             Text(texto,
                 maxLines: 1,
                 overflow: TextOverflow.fade,
-                style: TextStyle(fontSize: 10.5, color: elegida ? cs.onPrimary : cs.onSurfaceVariant)),
+                style: TextStyle(fontSize: grande ? 12 : 10.5, color: elegida ? cs.onPrimary : cs.onSurfaceVariant)),
           ]),
         ),
       ),

@@ -109,6 +109,11 @@ class PerfilCuerpo extends ConsumerWidget {
           onTap: () => context.push('/onboarding'),
         ),
 
+        // 13: «Tu temporada» aparece cuando ya hay temporada que contar
+        if ((ref.watch(partidosProvider(mi.liga.id)).valueOrNull ?? const <Partido>[])
+                .where((p) => p.estado == EstadoPartido.cerrado)
+                .length >=
+            3)
         Opcion(
           icono: Icons.celebration_outlined,
           titulo: 'Tu temporada',

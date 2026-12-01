@@ -35,7 +35,7 @@ const _destinos = <(IconData, String, String, String, bool)>[
   (Icons.policy_outlined, 'Privacidad y datos', 'borrar cuenta permisos', '/privacidad', false),
   (Icons.help_outline, 'Ayuda', 'soporte preguntas', '/ayuda', false),
   (Icons.groups_outlined, 'Invitar a la liga', 'código enlace amigos whatsapp contactos agenda', '/liga', false),
-  (Icons.settings_outlined, 'Ajustes de la liga', 'configuración administrador modo', '/liga?tab=ajustes', true),
+  (Icons.settings_outlined, 'Ajustes de la liga', 'configuración administrador modo', '/liga/ajustes', true),
   (Icons.edit_outlined, 'Datos de la liga', 'nombre campo plazas precio equipos', '/liga/editar', true),
   (Icons.palette_outlined, 'Color y logotipo', 'imagen escudo marca', '/liga/marca', true),
   (Icons.checkroom, 'Equipaciones', 'camisetas petos colores equipos', '/liga/equipaciones', true),

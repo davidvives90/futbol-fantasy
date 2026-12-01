@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../core/analitica.dart';
+import 'package:flutter/services.dart';
 import '../../core/liga_activa.dart';
 import '../../core/idioma.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -6,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/calendario.dart';
 import '../../core/compartir.dart';
 import '../../core/utils.dart';
+import '../../core/ui.dart';
 import '../../data/models.dart';
 import '../../data/repos/fantasy_repo.dart';
 import '../../data/providers.dart';
@@ -40,71 +43,41 @@ class PartidoDetalleScreen extends ConsumerWidget {
         }
         final admin = mi.soyAdmin;
         final e = p.estado;
-        final postPartido = e == EstadoPartido.jugado || e == EstadoPartido.post_partido || e == EstadoPartido.en_revision;
+        final porra = mi.liga.porraActiva && !ref.watch(soloLoMioProvider(mi.liga.id)) &&
+            const [EstadoPartido.equipos_hechos, EstadoPartido.jugado, EstadoPartido.post_partido,
+                    EstadoPartido.en_revision, EstadoPartido.cerrado].contains(e);
 
-        // Post-partido para jugadores: una sola pantalla (resultado, goles y estrellas), sin pestañas
-        final soloPost = postPartido && !admin;
-        final tabs = <(String, Widget)>[
-          if (!soloPost) ('Convocatoria', ConvocatoriaTab(partido: p, mi: mi)),
-          if (e != EstadoPartido.cancelado && !soloPost) ('Equipos', EquiposTab(partido: p, mi: mi)),
-          if (postPartido) ('Post-partido', PostPartidoTab(partido: p, mi: mi)),
-          if (admin && (e == EstadoPartido.post_partido || e == EstadoPartido.en_revision))
-            ('Revisión', RevisionTab(partido: p, mi: mi)),
-          if (e == EstadoPartido.cerrado) ('Resultado', ResultadoTab(partido: p, mi: mi)),
-          // 0055: porra del partido (se abre con los equipos hechos)
-          if (mi.liga.porraActiva && !ref.watch(soloLoMioProvider(mi.liga.id)) &&
-              const [EstadoPartido.equipos_hechos, EstadoPartido.jugado, EstadoPartido.post_partido,
-                      EstadoPartido.en_revision, EstadoPartido.cerrado].contains(e))
-            ('Porra', PorraTab(partido: p, mi: mi)),
-        ];
-
-        // Al cambiar de estado cambia el nº de pestañas: la key fuerza un controlador nuevo
-        // y abre por defecto la última (la más relevante).
-        return DefaultTabController(
-          key: ValueKey('${p.id}-${tabs.length}'),
-          length: tabs.length,
-          initialIndex: tabs.length - 1,
-          child: Scaffold(
-            appBar: AppBar(
-              title: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(fechaHora(p.fechaHora)),
-                Text(
-                    [
-                      p.estado.etiqueta,
-                      if (p.eventoEspecial == 'doble_puntos') tr('⚡ Doble puntuación'),
-                      if (p.eventoEspecial == 'goles_dobles') tr('⚽ Goles dobles'),
-                    ].join(' · '),
-                    style: Theme.of(context).textTheme.bodySmall),
-              ]),
-              actions: [
-                const BotonGuia('partido'),
-                if (e != EstadoPartido.cancelado)
-                  IconButton(
-                    tooltip: tr('Compartir por WhatsApp'),
-                    icon: const Icon(Icons.share_outlined),
-                    onPressed: () => compartirPartido(context, p, mi.liga),
-                  ),
-                if (e.antesDeJugar)
-                  IconButton(
-                    tooltip: tr('Añadir al calendario'),
-                    icon: const Icon(Icons.event_available_outlined),
-                    onPressed: () => anadirAlCalendario(context, p, mi.liga),
-                  ),
-                IconButton(
-                  tooltip: tr('Abrir en Maps'),
-                  icon: const Icon(Icons.map_outlined),
-                  onPressed: () => abrirUrl(context, p.campoMapsUrl ?? mi.liga.campoMapsUrl),
-                ),
-                if (admin) _MenuAdmin(partido: p),
-              ],
-              bottom: tabs.length < 2
-                  ? null
-                  : TabBar(isScrollable: tabs.length > 3, tabs: [for (final t in tabs) Tab(text: tr(t.$1))]),
-            ),
-            body: Column(children: [
-              if (admin) _SiguientePaso(partido: p, pestanas: [for (final t in tabs) t.$1]),
-              Expanded(child: TabBarView(children: [for (final t in tabs) RefrescarPartido(partidoId: partidoId, child: t.$2)])),
+        return Scaffold(
+          appBar: AppBar(
+            title: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(fechaHora(p.fechaHora)),
+              Text(
+                  [
+                    p.estado.etiqueta,
+                    if (p.eventoEspecial == 'doble_puntos') tr('⚡ Doble puntuación'),
+                    if (p.eventoEspecial == 'goles_dobles') tr('⚽ Goles dobles'),
+                  ].join(' · '),
+                  style: Theme.of(context).textTheme.bodySmall),
             ]),
+            actions: [
+              if (e != EstadoPartido.cancelado)
+                IconButton(
+                  tooltip: tr('Compartir por WhatsApp'),
+                  icon: const Icon(Icons.share_outlined),
+                  onPressed: () => compartirPartido(context, p, mi.liga),
+                ),
+              // 3: la gestión del partido, en un único botón solo para el admin
+              if (admin) BotonGestionar(onPressed: () => mostrarGestionPartido(context, p)),
+              // Lo secundario, en un único menú (calendario, Maps, guía)
+              _MasAcciones(partido: p, mi: mi),
+            ],
+          ),
+          body: FasesPartido(
+            key: ValueKey('${p.id}-${e.name}'),
+            partido: p,
+            mi: mi,
+            porra: porra,
+            siguientePaso: admin ? (irA) => _SiguientePaso(partido: p, irA: irA) : null,
           ),
         );
       },
@@ -112,15 +85,271 @@ class PartidoDetalleScreen extends ConsumerWidget {
   }
 }
 
-class _MenuAdmin extends ConsumerWidget {
-  const _MenuAdmin({required this.partido});
+/// 1: el partido como una línea de tiempo: Convocatoria → Equipos → Partido → Resultado.
+/// La fase actual se abre sola; las pasadas se marcan hechas (se pueden consultar) y las futuras salen en gris.
+enum FasePartido { convocatoria, equipos, partido, resultado }
+
+FasePartido faseActual(EstadoPartido e) => switch (e) {
+      EstadoPartido.abierto || EstadoPartido.completo || EstadoPartido.cancelado => FasePartido.convocatoria,
+      EstadoPartido.equipos_hechos => FasePartido.equipos,
+      EstadoPartido.jugado || EstadoPartido.post_partido || EstadoPartido.en_revision => FasePartido.partido,
+      EstadoPartido.cerrado => FasePartido.resultado,
+    };
+
+class FasesPartido extends StatefulWidget {
+  const FasesPartido({super.key, required this.partido, required this.mi, required this.porra, this.siguientePaso});
   final Partido partido;
+  final MiLiga mi;
+  final bool porra;
+  final Widget Function(void Function(FasePartido) irA)? siguientePaso;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  State<FasesPartido> createState() => _FasesPartidoState();
+}
+
+class _FasesPartidoState extends State<FasesPartido> {
+  late FasePartido _ver = faseActual(widget.partido.estado);
+  bool _verPorra = false;
+  bool? _revision; // null = por defecto: Revisión si hay que revisar, si no «Mi parte»
+
+  Partido get p => widget.partido;
+
+  bool _disponible(FasePartido f) {
+    final e = p.estado;
+    if (e == EstadoPartido.cancelado) return f == FasePartido.convocatoria;
+    return switch (f) {
+      FasePartido.convocatoria => true,
+      // El admin hace los equipos antes de que «toque»; el resto los ve cuando existen
+      FasePartido.equipos => widget.mi.soyAdmin || faseActual(e).index >= FasePartido.equipos.index,
+      FasePartido.partido => e == EstadoPartido.jugado || e == EstadoPartido.post_partido || e == EstadoPartido.en_revision,
+      FasePartido.resultado => e == EstadoPartido.cerrado,
+    };
+  }
+
+  void _ir(FasePartido f) {
+    if (!_disponible(f)) return;
+    HapticFeedback.selectionClick();
+    if (f != faseActual(p.estado)) Analitica.evento('fase_pasada');
+    setState(() {
+      _ver = f;
+      _verPorra = false;
+    });
+  }
+
+  static const _nombres = {
+    FasePartido.convocatoria: 'Convocatoria',
+    FasePartido.equipos: 'Equipos',
+    FasePartido.partido: 'Votación',
+    FasePartido.resultado: 'Resultado',
+  };
+  static const _iconos = {
+    FasePartido.convocatoria: Icons.how_to_reg_outlined,
+    FasePartido.equipos: Icons.groups_2_outlined,
+    FasePartido.partido: Icons.how_to_vote_outlined,
+    FasePartido.resultado: Icons.emoji_events_outlined,
+  };
+
+  Widget _contenido() {
+    final mi = widget.mi;
+    if (_verPorra) return PorraTab(partido: p, mi: mi);
+    final e = p.estado;
+    switch (_ver) {
+      case FasePartido.convocatoria:
+        return ConvocatoriaTab(partido: p, mi: mi);
+      case FasePartido.equipos:
+        return EquiposTab(partido: p, mi: mi);
+      case FasePartido.partido:
+        final revision = mi.soyAdmin && (e == EstadoPartido.post_partido || e == EstadoPartido.en_revision);
+        if (!revision) return PostPartidoTab(partido: p, mi: mi);
+        final verRevision = _revision ?? (e == EstadoPartido.en_revision);
+        return Column(children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+            child: SegmentedButton<bool>(
+              showSelectedIcon: false,
+              segments: [
+                ButtonSegment(value: false, icon: const Icon(Icons.edit_note), label: Text(tr('Mi parte'))),
+                ButtonSegment(value: true, icon: const Icon(Icons.fact_check_outlined), label: Text(tr('Revisión'))),
+              ],
+              selected: {verRevision},
+              onSelectionChanged: (x) => setState(() => _revision = x.first),
+            ),
+          ),
+          Expanded(child: verRevision ? RevisionTab(partido: p, mi: mi) : PostPartidoTab(partido: p, mi: mi)),
+        ]);
+      case FasePartido.resultado:
+        return ResultadoTab(partido: p, mi: mi);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final t = Theme.of(context).textTheme;
+    final actual = faseActual(p.estado);
+    final cancelado = p.estado == EstadoPartido.cancelado;
+    final fases = cancelado ? const [FasePartido.convocatoria] : FasePartido.values;
+
+    Widget paso(FasePartido f) {
+      final hecho = !cancelado && f.index < actual.index;
+      final ahora = f == actual && !cancelado;
+      final viendo = f == _ver && !_verPorra;
+      final ok = _disponible(f);
+      final color = viendo ? cs.primary : (ok ? cs.onSurface : cs.outline);
+      return Expanded(
+        child: Semantics(
+          button: true,
+          selected: viendo,
+          label: '${tr(_nombres[f]!)}${hecho ? ', ${tr('hecho')}' : ahora ? ', ${tr('ahora')}' : ''}',
+          child: InkWell(
+            borderRadius: BorderRadius.circular(12),
+            onTap: ok ? () => _ir(f) : null,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 250),
+                  width: 34,
+                  height: 34,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: viendo ? cs.primary : (hecho ? cs.primaryContainer : Colors.transparent),
+                    border: Border.all(color: viendo || hecho ? cs.primary : cs.outlineVariant, width: 2),
+                  ),
+                  child: Icon(hecho && !viendo ? Icons.check : _iconos[f],
+                      size: 18, color: viendo ? cs.onPrimary : (hecho ? cs.onPrimaryContainer : color)),
+                ),
+                const SizedBox(height: 4),
+                Text(tr(_nombres[f]!),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: t.labelMedium?.copyWith(color: color, fontWeight: viendo || ahora ? FontWeight.w800 : FontWeight.w500)),
+                Text(ahora ? tr('Ahora') : (hecho ? tr('Hecho') : (ok ? '' : tr('Pronto'))),
+                    style: t.labelSmall?.copyWith(color: ahora ? cs.primary : cs.outline)),
+              ]),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Column(children: [
+      Material(
+        color: cs.surface,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(8, 4, 8, 2),
+          child: Row(children: [
+            for (final (i, f) in fases.indexed) ...[
+              if (i > 0)
+                Expanded(
+                  flex: 0,
+                  child: Container(
+                    width: 14,
+                    height: 2,
+                    margin: const EdgeInsets.only(bottom: 30),
+                    color: f.index <= actual.index && !cancelado ? cs.primary : cs.outlineVariant,
+                  ),
+                ),
+              paso(f),
+            ],
+            if (widget.porra) ...[
+              const SizedBox(width: 4),
+              Padding(
+                padding: const EdgeInsets.only(bottom: 18),
+                child: FilterChip(
+                  avatar: const Text('🎲'),
+                  label: Text(tr('Porra')),
+                  selected: _verPorra,
+                  showCheckmark: false,
+                  onSelected: (v) => setState(() => _verPorra = v),
+                ),
+              ),
+            ],
+          ]),
+        ),
+      ),
+      const Divider(height: 1),
+      if (widget.siguientePaso != null) widget.siguientePaso!(_ir),
+      Expanded(
+        child: AnimatedSwitcher(
+          duration: const Duration(milliseconds: 220),
+          child: KeyedSubtree(
+            key: ValueKey('${_ver.name}-$_verPorra'),
+            child: RefrescarPartido(partidoId: p.id, child: _contenido()),
+          ),
+        ),
+      ),
+    ]);
+  }
+}
+
+/// Lo que no es de cada día, en un solo menú: calendario, Maps, guía y (admin) la gestión del partido.
+class _MasAcciones extends StatelessWidget {
+  const _MasAcciones({required this.partido, required this.mi});
+  final Partido partido;
+  final MiLiga mi;
+
+  @override
+  Widget build(BuildContext context) {
     final e = partido.estado;
     return PopupMenuButton<String>(
-      onSelected: (accion) async {
+      tooltip: tr('Más'),
+      onSelected: (a) {
+        switch (a) {
+          case 'calendario':
+            anadirAlCalendario(context, partido, mi.liga);
+          case 'maps':
+            abrirUrl(context, partido.campoMapsUrl ?? mi.liga.campoMapsUrl);
+          case 'guia':
+            final g = guias['partido'];
+            if (g != null) abrirGuia(context, g);
+        }
+      },
+      itemBuilder: (_) => [
+        if (e.antesDeJugar)
+          PopupMenuItem(value: 'calendario', child: ListTile(leading: const Icon(Icons.event_available_outlined), title: Tx('Añadir al calendario'))),
+        PopupMenuItem(value: 'maps', child: ListTile(leading: const Icon(Icons.map_outlined), title: Tx('Abrir en Maps'))),
+        PopupMenuItem(value: 'guia', child: ListTile(leading: const Icon(Icons.lightbulb_outline), title: Tx('Cómo funciona'))),
+      ],
+    );
+  }
+}
+
+/// 3: la gestión del partido (solo admin), en una hoja con todas las acciones a la vista.
+Future<void> mostrarGestionPartido(BuildContext context, Partido partido) async {
+  final e = partido.estado;
+  final opciones = <(String, IconData, String, bool)>[
+    if (!partido.horaConfirmada && e.antesDeJugar) ('hora', Icons.check_circle_outline, 'Confirmar hora', false),
+    if (e.antesDeJugar) ('cambiar_hora', Icons.schedule, 'Cambiar fecha u hora', false),
+    if (e == EstadoPartido.equipos_hechos) ('jugado', Icons.sports_score, 'Partido jugado: cobrar y abrir post-partido', false),
+    if (e == EstadoPartido.post_partido) ('cerrar', Icons.lock_outline, 'Cerrar partido (calcula todo)', false),
+    if (e.antesDeJugar)
+      ('evento', Icons.bolt_outlined, partido.eventoEspecial == null ? 'Jornada especial (doble puntuación…)' : 'Cambiar jornada especial', false),
+    if (e.antesDeJugar) ('cancelar', Icons.event_busy_outlined, 'Cancelar partido', true),
+  ];
+  final accion = await showModalBottomSheet<String>(
+    context: context,
+    showDragHandle: true,
+    builder: (c) => SafeArea(
+      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+          child: Tx('Gestionar partido', style: Theme.of(c).textTheme.titleLarge),
+        ),
+        if (opciones.isEmpty)
+          const Padding(padding: EdgeInsets.all(20), child: Tx('No hay acciones pendientes en este partido.')),
+        for (final (v, icono, texto, peligro) in opciones)
+          ListTile(
+            leading: Icon(icono, color: peligro ? Theme.of(c).colorScheme.error : null),
+            title: Text(tr(texto), style: peligro ? TextStyle(color: Theme.of(c).colorScheme.error) : null),
+            onTap: () => Navigator.pop(c, v),
+          ),
+        const SizedBox(height: 8),
+      ]),
+    ),
+  );
+  if (accion == null || !context.mounted) return;
+  final container = ProviderScope.containerOf(context, listen: false);
         switch (accion) {
           case 'hora':
             await ejecutar(context, () => PartidosRepo.cambiarHora(partido.id, partido.fechaHora),
@@ -186,41 +415,19 @@ class _MenuAdmin extends ConsumerWidget {
             }
         }
         final ligaId = partido.ligaId;
-        ref.invalidate(partidosProvider(ligaId));
-      },
-      itemBuilder: (_) => [
-        if (!partido.horaConfirmada && e.antesDeJugar) const PopupMenuItem(value: 'hora', child: Tx('Confirmar hora')),
-        if (e.antesDeJugar) const PopupMenuItem(value: 'cambiar_hora', child: Tx('Cambiar fecha u hora')),
-        if (e == EstadoPartido.equipos_hechos)
-          const PopupMenuItem(value: 'jugado', child: Tx('Partido jugado: cobrar y abrir post-partido')),
-        if (e == EstadoPartido.post_partido)
-          const PopupMenuItem(value: 'cerrar', child: Tx('Cerrar partido (calcula todo)')),
-        if (e.antesDeJugar)
-          PopupMenuItem(
-            value: 'evento',
-            child: Tx(partido.eventoEspecial == null ? 'Jornada especial (doble puntuación…)' : 'Cambiar jornada especial'),
-          ),
-        if (e.antesDeJugar) const PopupMenuItem(value: 'cancelar', child: Tx('Cancelar partido')),
-      ],
-    );
-  }
+        container.invalidate(partidosProvider(ligaId));
 }
-
 
 /// Barra «siguiente paso» para el admin: la acción que toca ahora, a un toque (antes estaba escondida en ⋮).
 class _SiguientePaso extends ConsumerWidget {
-  const _SiguientePaso({required this.partido, required this.pestanas});
+  const _SiguientePaso({required this.partido, required this.irA});
   final Partido partido;
-  final List<String> pestanas;
+  final void Function(FasePartido) irA;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final e = partido.estado;
     final yaEmpezo = DateTime.now().isAfter(partido.fechaHora);
-    void irA(String pestana) {
-      final i = pestanas.indexOf(pestana);
-      if (i >= 0) DefaultTabController.of(context).animateTo(i);
-    }
 
     final (IconData icono, String texto, String boton, Future<void> Function() accion)? paso = switch (e) {
       EstadoPartido.abierto || EstadoPartido.completo => (
@@ -229,7 +436,7 @@ class _SiguientePaso extends ConsumerWidget {
               ? 'Lista completa: tienes una propuesta de equipos equilibrados lista para confirmar'
               : 'Cuando esté la lista, haz los equipos',
           e == EstadoPartido.completo ? 'Ver propuesta' : 'Equipos',
-          () async => irA('Equipos'),
+          () async => irA(FasePartido.equipos),
         ),
       EstadoPartido.equipos_hechos when yaEmpezo => (
           Icons.sports_score,
@@ -263,7 +470,7 @@ class _SiguientePaso extends ConsumerWidget {
           Icons.report_outlined,
           'Hay datos que no cuadran: resuélvelos para publicar los puntos',
           'Revisar',
-          () async => irA('Revisión'),
+          () async => irA(FasePartido.partido),
         ),
       _ => null,
     };

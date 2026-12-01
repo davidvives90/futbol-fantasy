@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/supabase.dart';
 import '../../core/theme.dart';
+import '../../core/ui.dart';
 import '../../core/utils.dart';
 import '../../data/models.dart';
 import '../../data/providers.dart';
@@ -48,6 +49,10 @@ final _clasificacionProvider =
   return StatsRepo.rendimientoPeriodo(k.ligaId, desde: inicio);
 });
 
+final _rankingElegidoProvider = StateProvider<int>((ref) => 0);
+
+/// 2: una sola tabla con chips para elegir el criterio, tu fila siempre visible abajo y,
+/// debajo de la tabla, tarjetas a Equipo ideal, Récords y Palmarés.
 class ClasificacionScreen extends ConsumerWidget {
   const ClasificacionScreen({super.key});
 
@@ -59,62 +64,100 @@ class ClasificacionScreen extends ConsumerWidget {
     final inicio = ref.watch(inicioTemporadaProvider(mi.liga.id)).valueOrNull;
     final rend = ref.watch(_clasificacionProvider((ligaId: mi.liga.id, historico: historico)));
     final miembros = ref.watch(miembrosPorIdProvider(mi.liga.id));
+    final rk = _rankings[ref.watch(_rankingElegidoProvider).clamp(0, _rankings.length - 1)];
     Future<void> refrescar() async {
       ref.invalidate(rendimientoProvider(mi.liga.id));
       ref.invalidate(inicioTemporadaProvider(mi.liga.id));
       await ref.refresh(_clasificacionProvider((ligaId: mi.liga.id, historico: historico)).future);
     }
 
-    return DefaultTabController(
-      length: _rankings.length + 2,
-      child: Scaffold(
-        appBar: LigaAppBar(
-          actions: [
-            IconButton(
-              tooltip: tr('Palmarés y temporadas'),
-              icon: const Icon(Icons.emoji_events_outlined),
-              onPressed: () => context.push('/palmares'),
-            ),
-            const InfoBoton(Ayuda.puntos, tamano: 22),
-            const BotonGuia('clasificacion'),
-          ],
-          bottom: TabBar(isScrollable: true, tabs: [for (final r in _rankings) Tab(text: tr(r.titulo)), Tab(text: tr('Equipo ideal')), Tab(text: tr('Récords'))]),
-        ),
-        body: Column(children: [
-          if (inicio != null)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-              child: SegmentedButton<bool>(
-                segments: const [
-                  ButtonSegment(value: false, label: Tx('Esta temporada')),
-                  ButtonSegment(value: true, label: Tx('Histórico')),
-                ],
-                selected: {historico},
-                onSelectionChanged: (v) => ref.read(_verHistoricoProvider.notifier).state = v.first,
-              ),
-            ),
-          Expanded(child: rend.when(
-          loading: () => const Cargando(),
-          error: (e, _) => ErrorVista(e, onRetry: refrescar),
-          data: (lista) => TabBarView(children: [
-            for (final rk in _rankings)
-              RefreshIndicator(
-                onRefresh: refrescar,
-                child: _Lista(ranking: rk, datos: lista, miembros: miembros, yo: mi.yo.id),
-              ),
-            EquipoIdeal(ligaId: mi.liga.id, ligaNombre: mi.liga.nombre),
-            _Records(ligaId: mi.liga.id, miembros: miembros),
-          ]),
-        )),
-        ]),
+    void abrir(String titulo, Widget cuerpo) => Navigator.of(context).push(MaterialPageRoute(
+          builder: (_) => Scaffold(appBar: AppBar(title: Text(tr(titulo))), body: cuerpo),
+        ));
+
+    final extras = <Widget>[
+      const SizedBox(height: 8),
+      Opcion(
+        icono: Icons.stars_outlined,
+        titulo: 'Equipo ideal',
+        texto: 'Los mejores de la liga en un once',
+        onTap: () => abrir('Equipo ideal', EquipoIdeal(ligaId: mi.liga.id, ligaNombre: mi.liga.nombre)),
       ),
+      Opcion(
+        icono: Icons.insights_outlined,
+        titulo: 'Récords',
+        texto: 'Goleadas, rachas, parejas y curiosidades',
+        onTap: () => abrir('Récords', _Records(ligaId: mi.liga.id, miembros: miembros)),
+      ),
+      Opcion(
+        icono: Icons.emoji_events_outlined,
+        titulo: 'Palmarés y gala',
+        texto: 'Campeones de cada temporada y sus premios',
+        onTap: () => context.push('/palmares'),
+      ),
+      const SizedBox(height: 24),
+    ];
+
+    return Scaffold(
+      appBar: LigaAppBar(
+        actions: const [
+          InfoBoton(Ayuda.puntos, tamano: 22),
+          BotonGuia('clasificacion'),
+        ],
+      ),
+      body: Column(children: [
+        // Criterio: chips (se ven todos de un vistazo, sin deslizar pestañas)
+        SizedBox(
+          height: 52,
+          child: ListView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+            children: [
+              for (final (i, r) in _rankings.indexed)
+                Padding(
+                  padding: const EdgeInsets.only(right: 6),
+                  child: ChoiceChip(
+                    label: Text(tr(r.titulo)),
+                    selected: r == rk,
+                    onSelected: (_) => ref.read(_rankingElegidoProvider.notifier).state = i,
+                  ),
+                ),
+            ],
+          ),
+        ),
+        if (inicio != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+            child: SegmentedButton<bool>(
+              showSelectedIcon: false,
+              segments: const [
+                ButtonSegment(value: false, label: Tx('Esta temporada')),
+                ButtonSegment(value: true, label: Tx('Histórico')),
+              ],
+              selected: {historico},
+              onSelectionChanged: (v) => ref.read(_verHistoricoProvider.notifier).state = v.first,
+            ),
+          ),
+        Expanded(
+          child: rend.when(
+            skipLoadingOnReload: true,
+            loading: () => const Cargando(),
+            error: (e, _) => ErrorVista(e, onRetry: refrescar),
+            data: (lista) => RefreshIndicator(
+              onRefresh: refrescar,
+              child: _Lista(ranking: rk, datos: lista, miembros: miembros, yo: mi.yo.id, extras: extras),
+            ),
+          ),
+        ),
+      ]),
     );
   }
 }
 
 class _Lista extends StatelessWidget {
-  const _Lista({required this.ranking, required this.datos, required this.miembros, required this.yo});
+  const _Lista({required this.ranking, required this.datos, required this.miembros, required this.yo, this.extras = const []});
   final _Ranking ranking;
+  final List<Widget> extras;
   final List<Rendimiento> datos;
   final Map<String, Miembro> miembros;
   final String yo;
@@ -125,7 +168,8 @@ class _Lista extends StatelessWidget {
       ..sort((a, b) => ranking.valor(b).compareTo(ranking.valor(a)));
     if (filas.isEmpty) {
       return ListView(children: [
-        SizedBox(height: 360, child: Vacio('Se rellena sola al cerrar el primer partido: puntos, goles, MVP y racha de cada uno.', titulo: 'Aún no hay clasificación', icono: Icons.leaderboard_outlined, accion: 'Ver los partidos', onAccion: () => context.go('/partidos'))),
+        SizedBox(height: 320, child: Vacio('Se rellena sola al cerrar el primer partido: puntos, goles, MVP y racha de cada uno.', titulo: 'Aún no hay clasificación', icono: Icons.leaderboard_outlined, accion: 'Ver los partidos', onAccion: () => context.go('/partidos'))),
+        ...extras,
       ]);
     }
 
@@ -135,21 +179,13 @@ class _Lista extends StatelessWidget {
       final igual = i > 0 && ranking.valor(filas[i]) == ranking.valor(filas[i - 1]);
       posiciones.add(igual ? posiciones[i - 1] : i + 1);
     }
-    return ListView.builder(
-      itemCount: filas.length + (ranking.minPartidos > 0 ? 1 : 0),
-      itemBuilder: (context, i) {
-        if (i == filas.length) {
-          return Padding(
-            padding: const EdgeInsets.all(16),
-            child: Text('Mínimo ${ranking.minPartidos} partidos jugados.', style: Theme.of(context).textTheme.bodySmall),
-          );
-        }
+    Widget fila(BuildContext context, int i, {bool fija = false}) {
         final r = filas[i];
         final pos = posiciones[i];
         final m = miembros[r.miembroId];
         final esYo = r.miembroId == yo;
         return ListTile(
-          selected: esYo,
+          selected: esYo && !fija,
           leading: Row(mainAxisSize: MainAxisSize.min, children: [
             SizedBox(
               width: 26,
@@ -172,8 +208,37 @@ class _Lista extends StatelessWidget {
           trailing: Text(ranking.texto(r), style: AppTheme.numero(context, size: 20)),
           onTap: () => context.push('/ficha/${r.miembroId}'),
         );
-      },
-    );
+    }
+
+    final miPos = filas.indexWhere((r) => r.miembroId == yo);
+    final cs = Theme.of(context).colorScheme;
+    return Column(children: [
+      Expanded(
+        child: ListView.builder(
+          itemCount: filas.length + 1 + extras.length,
+          itemBuilder: (context, i) {
+            if (i < filas.length) return fila(context, i);
+            if (i == filas.length) {
+              return ranking.minPartidos > 0
+                  ? Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                      child: Text(trf('Mínimo {n} partidos jugados.', {'n': ranking.minPartidos}),
+                          style: Theme.of(context).textTheme.bodySmall),
+                    )
+                  : const SizedBox.shrink();
+            }
+            return extras[i - filas.length - 1];
+          },
+        ),
+      ),
+      // Tu fila, siempre a la vista (si estás en la tabla)
+      if (miPos >= 0 && filas.length > 6)
+        Material(
+          elevation: 6,
+          color: cs.surfaceContainerHigh,
+          child: SafeArea(top: false, child: fila(context, miPos, fija: true)),
+        ),
+    ]);
   }
 }
 

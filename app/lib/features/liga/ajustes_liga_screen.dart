@@ -281,7 +281,53 @@ class _AjustesLigaScreenState extends ConsumerState<AjustesLigaScreen> {
     Widget grupo(String t) => Seccion(t);
     Widget opcion(IconData i, String titulo, String sub, String ruta) =>
         Opcion(icono: i, titulo: titulo, texto: sub, onTap: () => context.push(ruta));
+    // 5: cada bloque enseña lo básico; lo demás, en «Más opciones». Lo que tu liga no usa sale como sugerencia.
+    Widget mas(List<Widget> hijos) => Theme(
+          data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+          child: ExpansionTile(
+            tilePadding: const EdgeInsets.symmetric(horizontal: 16),
+            title: Text(tr('Más opciones'), style: Theme.of(context).textTheme.labelLarge?.copyWith(color: Theme.of(context).colorScheme.primary)),
+            children: hijos,
+          ),
+        );
+    Future<void> activar(String campo, String nombre) async {
+      if (await ejecutar(context, () => LigasRepo.actualizarLiga(mi.liga.id, {campo: true}),
+          ok: trf('{x} activado', {'x': tr(nombre)}))) {
+        refrescarLigas(ref);
+      }
+    }
+
+    // 13: cada sugerencia, cuando tiene sentido (la porra, tras unos partidos cerrados)
+    final cerrados = (ref.watch(partidosProvider(mi.liga.id)).valueOrNull ?? const <Partido>[])
+        .where((p) => p.estado == EstadoPartido.cerrado)
+        .length;
+    final sugerencias = <(IconData, String, String, VoidCallback)>[
+      if (mi.liga.campoLat == null)
+        (Icons.place_outlined, 'Añade la ubicación del campo', 'Para ver el tiempo de cada partido', () => context.push('/liga/editar')),
+      if (!mi.liga.fantasyActivo)
+        (Icons.shield_outlined, 'Prueba el Fantasy', 'Mercado, plantillas y alineaciones con vuestros partidos', () => activar('fantasy_activo', 'Fantasy')),
+      if (mi.liga.fantasyActivo && !mi.liga.porraActiva && cerrados >= 3)
+        (Icons.casino_outlined, 'Activa la porra', 'Apostad el resultado de cada partido', () => _porra(mi)),
+      if (!mi.liga.prediccionActiva)
+        (Icons.insights_outlined, 'Pronóstico del partido', 'La app estima goles y probabilidades', () => activar('prediccion_activa', 'Pronóstico del partido')),
+    ].take(2).toList();
+
     final lista = ListView(padding: const EdgeInsets.only(bottom: 32), children: [
+        if (sugerencias.isNotEmpty) ...[
+          grupo('Sugerencias para tu liga'),
+          for (final (icono, titulo, texto, accion) in sugerencias)
+            Card(
+              margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              color: Theme.of(context).colorScheme.secondaryContainer,
+              child: ListTile(
+                leading: Icon(icono, color: Theme.of(context).colorScheme.onSecondaryContainer),
+                title: Text(tr(titulo), style: const TextStyle(fontWeight: FontWeight.w700)),
+                subtitle: Text(tr(texto)),
+                trailing: const Icon(Icons.arrow_forward),
+                onTap: accion,
+              ),
+            ),
+        ],
         grupo('Modo de la liga'),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -302,15 +348,11 @@ class _AjustesLigaScreenState extends ConsumerState<AjustesLigaScreen> {
         ),
         grupo('Liga'),
         opcion(Icons.edit_outlined, 'Datos de la liga', 'Nombre, campo, plazas, equipos y precio', '/liga/editar'),
-        opcion(Icons.palette_outlined, 'Color y logotipo', 'La imagen de tu liga dentro de la app', '/liga/marca'),
-        opcion(Icons.checkroom, 'Equipaciones', 'Qué lleva cada equipo (p. ej. blanco y color)', '/liga/equipaciones'),
+        mas([
+          opcion(Icons.palette_outlined, 'Color y logotipo', 'La imagen de tu liga dentro de la app', '/liga/marca'),
+          opcion(Icons.checkroom, 'Equipaciones', 'Qué lleva cada equipo (p. ej. blanco y color)', '/liga/equipaciones'),
+        ]),
         grupo('Jugadores'),
-        Opcion(
-          icono: Icons.person_add_alt,
-          titulo: 'Jugadores sin la app',
-          texto: 'Créalos ya y mándales su enlace: al entrar heredan sus estadísticas',
-          onTap: () => precrearJugadores(context, ref, mi),
-        ),
         if (Contactos.disponible)
           Opcion(
             icono: Icons.contacts_outlined,
@@ -319,52 +361,62 @@ class _AjustesLigaScreenState extends ConsumerState<AjustesLigaScreen> {
             onTap: () => invitarDesdeAgenda(context, ref, mi),
           ),
         Opcion(
-          icono: Icons.merge_type,
-          titulo: 'Unir fichas duplicadas',
-          texto: 'Un jugador sin cuenta y su cuenta real',
-          onTap: () => _unirFichas(mi),
+          icono: Icons.person_add_alt,
+          titulo: 'Jugadores sin la app',
+          texto: 'Créalos ya y mándales su enlace: al entrar heredan sus estadísticas',
+          onTap: () => precrearJugadores(context, ref, mi),
         ),
-        opcion(Icons.history_edu_outlined, 'Importar historial', 'Estadísticas de temporadas anteriores (CSV, Excel o a mano)',
-            '/liga/historial'),
-        Opcion(
-          icono: Icons.vpn_key_off_outlined,
-          titulo: 'Regenerar código',
-          texto: 'El código actual dejará de funcionar.',
-          color: Theme.of(context).colorScheme.error,
-          onTap: () => regenerarCodigoLiga(context, ref, mi),
-        ),
+        mas([
+          Opcion(
+            icono: Icons.merge_type,
+            titulo: 'Unir fichas duplicadas',
+            texto: 'Un jugador sin cuenta y su cuenta real',
+            onTap: () => _unirFichas(mi),
+          ),
+          opcion(Icons.history_edu_outlined, 'Importar historial', 'Estadísticas de temporadas anteriores (CSV, Excel o a mano)',
+              '/liga/historial'),
+          Opcion(
+            icono: Icons.vpn_key_off_outlined,
+            titulo: 'Regenerar código',
+            texto: 'El código actual dejará de funcionar.',
+            color: Theme.of(context).colorScheme.error,
+            onTap: () => regenerarCodigoLiga(context, ref, mi),
+          ),
+        ]),
         grupo('Partidos'),
         opcion(Icons.event_repeat, 'Programar temporada', 'Partidos recurrentes entre dos fechas', '/temporada'),
         opcion(Icons.how_to_reg_outlined, 'Convocatoria y cobro',
             '${tr(modosConvocatoria.firstWhere((m) => m.$1 == mi.liga.modoConvocatoria, orElse: () => modosConvocatoria.first).$2)} · ${tr('lista de espera y cobro')}',
             '/liga/convocatoria'),
-        Opcion(
-          icono: Icons.assignment_outlined,
-          titulo: 'Quién rellena el acta',
-          texto: _textoActa(mi),
-          onTap: () => _elegirActa(mi),
-        ),
-        // 0071: revelado de equipos
-        _Interruptor(
-          icono: Icons.theater_comedy_outlined,
-          titulo: 'Revelar equipos con suspense',
-          activo: mi.liga.revelarEquipos,
-          on: 'Al confirmarse, los jugadores aparecen uno a uno (3 segundos)',
-          off: 'Los equipos se ven directamente',
-          campo: 'revelar_equipos',
-          ligaId: mi.liga.id,
-        ),
-        opcion(Icons.emoji_events_outlined, 'Votación tras el partido',
-            mi.liga.votaPodio ? 'Podio Top 3 (1.º, 2.º y 3.º)' : 'Notas a cada compañero', '/liga/reglas'),
-        if (mi.liga.fantasyActivo)
+        mas([
           Opcion(
-            icono: Icons.casino_outlined,
-            titulo: 'Porra del partido',
-            texto: mi.liga.porraActiva
-                ? (mi.liga.porraModo == 'dinero' ? 'Activada · con dinero Fantasy' : 'Activada · solo puntos')
-                : 'Desactivada',
-            onTap: () => _porra(mi),
+            icono: Icons.assignment_outlined,
+            titulo: 'Quién rellena el acta',
+            texto: _textoActa(mi),
+            onTap: () => _elegirActa(mi),
           ),
+          // 0071: revelado de equipos
+          _Interruptor(
+            icono: Icons.theater_comedy_outlined,
+            titulo: 'Revelar equipos con suspense',
+            activo: mi.liga.revelarEquipos,
+            on: 'Al confirmarse, los jugadores aparecen uno a uno (3 segundos)',
+            off: 'Los equipos se ven directamente',
+            campo: 'revelar_equipos',
+            ligaId: mi.liga.id,
+          ),
+          opcion(Icons.emoji_events_outlined, 'Votación tras el partido',
+              mi.liga.votaPodio ? 'Podio Top 3 (1.º, 2.º y 3.º)' : 'Notas a cada compañero', '/liga/reglas'),
+          if (mi.liga.fantasyActivo)
+            Opcion(
+              icono: Icons.casino_outlined,
+              titulo: 'Porra del partido',
+              texto: mi.liga.porraActiva
+                  ? (mi.liga.porraModo == 'dinero' ? 'Activada · con dinero Fantasy' : 'Activada · solo puntos')
+                  : 'Desactivada',
+              onTap: () => _porra(mi),
+            ),
+        ]),
         if (mi.liga.esAvanzada || _verTodo) ...[
           grupo('Módulos'),
           _Interruptor(
@@ -376,38 +428,31 @@ class _AjustesLigaScreenState extends ConsumerState<AjustesLigaScreen> {
             campo: 'fantasy_activo',
             ligaId: mi.liga.id,
           ),
-          _Interruptor(
-            icono: Icons.insights_outlined,
-            titulo: 'Pronóstico del partido',
-            activo: mi.liga.prediccionActiva,
-            on: 'Con los equipos hechos, la app estima goles y probabilidades',
-            off: 'Desactivado',
-            campo: 'prediccion_activa',
-            ligaId: mi.liga.id,
-          ),
-          _Interruptor(
-            icono: Icons.star_half_outlined,
-            titulo: 'Post-partido detallado',
-            activo: mi.liga.valoracionAvanzada,
-            on: 'Además: «Destacó en», autogoles/paradas/penaltis, «No le vi» y valoración por aspectos',
-            off: 'Simple: goles y asistencias, nota del 1 al 5 a todos y estrella MVP',
-            campo: 'valoracion_avanzada',
-            ligaId: mi.liga.id,
-          ),
-          opcion(Icons.rule, 'Puntuación y valoraciones', 'Puntos por acción, valoración rápida o detallada', '/liga/reglas'),
           if (mi.liga.fantasyActivo)
-            opcion(Icons.storefront_outlined, 'Fantasy', 'Bonus, opciones avanzadas y reiniciar', '/liga/fantasy'),
+            opcion(Icons.storefront_outlined, 'Ajustes del Fantasy', 'Bonus, opciones avanzadas y reiniciar', '/liga/fantasy'),
+          mas([
+            _Interruptor(
+              icono: Icons.insights_outlined,
+              titulo: 'Pronóstico del partido',
+              activo: mi.liga.prediccionActiva,
+              on: 'Con los equipos hechos, la app estima goles y probabilidades',
+              off: 'Desactivado',
+              campo: 'prediccion_activa',
+              ligaId: mi.liga.id,
+            ),
+            _Interruptor(
+              icono: Icons.star_half_outlined,
+              titulo: 'Post-partido detallado',
+              activo: mi.liga.valoracionAvanzada,
+              on: 'Además: «Destacó en», autogoles/paradas/penaltis, «No le vi» y valoración por aspectos',
+              off: 'Simple: goles y asistencias, nota del 1 al 5 a todos y estrella MVP',
+              campo: 'valoracion_avanzada',
+              ligaId: mi.liga.id,
+            ),
+            opcion(Icons.rule, 'Puntuación y valoraciones', 'Puntos por acción, valoración rápida o detallada', '/liga/reglas'),
+          ]),
         ],
         grupo('Otros'),
-        _Interruptor(
-          icono: Icons.sentiment_very_satisfied_outlined,
-          titulo: 'Avisos con humor',
-          activo: mi.liga.avisosHumor,
-          on: 'Títulos con gracia en las notificaciones de la liga',
-          off: 'Avisos serios para todos',
-          campo: 'avisos_humor',
-          ligaId: mi.liga.id,
-        ),
         Opcion(
           icono: Icons.table_view_outlined,
           titulo: 'Exportar a Excel',
@@ -415,6 +460,17 @@ class _AjustesLigaScreenState extends ConsumerState<AjustesLigaScreen> {
           trailing: const Icon(Icons.download_outlined),
           onTap: () => exportarLigaExcel(context, mi.liga),
         ),
+        mas([
+          _Interruptor(
+            icono: Icons.sentiment_very_satisfied_outlined,
+            titulo: 'Avisos con humor',
+            activo: mi.liga.avisosHumor,
+            on: 'Títulos con gracia en las notificaciones de la liga',
+            off: 'Avisos serios para todos',
+            campo: 'avisos_humor',
+            ligaId: mi.liga.id,
+          ),
+        ]),
         if (!mi.liga.esAvanzada && !_verTodo)
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),

@@ -141,13 +141,16 @@ class BoteTab extends ConsumerWidget {
   }
 
   Future<void> _borrar(BuildContext context, WidgetRef ref, Map<String, dynamic> o) async {
-    if (!await confirmar(context, 'Borrar objetivo', trf('Se borra «{o}». El dinero sigue en el bote.', {'o': o['nombre']}),
-        accion: 'Borrar', tipo: TipoConfirmacion.peligro)) {
-      return;
-    }
-    if (!context.mounted) return;
-    await ejecutar(context, () => CajaRepo.borrarObjetivo(o['id'] as String));
+    // 8: sin «¿Seguro?»: se borra y se puede deshacer (el dinero nunca se toca)
+    final ok = await ejecutar(context, () => CajaRepo.borrarObjetivo(o['id'] as String));
     ref.invalidate(boteProvider(mi.liga.id));
+    if (!ok || !context.mounted) return;
+    final nombre = '${o['nombre']}';
+    final meta = double.tryParse('${o['meta'] ?? 0}') ?? 0;
+    avisoDeshacer(context, trf('Objetivo «{o}» borrado', {'o': nombre}), () async {
+      await CajaRepo.crearObjetivo(mi.liga.id, nombre, meta);
+      ref.invalidate(boteProvider(mi.liga.id));
+    });
   }
 
   @override

@@ -26,6 +26,7 @@ class QuimicaJugador extends ConsumerWidget {
     final cs = Theme.of(context).colorScheme;
     final col = AppColores.of(context);
     if (comp.isEmpty && riv.isEmpty) {
+      if (!esYo) return const SizedBox.shrink();
       return Padding(
         padding: const EdgeInsets.only(top: 16),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/analitica.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -12,6 +13,7 @@ import '../../core/supabase.dart';
 import '../../core/theme.dart';
 import '../../core/tiempo.dart';
 import '../../core/utils.dart';
+import '../../core/ui.dart';
 import '../../core/widget_inicio.dart';
 import '../../data/models.dart';
 import '../../data/providers.dart';
@@ -315,7 +317,11 @@ class _TarjetaCita extends ConsumerWidget {
           padding: const EdgeInsets.symmetric(horizontal: 3),
           child: SizedBox(
             height: 44,
-            child: sel
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 200),
+              transitionBuilder: (c, an) => ScaleTransition(scale: Tween(begin: 0.92, end: 1.0).animate(an), child: c),
+              layoutBuilder: (actual, previos) => Stack(fit: StackFit.expand, children: [...previos, if (actual != null) actual]),
+              child: KeyedSubtree(key: ValueKey(sel), child: sel
                 ? FilledButton.icon(
                     style: FilledButton.styleFrom(backgroundColor: color, padding: EdgeInsets.zero),
                     onPressed: () {},
@@ -328,7 +334,8 @@ class _TarjetaCita extends ConsumerWidget {
                     onPressed: () => cambiar(e),
                     icon: Icon(icono, size: 18),
                     label: Text(tr(texto)),
-                  ),
+                  )),
+            ),
           ),
         ),
       );
@@ -421,6 +428,77 @@ class _TarjetaCita extends ConsumerWidget {
       ),
       child: InkWell(
         onTap: () => _abrir(context, ref),
+        // 9: mantener pulsado = acciones rápidas sin entrar al partido
+        onLongPress: sit == _Situacion.cerrada
+            ? null
+            : () async {
+                HapticFeedback.mediumImpact();
+                Analitica.evento('acciones_rapidas');
+                final r = await showModalBottomSheet<String>(
+                  context: context,
+                  showDragHandle: true,
+                  builder: (c) => SafeArea(
+                    child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
+                        child: Text('$dia · $hora', style: Theme.of(c).textTheme.titleMedium),
+                      ),
+                      if (llenoSinMi)
+                        ListTile(
+                          leading: const Icon(Icons.hourglass_top_outlined),
+                          title: Tx('Apuntarme de suplente'),
+                          onTap: () => Navigator.pop(c, 'espera'),
+                        )
+                      else ...[
+                        ListTile(
+                          leading: Icon(Icons.check_circle_outline, color: AppColores.of(c).exito),
+                          title: Tx('Voy'),
+                          selected: estado == EstadoInscripcion.confirmado,
+                          onTap: () => Navigator.pop(c, 'voy'),
+                        ),
+                        ListTile(
+                          leading: const Icon(Icons.help_outline),
+                          title: Tx('Duda'),
+                          selected: estado == EstadoInscripcion.duda,
+                          onTap: () => Navigator.pop(c, 'duda'),
+                        ),
+                      ],
+                      ListTile(
+                        leading: const Icon(Icons.cancel_outlined),
+                        title: Tx('No voy'),
+                        selected: estado == EstadoInscripcion.baja,
+                        onTap: () => Navigator.pop(c, 'baja'),
+                      ),
+                      const Divider(),
+                      ListTile(
+                        leading: const Icon(Icons.share_outlined),
+                        title: Tx('Compartir por WhatsApp'),
+                        onTap: () => Navigator.pop(c, 'compartir'),
+                      ),
+                      ListTile(
+                        leading: const Icon(Icons.open_in_new),
+                        title: Tx('Abrir el partido'),
+                        onTap: () => Navigator.pop(c, 'abrir'),
+                      ),
+                    ]),
+                  ),
+                );
+                if (!context.mounted || r == null) return;
+                switch (r) {
+                  case 'voy':
+                    await cambiar(EstadoInscripcion.confirmado);
+                  case 'duda':
+                    await cambiar(EstadoInscripcion.duda);
+                  case 'baja':
+                    await cambiar(EstadoInscripcion.baja);
+                  case 'espera':
+                    await cambiar(EstadoInscripcion.espera);
+                  case 'compartir':
+                    await _compartir(context, ref);
+                  case 'abrir':
+                    await _abrir(context, ref);
+                }
+              },
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           if (cabecera != null) cabecera,
           IntrinsicHeight(
@@ -465,7 +543,8 @@ class _TarjetaCita extends ConsumerWidget {
                     ],
                     const Spacer(),
                     Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                      Text('$ocupadas/${cita.plazas}', style: t.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+                      CifraAnimada('$ocupadas/${cita.plazas}',
+                          style: (destacada ? t.headlineMedium : t.titleLarge)?.copyWith(fontWeight: FontWeight.w800)),
                       Text(faltan > 0 ? trf('faltan {n}', {'n': faltan}) : tr('completo'),
                           style: t.labelSmall?.copyWith(color: faltan > 0 ? AppColores.of(context).aviso : cs.onSurfaceVariant)),
                     ]),

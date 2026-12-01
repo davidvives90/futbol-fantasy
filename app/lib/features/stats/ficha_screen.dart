@@ -201,7 +201,7 @@ class FichaScreen extends ConsumerWidget {
             orElse: () => const <Widget>[],
           ),
       // 0071: química (pareja ideal, víctima favorita, bestia negra)
-      QuimicaJugador(miembroId: ver),
+      QuimicaJugador(miembroId: ver, esYo: ver == ref.watch(ligaActualProvider)?.yo.id),
       // 0060: rivalidades
       ...ref.watch(caraACaraProvider(ver)).maybeWhen(
             data: (l) => l.isEmpty ? const <Widget>[] : [const SizedBox(height: 16), _CaraACara(l, nombre: miembro?.nombre)],

@@ -425,11 +425,6 @@ class _Pendientes extends ConsumerWidget {
           subtitulo: trf('{x} · Toca si ya has vuelto', {'x': textoBaja(miBaja)}),
           boton: 'He vuelto',
           onTap: () async {
-            if (!await confirmar(context, '¿Has vuelto?', 'Se termina tu baja y vuelves a recibir las convocatorias.',
-                accion: 'He vuelto')) {
-              return;
-            }
-            if (!context.mounted) return;
             final ok = await ejecutar(context, () => ReglamentoRepo.terminarAusencia(miBaja.id), ok: '¡Bienvenido de vuelta!');
             if (ok) ref.invalidate(ausenciasMiembroProvider(mi.yo.id));
           },

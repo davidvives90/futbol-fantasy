@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'analitica.dart';
 
 import 'idioma.dart';
 
@@ -132,5 +133,58 @@ class BarraGuardar extends StatelessWidget {
             onPressed: onGuardar,
           ),
         ),
+      );
+}
+
+/// 3: punto único de gestión para el administrador en cada pantalla (el jugador no lo ve).
+class BotonGestionar extends StatelessWidget {
+  const BotonGestionar({super.key, required this.onPressed, this.pendientes = 0});
+  final VoidCallback onPressed;
+
+  /// Cosas que esperan al admin (solicitudes, avisos de pago…): punto con número.
+  final int pendientes;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 4),
+        child: Badge(
+          isLabelVisible: pendientes > 0,
+          label: Text('$pendientes'),
+          child: FilledButton.tonalIcon(
+            style: FilledButton.styleFrom(
+              minimumSize: const Size(0, 40),
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              visualDensity: VisualDensity.compact,
+            ),
+            onPressed: () {
+              Analitica.evento('gestionar_abrir');
+              onPressed();
+            },
+            icon: const Icon(Icons.tune, size: 18),
+            label: Text(tr('Gestionar')),
+          ),
+        ),
+      );
+}
+
+/// 10 y 12: la cifra protagonista de una tarjeta («8/10», «-5 €», «3.º»). Cuando cambia, el número
+/// nuevo entra con un pequeño salto, así se nota que algo ha pasado.
+class CifraAnimada extends StatelessWidget {
+  const CifraAnimada(this.texto, {super.key, this.style});
+  final String texto;
+  final TextStyle? style;
+
+  @override
+  Widget build(BuildContext context) => AnimatedSwitcher(
+        duration: const Duration(milliseconds: 280),
+        switchInCurve: Curves.easeOutBack,
+        transitionBuilder: (child, anim) => FadeTransition(
+          opacity: anim,
+          child: SlideTransition(
+            position: Tween(begin: const Offset(0, 0.35), end: Offset.zero).animate(anim),
+            child: child,
+          ),
+        ),
+        child: Text(texto, key: ValueKey(texto), style: style),
       );
 }
