@@ -29,6 +29,7 @@ const _destinos = <(IconData, String, String, String, bool)>[
   (Icons.event_busy_outlined, 'Asistencia y bajas', 'lesionado ausencia historial faltas', '/asistencia', false),
   (Icons.menu_book_outlined, 'Guía y normas de la liga', 'ayuda cómo funciona', '/guia', false),
   (Icons.emoji_events_outlined, 'Palmarés', 'campeón temporadas trofeos', '/palmares', false),
+  (Icons.celebration_outlined, 'Gala de la temporada', 'premios fin temporada resumen mi temporada química pareja', '/gala', false),
   (Icons.person_outline, 'Mi perfil', 'foto nombre apodo posición dorsal', '/liga?tab=perfil', false),
   (Icons.key_outlined, 'Contraseña', 'cuenta clave entrar', '/contrasena', false),
   (Icons.policy_outlined, 'Privacidad y datos', 'borrar cuenta permisos', '/privacidad', false),

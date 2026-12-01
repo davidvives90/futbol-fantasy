@@ -18,12 +18,14 @@ class Anuncios with WidgetsBindingObserver {
   static final instancia = Anuncios._();
 
   static const _activos = bool.fromEnvironment('ADS_ACTIVOS', defaultValue: true);
-  static const _unidad = String.fromEnvironment('ADMOB_INTERSTICIAL',
+  static const _unidadLocal = String.fromEnvironment('ADMOB_INTERSTICIAL',
       defaultValue: 'ca-app-pub-3940256099942544/1033173712'); // prueba de Google
-  static const _primero = 5 * 60;
-  static const _cada = 10 * 60;
-  static const _maxDia = 3;
-  static const _diasGracia = 2;
+  // 0071: todo esto se puede cambiar desde el panel máster (config_app.publicidad.movil)
+  static String get _unidad => Publicidad.intersticial ?? _unidadLocal;
+  static int get _primero => Publicidad.movilNum('primero_min', 5) * 60;
+  static int get _cada => Publicidad.movilNum('cada_min', 10) * 60;
+  static int get _maxDia => Publicidad.movilNum('max_dia', 3);
+  static int get _diasGracia => Publicidad.movilNum('dias_gracia', 2);
 
   SharedPreferences? _prefs;
   Timer? _reloj;
@@ -31,7 +33,8 @@ class Anuncios with WidgetsBindingObserver {
   bool _listo = false;
   bool _mostrando = false;
   int _segundos = 0;
-  int _proximo = _primero;
+  int _proximo = 5 * 60;
+  String? _unidadCargada;
   int _vistosHoy = 0;
   DateTime? _instalada;
 
@@ -67,7 +70,14 @@ class Anuncios with WidgetsBindingObserver {
   }
 
   void _cargar() {
-    if (!_listo || _anuncio != null) return;
+    if (!_listo || !Publicidad.movilActiva) return;
+    // Si el máster cambia la unidad, se descarta el anuncio precargado con la vieja
+    if (_anuncio != null && _unidadCargada != _unidad) {
+      _anuncio!.dispose();
+      _anuncio = null;
+    }
+    if (_anuncio != null) return;
+    _unidadCargada = _unidad;
     InterstitialAd.load(
       adUnitId: _unidad,
       request: const AdRequest(),
@@ -126,7 +136,8 @@ class Anuncios with WidgetsBindingObserver {
 
   /// Llamar en una pausa natural. Muestra el anuncio solo si ya toca por tiempo de uso.
   void pausaNatural() {
-    if (!_activos || _mostrando || _segundos < _proximo || !Publicidad.mostrar) return;
+    if (!_activos || _mostrando || !Publicidad.movilActiva || !Publicidad.mostrar) return;
+    if (_segundos < _proximo || _segundos < _primero) return;
     if (_vistosHoy >= _maxDia) return;
     final ins = _instalada;
     if (ins != null && DateTime.now().difference(ins).inDays < _diasGracia) return;

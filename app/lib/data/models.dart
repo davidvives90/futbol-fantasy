@@ -157,6 +157,10 @@ class Liga {
     this.modoCobro = 'por_partido',
     this.precioInvitado,
     this.tarifaPlana,
+    this.campoLat,
+    this.campoLon,
+    this.revelarEquipos = true,
+    this.sinPublicidad = false,
     this.cuotaMensual,
     this.redondeo = 0,
     this.multaBajaTarde = 0,
@@ -323,6 +327,10 @@ class Liga {
 
   /// 0068: tarifa plana por partido, cuota mensual de los fijos, redondeo al alza (0 · 0,5 · 1) y multa por baja el mismo día.
   final double? tarifaPlana, cuotaMensual;
+
+  /// 0071: coordenadas del campo (para el tiempo), revelar equipos con suspense y liga sin anuncios.
+  final double? campoLat, campoLon;
+  final bool revelarEquipos, sinPublicidad;
   final double redondeo, multaBajaTarde;
 
   /// Precio fijo por partido para reservas e invitados; null = variable (misma cuota que los fijos).
@@ -366,6 +374,10 @@ class Liga {
       modoCobro: (m['modo_cobro'] ?? 'por_partido') as String,
       precioInvitado: toDouble(m['precio_invitado']),
       tarifaPlana: toDouble(m['tarifa_plana']),
+      campoLat: toDouble(m['campo_lat']),
+      campoLon: toDouble(m['campo_lon']),
+      revelarEquipos: (m['revelar_equipos'] as bool?) ?? true,
+      sinPublicidad: (m['sin_publicidad'] as bool?) ?? false,
       cuotaMensual: toDouble(m['cuota_mensual']),
       redondeo: toDouble(m['redondeo']) ?? 0,
       multaBajaTarde: toDouble(m['multa_baja_tarde']) ?? 0,

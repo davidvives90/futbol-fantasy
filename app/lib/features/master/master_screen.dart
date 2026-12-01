@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/supabase.dart';
 import '../../core/theme.dart';
 import '../../core/utils.dart';
+import '../../core/version_minima.dart';
 import '../../data/models.dart';
 import '../../data/models_fantasy.dart';
 import '../../data/repos/ligas_repo.dart';
@@ -42,7 +43,7 @@ class MasterScreen extends ConsumerWidget {
       return Scaffold(appBar: AppBar(), body: const Vacio('Solo para la cuenta máster.', icono: Icons.lock_outline));
     }
     return DefaultTabController(
-      length: 7,
+      length: 8,
       child: Scaffold(
         appBar: AppBar(
           title: const Tx('Panel máster'),
@@ -54,9 +55,10 @@ class MasterScreen extends ConsumerWidget {
             Tab(text: 'Registro'),
             Tab(text: 'Errores'),
             Tab(text: 'Uso'),
+            Tab(text: 'Publicidad'),
           ]),
         ),
-        body: const TabBarView(children: [_Resumen(), _Ligas(), _Codigos(), _Usuarios(), _Registro(), _Errores(), _Uso()]),
+        body: const TabBarView(children: [_Resumen(), _Ligas(), _Codigos(), _Usuarios(), _Registro(), _Errores(), _Uso(), _Publicidad()]),
       ),
     );
   }
@@ -658,5 +660,173 @@ class _Uso extends ConsumerWidget {
         ],
       ]);
     });
+  }
+}
+
+/// 0071: configuración de la publicidad, sin publicar versión (config_app.publicidad).
+final _publicidadProvider = FutureProvider.autoDispose<Map<String, dynamic>>((ref) async {
+  final r = await sb.rpc('config_app_publica');
+  return Map<String, dynamic>.from(((r as Map)['publicidad'] as Map?) ?? const {});
+});
+
+class _Publicidad extends ConsumerStatefulWidget {
+  const _Publicidad();
+
+  @override
+  ConsumerState<_Publicidad> createState() => _PublicidadState();
+}
+
+class _PublicidadState extends ConsumerState<_Publicidad> {
+  Map<String, dynamic>? _c;
+  final _inter = TextEditingController();
+  bool _guardando = false;
+
+  @override
+  void dispose() {
+    _inter.dispose();
+    super.dispose();
+  }
+
+  Map<String, dynamic> _sub(String k) => (_c![k] as Map<String, dynamic>);
+
+  void _iniciar(Map<String, dynamic> m) {
+    Map<String, dynamic> d(Object? x) => Map<String, dynamic>.from((x as Map?) ?? const {});
+    _c = {
+      'activa': m['activa'] ?? true,
+      'movil': <String, dynamic>{
+        'activa': true, 'primero_min': 5, 'cada_min': 10, 'max_dia': 3, 'dias_gracia': 2, 'intersticial': '',
+        ...d(m['movil']),
+      },
+      'web': <String, dynamic>{'activa': true, 'inferior': true, 'laterales': true, ...d(m['web'])},
+    };
+    _inter.text = '${_sub('movil')['intersticial'] ?? ''}';
+  }
+
+  Future<void> _guardar() async {
+    setState(() => _guardando = true);
+    _sub('movil')['intersticial'] = _inter.text.trim();
+    try {
+      await sb.rpc('master_guardar_publicidad', params: {'p': _c});
+      ref.invalidate(configAppProvider);
+      if (mounted) mostrarOk(context, 'Publicidad guardada. Se aplica al abrir la app.');
+    } catch (e) {
+      if (mounted) mostrarError(context, e);
+    } finally {
+      if (mounted) setState(() => _guardando = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final v = ref.watch(_publicidadProvider);
+    if (_c == null && v.hasValue) _iniciar(v.value!);
+    if (_c == null) return _async(ref, v, _publicidadProvider, (_) => const SizedBox.shrink());
+    final t = Theme.of(context).textTheme;
+    final movil = _sub('movil'), web = _sub('web');
+    final todo = _c!['activa'] == true;
+    Widget numero(String clave, String titulo, String unidad, int min, int max) => ListTile(
+          enabled: todo && movil['activa'] == true,
+          title: Text(titulo),
+          subtitle: Text('${movil[clave]} $unidad'),
+          trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+            IconButton(
+              icon: const Icon(Icons.remove_circle_outline),
+              onPressed: !(todo && movil['activa'] == true) || (movil[clave] as num) <= min
+                  ? null
+                  : () => setState(() => movil[clave] = (movil[clave] as num).toInt() - 1),
+            ),
+            IconButton(
+              icon: const Icon(Icons.add_circle_outline),
+              onPressed: !(todo && movil['activa'] == true) || (movil[clave] as num) >= max
+                  ? null
+                  : () => setState(() => movil[clave] = (movil[clave] as num).toInt() + 1),
+            ),
+          ]),
+        );
+    final ligas = ref.watch(_ligasProvider).valueOrNull ?? const [];
+    return ListView(padding: const EdgeInsets.fromLTRB(12, 12, 12, 96), children: [
+      Card(
+        child: SwitchListTile(
+          secondary: const Icon(Icons.campaign_outlined),
+          title: const Text('Publicidad activa'),
+          subtitle: const Text('Interruptor general: apagado, nadie ve anuncios (móvil ni web)'),
+          value: todo,
+          onChanged: (x) => setState(() => _c!['activa'] = x),
+        ),
+      ),
+      const SizedBox(height: 8),
+      Text('Móvil (pantalla completa)', style: t.titleMedium),
+      Card(
+        child: Column(children: [
+          SwitchListTile(
+            title: const Text('Anuncios en la app Android'),
+            value: movil['activa'] == true,
+            onChanged: todo ? (x) => setState(() => movil['activa'] = x) : null,
+          ),
+          numero('primero_min', 'El primero, tras', 'min de uso al día', 1, 60),
+          numero('cada_min', 'Después, cada', 'min de uso', 3, 120),
+          numero('max_dia', 'Como mucho', 'al día', 0, 20),
+          numero('dias_gracia', 'Sin anuncios los primeros', 'días tras instalar', 0, 30),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+            child: TextField(
+              controller: _inter,
+              enabled: todo && movil['activa'] == true,
+              decoration: const InputDecoration(
+                labelText: 'ID de bloque intersticial de AdMob',
+                hintText: 'ca-app-pub-…/…',
+                helperText: 'Vacío = el de la compilación (de prueba si no hay cuenta)',
+              ),
+            ),
+          ),
+        ]),
+      ),
+      const SizedBox(height: 8),
+      Text('Web (banners)', style: t.titleMedium),
+      Card(
+        child: Column(children: [
+          SwitchListTile(
+            title: const Text('Banners en la web'),
+            value: web['activa'] == true,
+            onChanged: todo ? (x) => setState(() => web['activa'] = x) : null,
+          ),
+          SwitchListTile(
+            title: const Text('Banner inferior'),
+            value: web['inferior'] == true,
+            onChanged: todo && web['activa'] == true ? (x) => setState(() => web['inferior'] = x) : null,
+          ),
+          SwitchListTile(
+            title: const Text('Banners laterales (pantallas anchas)'),
+            value: web['laterales'] == true,
+            onChanged: todo && web['activa'] == true ? (x) => setState(() => web['laterales'] = x) : null,
+          ),
+        ]),
+      ),
+      const SizedBox(height: 12),
+      FilledButton.icon(
+        onPressed: _guardando ? null : _guardar,
+        icon: const Icon(Icons.save_outlined),
+        label: const Text('Guardar'),
+      ),
+      const SizedBox(height: 20),
+      Text('Ligas sin publicidad', style: t.titleMedium),
+      Text('Nadie de estas ligas ve anuncios mientras las tenga abiertas (patrocinios, pruebas, amigos…).',
+          style: t.bodySmall),
+      for (final l in ligas)
+        SwitchListTile(
+          dense: true,
+          title: Text('${l['nombre']}'),
+          subtitle: Text('${l['miembros']} miembros'),
+          value: l['sin_publicidad'] == true,
+          onChanged: (x) async {
+            try {
+              await sb.rpc('master_liga_sin_publicidad', params: {'p_liga': l['id'], 'p_sin': x});
+              ref.invalidate(_ligasProvider);
+            } catch (e) {
+              if (context.mounted) mostrarError(context, e);
+            }
+          },
+        ),
+    ]);
   }
 }

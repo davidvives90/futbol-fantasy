@@ -344,6 +344,16 @@ class _AjustesLigaScreenState extends ConsumerState<AjustesLigaScreen> {
           texto: _textoActa(mi),
           onTap: () => _elegirActa(mi),
         ),
+        // 0071: revelado de equipos
+        _Interruptor(
+          icono: Icons.theater_comedy_outlined,
+          titulo: 'Revelar equipos con suspense',
+          activo: mi.liga.revelarEquipos,
+          on: 'Al confirmarse, los jugadores aparecen uno a uno (3 segundos)',
+          off: 'Los equipos se ven directamente',
+          campo: 'revelar_equipos',
+          ligaId: mi.liga.id,
+        ),
         opcion(Icons.emoji_events_outlined, 'Votación tras el partido',
             mi.liga.votaPodio ? 'Podio Top 3 (1.º, 2.º y 3.º)' : 'Notas a cada compañero', '/liga/reglas'),
         if (mi.liga.fantasyActivo)

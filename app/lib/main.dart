@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:app_links/app_links.dart';
 import 'package:flutter/material.dart';
@@ -159,6 +160,13 @@ class _FutbolFantasyAppState extends ConsumerState<FutbolFantasyApp> {
   @override
   Widget build(BuildContext context) {
     ref.watch(ventajasProvider); // «sin anuncios» del usuario (lo leen los anuncios y la web)
+    // 0071: configuración remota de la publicidad y ligas sin publicidad
+    final pub = (ref.watch(configAppProvider).valueOrNull?['publicidad'] as Map?)?.cast<String, dynamic>();
+    final ligaSin = ref.watch(ligaActualProvider)?.liga.sinPublicidad ?? false;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (pub != null && jsonEncode(pub) != jsonEncode(Publicidad.config.value)) Publicidad.config.value = pub;
+      Publicidad.ligaSinPublicidad.value = ligaSin;
+    });
     return MaterialApp.router(
       title: 'Pachanga Fantasy',
       debugShowCheckedModeBanner: false,

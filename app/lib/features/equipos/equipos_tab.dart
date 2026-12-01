@@ -13,6 +13,7 @@ import '../../data/providers.dart';
 import '../../data/repos/partidos_repo.dart';
 import '../fantasy/fantasy_providers.dart';
 import 'balanceo.dart';
+import 'revelar_equipos.dart';
 import '../../core/equipaciones.dart';
 import 'prediccion_card.dart';
 
@@ -206,6 +207,17 @@ class _EquiposTabState extends ConsumerState<EquiposTab> {
       });
     }
     final mostrar = (hayGuardados && !_manual && _pool == null) ? guardados : (_equipos ?? (hayGuardados ? guardados : null));
+    // 0071: equipos recién confirmados → se revelan con suspense (una vez por partido; no a quien los confirmó)
+    if (hayGuardados &&
+        liga.revelarEquipos &&
+        widget.partido.estado == EstadoPartido.equipos_hechos &&
+        widget.partido.equiposPor != widget.mi.yo.id) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          revelarEquiposUnaVez(context, widget.partido.id, [for (final e in guardados) [for (final j in e) j.nombre]]);
+        }
+      });
+    }
 
     if (conf.length < _k * 2) {
       return Vacio('Hacen falta al menos ${_k * 2} confirmados para hacer equipos (hay ${conf.length}).',

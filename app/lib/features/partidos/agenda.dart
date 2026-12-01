@@ -10,6 +10,7 @@ import '../../core/idioma.dart';
 import '../../core/liga_activa.dart';
 import '../../core/supabase.dart';
 import '../../core/theme.dart';
+import '../../core/tiempo.dart';
 import '../../core/utils.dart';
 import '../../core/widget_inicio.dart';
 import '../../data/models.dart';
@@ -475,6 +476,8 @@ class _TarjetaCita extends ConsumerWidget {
                       const SizedBox(width: 2),
                       Expanded(child: Text(cita.campo!, style: t.bodySmall, maxLines: 1, overflow: TextOverflow.ellipsis)),
                     ]),
+                  // 0071: el tiempo a la hora del partido y, si puede llover, «¿Se juega?»
+                  TiempoCita(cita: cita),
                   const SizedBox(height: 8),
                   acciones,
                   // 0069: el admin ve cuántos no han respondido y les insiste con un toque
@@ -510,5 +513,76 @@ class _TarjetaCita extends ConsumerWidget {
         ]),
       ),
     );
+  }
+}
+
+/// 0071: previsión del tiempo de la cita (si la liga tiene la ubicación del campo) y votación «¿Se juega?» si llueve.
+class TiempoCita extends ConsumerWidget {
+  const TiempoCita({super.key, required this.cita});
+  final CitaAgenda cita;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final mi = ref.watch(misLigasProvider).valueOrNull?.where((l) => l.liga.id == cita.ligaId).firstOrNull;
+    final lat = mi?.liga.campoLat, lon = mi?.liga.campoLon;
+    if (mi == null || lat == null || lon == null) return const SizedBox.shrink();
+    final tiempo = ref.watch(tiempoProvider((lat: lat, lon: lon, fecha: cita.fecha))).valueOrNull;
+    if (tiempo == null) return const SizedBox.shrink();
+    final t = Theme.of(context).textTheme;
+    final cs = Theme.of(context).colorScheme;
+    final col = AppColores.of(context);
+    final fila = Padding(
+      padding: const EdgeInsets.only(top: 6),
+      child: Row(children: [
+        Icon(tiempo.icono, size: 18, color: tiempo.puedeLlover ? col.aviso : cs.onSurfaceVariant),
+        const SizedBox(width: 6),
+        Text('${tiempo.temperatura.round()}° · ${tiempo.texto}', style: t.bodySmall),
+        if (tiempo.probLluvia > 0) ...[
+          const SizedBox(width: 8),
+          Icon(Icons.water_drop_outlined, size: 14, color: tiempo.puedeLlover ? col.aviso : cs.onSurfaceVariant),
+          Text(' ${tiempo.probLluvia} %', style: t.bodySmall),
+        ],
+      ]),
+    );
+    if (!tiempo.puedeLlover) return fila;
+
+    final votos = ref.watch(seJuegaProvider((partido: cita.partidoId, yo: mi.yo.id))).valueOrNull;
+    Future<void> votar(bool juega) async {
+      final ok = await ejecutar(context, () => sb.rpc('votar_se_juega', params: {'p_partido': cita.partidoId, 'p_juega': juega}));
+      if (ok) ref.invalidate(seJuegaProvider((partido: cita.partidoId, yo: mi.yo.id)));
+    }
+
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      fila,
+      Container(
+        margin: const EdgeInsets.only(top: 6),
+        padding: const EdgeInsets.fromLTRB(10, 8, 6, 8),
+        decoration: BoxDecoration(color: col.aviso.withValues(alpha: 0.10), borderRadius: BorderRadius.circular(12)),
+        child: Row(children: [
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(tr('Puede llover. ¿Se juega?'), style: t.titleSmall),
+              if (votos != null && votos.si + votos.no > 0)
+                Text(trf('Sí {s} · No {n}', {'s': votos.si, 'n': votos.no}), style: t.bodySmall),
+              if (mi.soyAdmin)
+                Text(tr('Si se suspende, cancélalo desde el partido.'), style: t.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
+            ]),
+          ),
+          for (final (juega, texto) in [(true, 'Sí'), (false, 'No')])
+            Padding(
+              padding: const EdgeInsets.only(left: 4),
+              child: (votos?.mio == juega)
+                  ? FilledButton(
+                      style: FilledButton.styleFrom(minimumSize: const Size(52, 36), padding: EdgeInsets.zero),
+                      onPressed: () => votar(juega),
+                      child: Text(tr(texto)))
+                  : OutlinedButton(
+                      style: OutlinedButton.styleFrom(minimumSize: const Size(52, 36), padding: EdgeInsets.zero),
+                      onPressed: () => votar(juega),
+                      child: Text(tr(texto))),
+            ),
+        ]),
+      ),
+    ]);
   }
 }

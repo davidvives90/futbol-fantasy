@@ -14,7 +14,31 @@ class Publicidad {
   /// Pantallas abiertas donde no debe haber anuncios (bienvenida, alta de liga, login, post-partido, tienda…).
   static final pantallasLimpias = ValueNotifier<int>(0);
 
-  static bool get mostrar => !sinAnuncios.value && pantallasLimpias.value == 0;
+  /// 0071: configuración remota (config_app.publicidad), editable desde el panel máster sin publicar versión.
+  static final config = ValueNotifier<Map<String, dynamic>>(const {});
+
+  /// 0071: la liga que estás viendo está marcada «sin publicidad» por el máster.
+  static final ligaSinPublicidad = ValueNotifier<bool>(false);
+
+  static Listenable get cambios => Listenable.merge([sinAnuncios, pantallasLimpias, config, ligaSinPublicidad]);
+
+  static bool get activa => (config.value['activa'] ?? true) as bool;
+
+  static Map<String, dynamic> get _movil => Map<String, dynamic>.from((config.value['movil'] as Map?) ?? const {});
+  static Map<String, dynamic> get _web => Map<String, dynamic>.from((config.value['web'] as Map?) ?? const {});
+
+  static bool get movilActiva => activa && (_movil['activa'] ?? true) as bool;
+  static int movilNum(String k, int porDefecto) => (_movil[k] as num?)?.toInt() ?? porDefecto;
+  static String? get intersticial {
+    final v = (_movil['intersticial'] as String?)?.trim();
+    return (v == null || v.isEmpty) ? null : v;
+  }
+
+  static bool get webActiva => activa && (_web['activa'] ?? true) as bool;
+  static bool get webInferior => (_web['inferior'] ?? true) as bool;
+  static bool get webLaterales => (_web['laterales'] ?? true) as bool;
+
+  static bool get mostrar => activa && !ligaSinPublicidad.value && !sinAnuncios.value && pantallasLimpias.value == 0;
 }
 
 class Ventajas {

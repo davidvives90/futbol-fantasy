@@ -96,6 +96,8 @@ final premiosInfo = <String, ({String icono, String titulo, String Function(num?
   'fiel': (icono: '🛡️', titulo: 'El más fiel', dato: (v) => '${_n(v)} partidos'),
   'mejor_nota': (icono: '📈', titulo: 'Mejor nota', dato: (v) => v == null ? '' : 'nota ${v.toStringAsFixed(1)}'),
   'ganador': (icono: '🥇', titulo: 'Más ganador', dato: (v) => '${_n(v)} % victorias'),
+  'borrado': (icono: '👻', titulo: 'El más borrado', dato: (v) => '${_n(v)} bajas'),
+  'pareja': (icono: '🤝', titulo: 'Pareja de la temporada', dato: (v) => '${_n(v)} % victorias juntos'),
 };
 
 /// 0056: un logro del catálogo (30 familias × 5 niveles) con el progreso del jugador.

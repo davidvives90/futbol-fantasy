@@ -1,9 +1,8 @@
-### Novedades de esta versión
+## Novedades
 
-- **Bienvenida para quien entra por un enlace:** solo nombre y foto, y una pregunta: «¿Vienes al próximo partido?». El resto de datos del perfil, plegados y opcionales.
-- **Funciona sin cobertura:** la app guarda lo último que viste (ligas, partidos y jugadores) y lo enseña si no hay conexión, con un aviso discreto.
-- **Tú eliges tus avisos:** en Mi perfil › Avisos, cada tipo puede llegar al momento, en un resumen diario por la tarde o no llegar.
-- **Celebraciones:** confeti y vibración al apuntarte, al ser MVP y al ganar la porra; el marcador del resumen se cuenta como en la tele.
-- **Crónica de la jornada:** titular automático («Goleada de los Blancos», «¡Hat-trick de Pepe!»…), logo y color de la liga, y botón «Compartir la crónica en el grupo».
-- **Tu carta evoluciona:** bronce, plata, oro y MVP según lo que juegas, y te dice qué te falta para la siguiente.
-- **Pantallas vacías más claras:** con ilustración y un botón para seguir.
+- **Equipos con suspense**: al confirmarse los equipos, los jugadores aparecen uno a uno en unos 3 segundos (se puede saltar tocando). Se activa o desactiva en Ajustes › Revelar equipos con suspense.
+- **El tiempo del partido**: cada partido muestra la previsión a su hora (temperatura y probabilidad de lluvia). Si puede llover, aparece «¿Se juega?» para votar Sí/No.
+- **Ubicación del campo más fácil**: en Editar liga, pega el enlace de Google Maps (Compartir → Copiar enlace) o busca por nombre y la app saca la ciudad y la ubicación.
+- **Química**: en la ficha de cada jugador, su pareja ideal, con quién le cuesta, su víctima favorita y su bestia negra.
+- **Gala de la temporada**: premios revelados uno a uno (campeón, MVP, pichichi, el más fiel, el más borrado, pareja de la temporada…) y «Tu temporada» en números. Desde Palmarés y Perfil, también para la temporada en curso.
+- **Publicidad configurable** desde el panel máster sin publicar versión: activarla o no, frecuencia en el móvil, banners de la web y ligas sin publicidad.

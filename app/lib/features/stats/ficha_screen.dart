@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'quimica.dart';
 import '../../core/idioma.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -199,6 +200,8 @@ class FichaScreen extends ConsumerWidget {
             data: (e) => [const SizedBox(height: 16), _Extra(e, miembros: ref.watch(miembrosPorIdProvider(ligaVer)))],
             orElse: () => const <Widget>[],
           ),
+      // 0071: química (pareja ideal, víctima favorita, bestia negra)
+      QuimicaJugador(miembroId: ver),
       // 0060: rivalidades
       ...ref.watch(caraACaraProvider(ver)).maybeWhen(
             data: (l) => l.isEmpty ? const <Widget>[] : [const SizedBox(height: 16), _CaraACara(l, nombre: miembro?.nombre)],

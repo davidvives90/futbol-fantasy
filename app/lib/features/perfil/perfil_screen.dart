@@ -109,6 +109,13 @@ class PerfilCuerpo extends ConsumerWidget {
           onTap: () => context.push('/onboarding'),
         ),
 
+        Opcion(
+          icono: Icons.celebration_outlined,
+          titulo: 'Tu temporada',
+          texto: 'La gala: premios de la liga y tus números de la temporada',
+          onTap: () => context.push('/gala'),
+        ),
+
         seccion('Tienda'),
         ListTile(
           leading: Icon(ventajas.sinAnuncios ? Icons.verified_rounded : Icons.storefront_outlined,

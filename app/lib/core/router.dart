@@ -45,6 +45,7 @@ import '../features/liga/reglamento_screen.dart';
 import '../features/liga/votaciones_screen.dart';
 import '../features/liga/asistencia_screen.dart';
 import '../features/stats/palmares_screen.dart';
+import '../features/stats/gala_screen.dart';
 import '../features/onboarding/asistente_liga_screen.dart';
 import 'liga_activa.dart';
 import 'supabase.dart';
@@ -100,6 +101,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/liga/historial', builder: (_, __) => const ImportarHistorialScreen()),
       GoRoute(path: '/liga/asistente', builder: (_, __) => const AsistenteLigaScreen()),
       GoRoute(path: '/palmares', builder: (_, __) => const PalmaresScreen()),
+      GoRoute(path: '/gala', builder: (_, s) => GalaScreen(temporadaId: s.uri.queryParameters['t'])),
       GoRoute(path: '/reglamento', builder: (_, __) => const ReglamentoScreen()),
       GoRoute(path: '/votaciones', builder: (_, __) => const VotacionesScreen()),
       GoRoute(path: '/asistencia', builder: (_, __) => const AsistenciaScreen()),

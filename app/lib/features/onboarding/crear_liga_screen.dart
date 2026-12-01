@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../liga/ubicacion_campo.dart';
 import '../../core/ui.dart';
 import '../../core/idioma.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -30,6 +31,7 @@ class _CrearLigaScreenState extends ConsumerState<CrearLigaScreen> {
   final _ciudad = TextEditingController();
   final _campo = TextEditingController();
   final _maps = TextEditingController();
+  double? _lat, _lon; // 0071: ubicación del campo (para el tiempo)
   final _precio = TextEditingController();
   int _jugadoresPorEquipo = 5;
   int _numEquipos = 2;
@@ -50,6 +52,8 @@ class _CrearLigaScreenState extends ConsumerState<CrearLigaScreen> {
         _ciudad.text = l.ciudad ?? '';
         _campo.text = l.campoNombre ?? '';
         _maps.text = l.campoMapsUrl ?? '';
+        _lat = l.campoLat;
+        _lon = l.campoLon;
         _precio.text = l.precioEstimado?.toStringAsFixed(2) ?? '';
         _jugadoresPorEquipo = l.jugadoresPorEquipo;
         _numEquipos = l.numEquipos;
@@ -75,6 +79,8 @@ class _CrearLigaScreenState extends ConsumerState<CrearLigaScreen> {
         'ciudad': _nulo(_ciudad),
         'campo_nombre': _nulo(_campo),
         'campo_maps_url': _nulo(_maps),
+        if (_lat != null) 'campo_lat': _lat,
+        if (_lon != null) 'campo_lon': _lon,
         'precio_estimado': double.tryParse(_precio.text.replaceAll(',', '.')),
         'jugadores_por_equipo': _jugadoresPorEquipo,
         'num_equipos': _numEquipos,
@@ -145,8 +151,21 @@ class _CrearLigaScreenState extends ConsumerState<CrearLigaScreen> {
             ),
             validator: (v) {
               if (v == null || v.trim().isEmpty) return null;
-              return esEnlaceMaps(v) ? null : 'No parece un enlace de Google Maps';
+              return esEnlaceMaps(v) || v.trim().startsWith('http') ? null : tr('No parece un enlace de mapas');
             },
+          ),
+          const SizedBox(height: 8),
+          // 0071: desde el móvil: pegar el enlace de «Compartir» de Maps o buscar por nombre → ciudad y coordenadas
+          UbicacionCampo(
+            maps: _maps,
+            campo: _campo,
+            ciudad: _ciudad,
+            lat: _lat,
+            lon: _lon,
+            alCambiar: (la, lo) => setState(() {
+              _lat = la;
+              _lon = lo;
+            }),
           ),
           const SizedBox(height: 12),
           TextFormField(

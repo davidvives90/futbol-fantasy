@@ -23,12 +23,9 @@ class MarcoWeb extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (!kIsWeb || !EspacioPublicitario.activo) return child;
-    return ValueListenableBuilder<bool>(
-      valueListenable: Publicidad.sinAnuncios,
-      builder: (context, sinAnuncios, _) => ValueListenableBuilder<int>(
-        valueListenable: Publicidad.pantallasLimpias,
-        builder: (context, limpias, _) => _marco(context, !sinAnuncios && limpias == 0),
-      ),
+    return ListenableBuilder(
+      listenable: Publicidad.cambios,
+      builder: (context, _) => _marco(context, Publicidad.mostrar && Publicidad.webActiva),
     );
   }
 
@@ -42,11 +39,11 @@ class MarcoWeb extends StatelessWidget {
       Expanded(
         child: MediaQuery.removePadding(
           context: context,
-          removeBottom: anuncios,
+          removeBottom: anuncios && Publicidad.webInferior,
           child: KeyedSubtree(key: _app, child: child),
         ),
       ),
-      if (anuncios)
+      if (anuncios && Publicidad.webInferior)
         // Material: fuera del Navigator no hay estilo de texto (saldría subrayado en amarillo)
         Material(
           color: cs.surfaceContainerLow,
@@ -76,7 +73,7 @@ class MarcoWeb extends StatelessWidget {
           padding: const EdgeInsets.all(16),
           child: SizedBox(
             width: ancho,
-            child: anuncios
+            child: anuncios && Publicidad.webLaterales
                 ? Align(alignment: Alignment.topCenter, child: EspacioPublicitario(hueco: hueco, ancho: ancho, alto: 600))
                 : null,
           ),

@@ -50,16 +50,20 @@ class PalmaresScreen extends ConsumerWidget {
         error: (e, _) => ErrorVista(e, onRetry: () => ref.invalidate(temporadasProvider(mi.liga.id))),
         data: (lista) {
           if (lista.isEmpty) {
-            return Vacio(
+            return ListView(padding: const EdgeInsets.fromLTRB(0, 8, 0, 96), children: [
+              const _BannerGalaActual(),
+              SizedBox(height: 420, child: Vacio(
               mi.soyAdmin
                   ? 'Cuando acabe la temporada, ciérrala: se guarda la clasificación, se reparten los premios '
                       '(campeón, pichichi, MVP, el más fiel…) y la clasificación empieza de cero.'
                   : 'Cuando el administrador cierre la temporada, aquí quedarán los campeones y sus premios.',
               icono: Icons.emoji_events_outlined,
               titulo: 'Aún no hay temporadas cerradas',
-            );
+            )),
+            ]);
           }
           return ListView(padding: const EdgeInsets.fromLTRB(0, 8, 0, 96), children: [
+            const _BannerGalaActual(),
             for (final t in lista) _TarjetaTemporada(t: t, miembros: miembros, liga: mi.liga),
           ]);
         },
@@ -167,6 +171,11 @@ class _TarjetaTemporada extends StatelessWidget {
               ]),
             ),
             IconButton(
+              tooltip: tr('Ver la gala'),
+              icon: const Icon(Icons.celebration_outlined),
+              onPressed: () => context.push('/gala?t=${t.id}'),
+            ),
+            IconButton(
               tooltip: tr('Compartir premios'),
               icon: const Icon(Icons.share_outlined),
               onPressed: () => compartirTexto(context, _texto()),
@@ -224,5 +233,22 @@ class _FilaPremio extends StatelessWidget {
           const SizedBox(width: 8),
           Text(info.dato(premios.first.valor), style: Theme.of(context).textTheme.bodySmall),
         ]),
+      );
+}
+
+/// 0071: acceso a la gala de la temporada en curso («así va la temporada»).
+class _BannerGalaActual extends StatelessWidget {
+  const _BannerGalaActual();
+
+  @override
+  Widget build(BuildContext context) => Card(
+        margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+        child: ListTile(
+          leading: const Text('🎉', style: TextStyle(fontSize: 28)),
+          title: const Tx('Gala de la temporada en curso'),
+          subtitle: const Tx('Premios provisionales y tu temporada en números'),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => context.push('/gala'),
+        ),
       );
 }
