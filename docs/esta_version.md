@@ -1,6 +1,5 @@
 ## Novedades
 
-- **Avisos en tu idioma**: los clausulazos y el resto de avisos nuevos (subastas, draft, porra, recordatorios, cuota del mes…) llegan traducidos a los 9 idiomas.
-- **Sin clausulazos el día de partido** hasta que acaba. En la ficha del jugador verás a partir de qué hora se abren.
-- **Menos ruido**: un solo «?» por sección con toda la explicación junta, en vez de uno por línea.
-- **Logros revisados**: 180 logros (36 familias). Nuevos: Asistente de lujo, Brazalete (capitán), Veterano, Martillo de oro (subastas), Clavado (resultado exacto en la porra) y uno secreto. Corregidos «Matrícula de honor» (ya se puede conseguir) y «Madrugador» (los fijos ya no lo ganan sin apuntarse); «Fijo en la convocatoria» pasa a llamarse «Habitual».
+- **Ubicación del campo arreglada**: el enlace de «Compartir» de Google Maps ya funciona. La app saca el nombre y la dirección del sitio y lo localiza.
+- **El tiempo en la convocatoria**: temperatura, cielo y probabilidad de lluvia a la hora del partido. Si puede llover, sale «¿Se juega?». Si la liga aún no tiene el campo localizado, se usa su ciudad.
+- **Sin solapes**: el aviso a los jugadores tiene sus dos botones a todo el ancho, Pagos está reordenado con un «?» por bloque y hay más aire entre títulos y campos en todos los formularios.
