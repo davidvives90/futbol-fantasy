@@ -40,6 +40,7 @@ class CampanaAvisos extends ConsumerWidget {
 IconData _icono(String tipo) => switch (tipo) {
       'post_partido' || 'recordatorio_votar' => Icons.how_to_vote_outlined,
       'puntos' => Icons.emoji_events_outlined,
+      'clausulazo' => Icons.flash_on,
       'oferta' || 'oferta_respuesta' || 'clausula' => Icons.handshake_outlined,
       'recordatorio_alineacion' => Icons.shield_outlined,
       'cancelado' => Icons.event_busy_outlined,

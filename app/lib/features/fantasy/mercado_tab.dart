@@ -60,7 +60,6 @@ class _MercadoTabState extends ConsumerState<MercadoTab> {
     final hayVentas = (ref.watch(subastasProvider(widget.mi.liga.id)).valueOrNull ?? const [])
         .any((s) => s.abierta && s.vendedorId != null);
     final ofertas = ref.watch(ofertasRecibidasPendientesProvider(widget.mi.liga.id));
-    final hayAbiertas = (ref.watch(subastasProvider(widget.mi.liga.id)).valueOrNull ?? const []).any((s) => s.abierta);
     // 0064: todo se desplaza junto (subastas, buscador y jugadores): antes las subastas tapaban el mercado
     final cabecera = <Widget>[
       if (!abierto) BannerMercadoCerrado(mi: widget.mi),
@@ -74,9 +73,22 @@ class _MercadoTabState extends ConsumerState<MercadoTab> {
         onTap: () => Navigator.of(context).push(MaterialPageRoute(
             builder: (_) => Scaffold(appBar: AppBar(title: const Tx('Ofertas')), body: OfertasTab(mi: widget.mi)))),
       ),
-      // 0054: subasta diaria o draft por turnos
-      if ((modo == 'subasta' && (hayAbiertas || widget.mi.soyAdmin)) || modo == 'draft' || hayVentas)
+      // 0054: subasta diaria o draft por turnos. 0077: en modo subasta, la subasta es la única forma de fichar libres
+      if (modo == 'subasta' || modo == 'draft' || hayVentas)
         modo == 'draft' && !hayVentas ? DraftPanel(mi: widget.mi) : SubastasPanel(mi: widget.mi),
+      if (modo == 'subasta')
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+          child: Row(children: [
+            Icon(Icons.gavel, size: 18, color: Theme.of(context).colorScheme.onSurfaceVariant),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Tx('En esta liga los jugadores libres solo se consiguen en subasta.',
+                  style: Theme.of(context).textTheme.bodySmall),
+            ),
+          ]),
+        ),
+      if (modo != 'subasta') ...[
       Padding(
         padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
         child: Row(children: [
@@ -107,11 +119,13 @@ class _MercadoTabState extends ConsumerState<MercadoTab> {
           ),
         ]),
       ),
+      ],
     ];
     return RefreshIndicator(
       onRefresh: () async => refrescarFantasy(ref, k),
       child: CustomScrollView(slivers: [
         SliverList(delegate: SliverChildListDelegate(cabecera)),
+        if (modo != 'subasta')
         ...mercado.when(
           loading: () => [const SliverToBoxAdapter(child: Padding(padding: EdgeInsets.all(24), child: Cargando()))],
           error: (e, _) => [SliverToBoxAdapter(child: ErrorVista(e, onRetry: () => ref.invalidate(mercadoProvider(ligaId))))],

@@ -65,12 +65,65 @@ class ActividadTab extends ConsumerWidget {
             () {
               final (icono, color, texto) = _linea(x);
               final f = DateTime.parse(x['creado_en'] as String).toLocal();
+              // 0077: el clausulazo, en dorado y bien a la vista: es la gracia del juego
+              if (x['tipo'] == 'clausula_pagada') return _Clausulazo(texto: texto, fecha: fechaHora(f), importe: _m((x['importe'] as num?) ?? 0));
               return ListTile(
                 leading: CircleAvatar(backgroundColor: color.withValues(alpha: 0.12), child: Icon(icono, color: color, size: 20)),
                 title: Text(texto),
-                subtitle: Text(fechaCorta(f)),
+                subtitle: Text(fechaHora(f)), // fecha y hora de la operación
               );
             }(),
+        ]),
+      ),
+    );
+  }
+}
+
+/// Clausulazo en el registro: tarjeta dorada con brillo.
+class _Clausulazo extends StatelessWidget {
+  const _Clausulazo({required this.texto, required this.fecha, required this.importe});
+  final String texto, fecha, importe;
+
+  static const _oro = Color(0xFFD4A017);
+  static const _oroClaro = Color(0xFFFFE08A);
+  static const _oroOscuro = Color(0xFF7A5600);
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(16),
+        gradient: const LinearGradient(
+          colors: [_oroClaro, _oro, _oroClaro],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        boxShadow: [BoxShadow(color: _oro.withValues(alpha: 0.45), blurRadius: 12, offset: const Offset(0, 3))],
+      ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+        child: Row(children: [
+          Container(
+            width: 44,
+            height: 44,
+            decoration: const BoxDecoration(color: _oroOscuro, shape: BoxShape.circle),
+            child: const Icon(Icons.flash_on, color: _oroClaro, size: 26),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('💥 ${tr('¡CLAUSULAZO!')}',
+                  style: t.labelLarge?.copyWith(color: _oroOscuro, fontWeight: FontWeight.w900, letterSpacing: 1.2)),
+              const SizedBox(height: 2),
+              Text(texto, style: t.bodyMedium?.copyWith(color: const Color(0xFF3B2A00), fontWeight: FontWeight.w600)),
+              const SizedBox(height: 2),
+              Text(fecha, style: t.bodySmall?.copyWith(color: _oroOscuro)),
+            ]),
+          ),
+          const SizedBox(width: 8),
+          Text(importe, style: t.titleMedium?.copyWith(color: _oroOscuro, fontWeight: FontWeight.w900)),
         ]),
       ),
     );
