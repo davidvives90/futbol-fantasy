@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/calendario.dart';
 import '../../core/compartir.dart';
 import '../../core/utils.dart';
+import '../../core/ui.dart';
 import '../../data/models.dart';
 import '../../data/repos/fantasy_repo.dart';
 import '../../data/providers.dart';
@@ -64,7 +65,9 @@ class PartidoDetalleScreen extends ConsumerWidget {
                   icon: const Icon(Icons.share_outlined),
                   onPressed: () => compartirPartido(context, p, mi.liga),
                 ),
-              // Lo secundario, en un único menú (calendario, Maps, guía y, si eres admin, la gestión)
+              // 3: la gestión del partido, en un único botón solo para el admin
+              if (admin) BotonGestionar(onPressed: () => mostrarGestionPartido(context, p)),
+              // Lo secundario, en un único menú (calendario, Maps, guía)
               _MasAcciones(partido: p, mi: mi),
             ],
           ),
@@ -298,13 +301,9 @@ class _MasAcciones extends StatelessWidget {
           case 'guia':
             final g = guias['partido'];
             if (g != null) abrirGuia(context, g);
-          case 'gestionar':
-            mostrarGestionPartido(context, partido);
         }
       },
       itemBuilder: (_) => [
-        if (mi.soyAdmin)
-          PopupMenuItem(value: 'gestionar', child: ListTile(leading: const Icon(Icons.tune), title: Tx('Gestionar partido'))),
         if (e.antesDeJugar)
           PopupMenuItem(value: 'calendario', child: ListTile(leading: const Icon(Icons.event_available_outlined), title: Tx('Añadir al calendario'))),
         PopupMenuItem(value: 'maps', child: ListTile(leading: const Icon(Icons.map_outlined), title: Tx('Abrir en Maps'))),
