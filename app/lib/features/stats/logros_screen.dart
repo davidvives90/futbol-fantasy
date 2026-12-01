@@ -5,7 +5,7 @@ import '../../core/idioma.dart';
 import '../../core/utils.dart';
 import '../../data/repos/stats_repo.dart';
 
-/// 0056: los 150 logros de un jugador (30 familias × 5 niveles), con progreso.
+/// 0056: los 180 logros de un jugador (36 familias × 5 niveles; 0079), con progreso.
 final logrosProvider = FutureProvider.autoDispose.family<Logros, String>((ref, miembroId) {
   ref.watch(idiomaProvider); // nombres en el idioma de la app
   return StatsRepo.logrosDe(miembroId);

@@ -3,8 +3,8 @@
 \pset pager off
 reset role;
 select set_config('t.liga', (select id::text from ligas where nombre = 'Liga Porra'), false);
-select t_check((select count(*) from logros_catalogo) = 150, 'catálogo con 150 logros');
-select t_check((select count(*) from logros_familias_txt) = 270, '30 familias × 9 idiomas');
+select t_check((select count(*) from logros_catalogo) >= 150, 'catálogo con 150 logros o más');
+select t_check((select count(*) from logros_familias_txt) = 9 * (select count(distinct familia) from logros_catalogo), 'familias × 9 idiomas');
 select t_check((select count(*) from logros_niveles_txt) = 45, '5 niveles × 9 idiomas');
 select t_check(not exists (select familia from logros_catalogo group by familia having count(*) <> 5), 'cada familia tiene 5 niveles');
 select t_check(nombre_logro('goles_25') = 'Pichichi de barrio · Oro', 'nombre compuesto del logro');
@@ -31,8 +31,11 @@ select t_check((select bool_and(ruta like '/logros/%') from notificaciones where
 set role authenticated;
 select t_como(1003);
 select logros_de(t_m(1001), 'en') as lg \gset
-select t_check((:'lg'::jsonb ->> 'total')::int = 150, 'logros_de: 150');
-select t_check(jsonb_array_length(:'lg'::jsonb -> 'logros') = 150, 'logros_de: lista completa');
+reset role;
+select count(*) as ncat from logros_catalogo \gset
+set role authenticated;
+select t_check((:'lg'::jsonb ->> 'total')::int = :ncat, 'logros_de: todos');
+select t_check(jsonb_array_length(:'lg'::jsonb -> 'logros') = :ncat, 'logros_de: lista completa');
 select t_check((:'lg'::jsonb -> 'logros' -> 0 ->> 'nombre') = 'Local Golden Boot', 'logros_de en inglés');
 select t_check((select (x ->> 'valor')::numeric = 2 and x ->> 'conseguido_en' is not null
                   from jsonb_array_elements(:'lg'::jsonb -> 'logros') x where x ->> 'codigo' = 'noche_2'), 'progreso y fecha');

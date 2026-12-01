@@ -140,7 +140,8 @@ class _AsistenteFantasyScreenState extends ConsumerState<AsistenteFantasyScreen>
         value: valor,
         groupValue: grupo,
         title: Tx(titulo),
-        subtitle: Tx(texto),
+        // Solo se explica la opción elegida: menos texto en pantalla
+        subtitle: valor == grupo ? Tx(texto) : null,
         onChanged: (v) => setState(() => on(v as T)),
       );
 

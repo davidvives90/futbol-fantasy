@@ -5,6 +5,8 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/theme.dart';
 import '../../core/utils.dart';
+import '../../core/supabase.dart';
+import '../../core/ui.dart';
 import '../../data/models.dart';
 import '../../data/models_fantasy.dart';
 import '../../data/providers.dart';
@@ -183,6 +185,12 @@ class JugadorMercadoScreen extends ConsumerWidget {
 }
 
 /// Dueños de las fichas del jugador: pagar su cláusula o hacerles una oferta.
+/// 0078: el día de partido no hay clausulazos hasta que acaba (null = se puede).
+final clausulasBloqueadasProvider = FutureProvider.autoDispose.family<DateTime?, String>((ref, ligaId) async {
+  final r = await sb.rpc('clausulas_bloqueadas_hasta', params: {'p_liga': ligaId});
+  return r == null ? null : DateTime.parse(r as String).toLocal();
+});
+
 class _DuenosFichas extends ConsumerWidget {
   const _DuenosFichas({
     required this.mi,
@@ -215,10 +223,31 @@ class _DuenosFichas extends ConsumerWidget {
         final conDueno = lista.where((f) => !f.libre && !f.esMia).toList()
           ..sort((a, b) => (a.clausula ?? 0).compareTo(b.clausula ?? 0));
         if (conDueno.isEmpty) return const SizedBox.shrink();
+        final diaPartido = ref.watch(clausulasBloqueadasProvider(mi.liga.id)).valueOrNull;
         return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           const SizedBox(height: 8),
-          Tx('Dueños', style: t.titleSmall),
-          Tx('Si pagas la cláusula de uno, él lo pierde y cobra lo que pagas.', style: t.bodySmall),
+          Row(children: [
+            Expanded(child: Tx('Dueños', style: t.titleSmall)),
+            const IconoAyuda('Si pagas la cláusula de uno, él lo pierde y cobra lo que pagas. '
+                'El día de partido no hay clausulazos hasta que acaba.'),
+          ]),
+          if (diaPartido != null)
+            Container(
+              margin: const EdgeInsets.only(bottom: 4),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                color: AppColores.of(context).aviso.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Row(children: [
+                Icon(Icons.lock_clock, size: 18, color: AppColores.of(context).aviso),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(trf('Hoy hay partido: clausulazos a partir de las {h}',
+                      {'h': '${diaPartido.hour.toString().padLeft(2, '0')}:${diaPartido.minute.toString().padLeft(2, '0')}'})),
+                ),
+              ]),
+            ),
           for (final f in conDueno)
             Card(
               child: Padding(
@@ -260,7 +289,7 @@ class _DuenosFichas extends ConsumerWidget {
                       style: AppButtons.premium(context),
                       icon: const Icon(Icons.gavel),
                       label: const Tx('Pagar cláusula'),
-                      onPressed: !f.clausulable || bloqueado || (saldo != null && saldo! < (f.clausula ?? 0))
+                      onPressed: !f.clausulable || bloqueado || diaPartido != null || (saldo != null && saldo! < (f.clausula ?? 0))
                           ? null
                           : () async {
                               if (!await confirmar(

@@ -244,3 +244,56 @@ class AyudaTexto extends StatelessWidget {
         ),
       );
 }
+
+/// Título de sección con un único «?» que explica toda la sección (una ayuda por sección, no una por línea).
+/// [opciones]: (nombre, explicación) de cada opción de la sección, que se muestran juntas en la ayuda.
+class TituloSeccion extends StatelessWidget {
+  const TituloSeccion(this.titulo, {super.key, this.ayuda, this.opciones = const [], this.style});
+  final String titulo;
+  final String? ayuda;
+  final List<(String, String)> opciones;
+  final TextStyle? style;
+
+  void _abrir(BuildContext context) => showModalBottomSheet<void>(
+        context: context,
+        showDragHandle: true,
+        isScrollControlled: true,
+        builder: (c) {
+          final t = Theme.of(c).textTheme;
+          return SafeArea(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxHeight: MediaQuery.of(c).size.height * 0.8),
+              child: ListView(shrinkWrap: true, padding: const EdgeInsets.fromLTRB(20, 0, 20, 24), children: [
+                Row(children: [
+                  Icon(Icons.help_outline, color: Theme.of(c).colorScheme.primary),
+                  const SizedBox(width: 8),
+                  Expanded(child: Text(tr(titulo), style: t.titleMedium)),
+                ]),
+                if (ayuda != null) ...[
+                  const SizedBox(height: 12),
+                  Text(tr(ayuda!), style: t.bodyLarge),
+                ],
+                for (final (nombre, texto) in opciones) ...[
+                  const SizedBox(height: 14),
+                  Text(tr(nombre), style: t.titleSmall),
+                  const SizedBox(height: 2),
+                  Text(tr(texto), style: t.bodyMedium),
+                ],
+              ]),
+            ),
+          );
+        },
+      );
+
+  @override
+  Widget build(BuildContext context) => Row(children: [
+        Expanded(child: Text(tr(titulo), style: style ?? Theme.of(context).textTheme.titleMedium)),
+        if (ayuda != null || opciones.isNotEmpty)
+          IconButton(
+            tooltip: tr('Ayuda'),
+            visualDensity: VisualDensity.compact,
+            icon: Icon(Icons.help_outline, size: 20, color: Theme.of(context).colorScheme.onSurfaceVariant),
+            onPressed: () => _abrir(context),
+          ),
+      ]);
+}

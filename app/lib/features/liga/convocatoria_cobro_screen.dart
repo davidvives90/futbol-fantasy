@@ -156,8 +156,7 @@ class _ConvocatoriaCobroScreenState extends ConsumerState<ConvocatoriaCobroScree
       appBar: AppBar(title: Tx(widget.seccion == 'pagos' ? 'Pagos' : 'Convocatoria y equipos')),
       body: ListView(padding: const EdgeInsets.all(16), children: [
         if (widget.seccion != 'pagos') ...[
-        Tx('Cómo se apunta la gente', style: t.titleMedium),
-        const SizedBox(height: 4),
+        TituloSeccion('Cómo se apunta la gente', opciones: [for (final (_, ti, su) in modosConvocatoria) (ti, su)]),
         for (final (v, titulo, sub) in modosConvocatoria)
           ListTile(
             contentPadding: EdgeInsets.zero,
@@ -170,7 +169,6 @@ class _ConvocatoriaCobroScreenState extends ConsumerState<ConvocatoriaCobroScree
                 Tx('Actual', style: t.labelSmall?.copyWith(color: Theme.of(context).colorScheme.primary)),
               ],
             ]),
-            trailing: IconoAyuda(sub, titulo: titulo), // la explicación, a un toque
             onTap: () => setState(() {
               _modo = v;
               if (v == 'minimo') _minimo ??= (mi.liga.plazas * 0.8).round().clamp(4, 60);
@@ -219,18 +217,13 @@ class _ConvocatoriaCobroScreenState extends ConsumerState<ConvocatoriaCobroScree
           ),
         ],
         const Divider(height: 32),
-        Tx('Quién hace los equipos', style: t.titleMedium),
-        for (final (v, titulo, sub) in const [
-          ('admin', 'El administrador', 'La app le propone equipos equilibrados y él los confirma.'),
-          ('automatico', 'La app, automáticamente', 'Equilibrados por nivel en cuanto la lista está cerrada.'),
-          ('capitanes', 'Capitanes', 'Se sortean entre los que van; ellos hacen los equipos y los pasan al grupo.'),
-        ])
+        TituloSeccion('Quién hace los equipos', opciones: [for (final (_, ti, su) in _modosEquipos) (ti, su)]),
+        for (final (v, titulo, _) in _modosEquipos)
           ListTile(
             contentPadding: EdgeInsets.zero,
             leading: Icon(_modoEquipos == v ? Icons.radio_button_checked : Icons.radio_button_off,
                 color: _modoEquipos == v ? Theme.of(context).colorScheme.primary : null),
             title: Text(tr(titulo)),
-            trailing: IconoAyuda(sub, titulo: titulo),
             onTap: () => setState(() => _modoEquipos = v),
           ),
         if (_modoEquipos == 'capitanes')
@@ -244,9 +237,10 @@ class _ConvocatoriaCobroScreenState extends ConsumerState<ConvocatoriaCobroScree
         ],
         if (widget.seccion == 'pagos') ...[
         // 0074: primero lo que cuesta el campo; después, cómo se reparte
-        Tx('Precio de la pista', style: t.titleMedium),
-        const SizedBox(height: 4),
-        const AyudaTexto('Lo que cobra el campo. Con esto la app calcula el coste de cada partido y lo que paga cada uno.'),
+        const TituloSeccion('Precio de la pista',
+            ayuda: 'Lo que cobra el campo, sin luz ni extras. Con esto la app calcula el coste de cada partido y lo que paga cada uno. '
+                'Si es al mes, se reparte entre los partidos del mes; cuando llegue la factura, la apuntas en Caja › Gestionar. '
+                'La luz se suma a los partidos marcados «con luz» (en el partido › Gestionar › Coste del partido).'),
         const SizedBox(height: 10),
         SegmentedButton<String>(
           showSelectedIcon: false,
@@ -260,24 +254,19 @@ class _ConvocatoriaCobroScreenState extends ConsumerState<ConvocatoriaCobroScree
         _CampoEuros(
           controller: _pista,
           etiqueta: _pistaPeriodo == 'mes' ? 'Precio de la pista al mes' : 'Precio de la pista por partido',
-          ayuda: _pistaPeriodo == 'mes'
-              ? 'Se reparte entre los partidos del mes. Cuando llegue la factura, la apuntas en Caja › Gestionar.'
-              : 'Sin luz ni extras.',
         ),
         _CampoEuros(
           controller: _luz,
           etiqueta: 'Suplemento de luz por partido',
-          ayuda: 'Se suma a los partidos marcados «con luz» (en el partido › Gestionar › Coste del partido).',
         ),
         const SizedBox(height: 20),
-        Tx('Cómo se reparte entre los jugadores', style: t.titleMedium),
-        for (final (v, titulo, sub) in modosCobro)
+        TituloSeccion('Cómo se reparte entre los jugadores', opciones: [for (final (_, ti, su) in modosCobro) (ti, su)]),
+        for (final (v, titulo, _) in modosCobro)
           RadioListTile<String>(
             value: v,
             groupValue: _modoCobro,
             onChanged: (x) => setState(() => _modoCobro = x!),
             title: Text(tr(titulo)),
-            secondary: IconoAyuda(sub, titulo: titulo),
           ),
         if (_modoCobro == 'tarifa_plana')
           _CampoEuros(controller: _tarifa, etiqueta: 'Tarifa por jugador y partido'),
@@ -404,3 +393,9 @@ class _CampoEuros extends StatelessWidget {
         ),
       );
 }
+
+const _modosEquipos = [
+  ('admin', 'El administrador', 'La app le propone equipos equilibrados y él los confirma.'),
+  ('automatico', 'La app, automáticamente', 'Equilibrados por nivel en cuanto la lista está cerrada.'),
+  ('capitanes', 'Capitanes', 'Se sortean entre los que van; ellos hacen los equipos y los pasan al grupo.'),
+];

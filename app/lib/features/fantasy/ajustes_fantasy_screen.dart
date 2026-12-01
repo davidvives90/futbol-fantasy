@@ -236,15 +236,13 @@ class _AjustesFantasyScreenState extends ConsumerState<AjustesFantasyScreen> {
           },
         ),
         const Divider(height: 32),
-        Text('Bonus y multiplicadores', style: t.titleMedium),
-        const SizedBox(height: 4),
-        Text('Opcionales: desactívalos si preferís que todos puntúen igual.', style: t.bodySmall),
+        // Un solo «?» para toda la sección
+        TituloSeccion('Bonus y multiplicadores',
+            ayuda: 'Opcionales: desactívalos si preferís que todos puntúen igual.',
+            opciones: [Ayuda.multiplicadorInvitado, if (!mi.liga.fantasy.sencillo) Ayuda.rolesBonus]),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
-          title: const Row(children: [
-            Flexible(child: Tx('Multiplicador de invitados')),
-            InfoBoton(Ayuda.multiplicadorInvitado),
-          ]),
+          title: const Tx('Multiplicador de invitados'),
           subtitle: Text(_multActivo ? 'Los puntos del invitado alineado se multiplican' : 'Desactivado: el invitado puntúa como todos'),
           value: _multActivo,
           onChanged: (v) => setState(() => _multActivo = v),
@@ -262,10 +260,7 @@ class _AjustesFantasyScreenState extends ConsumerState<AjustesFantasyScreen> {
         if (!mi.liga.fantasy.sencillo)
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
-          title: const Row(children: [
-            Flexible(child: Tx('Posiciones y bonus por rol')),
-            InfoBoton(Ayuda.rolesBonus),
-          ]),
+          title: const Tx('Posiciones y bonus por rol'),
           subtitle: Text((_bonusRoles ?? true)
               ? tr('Cada titular lleva posición (portero, defensa, medio o delantero) y suma extra según el partido')
               : tr('Desactivado: solo eliges titulares y banquillo, sin posiciones')),
