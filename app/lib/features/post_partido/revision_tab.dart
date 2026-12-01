@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../core/idioma.dart';
+import '../../core/ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme.dart';
@@ -8,6 +9,7 @@ import '../../data/models.dart';
 import '../../data/providers.dart';
 import '../../data/repos/partidos_repo.dart';
 import '../../data/repos/post_partido_repo.dart';
+import 'parte_widgets.dart';
 import '../../core/info.dart';
 import '../../core/equipaciones.dart';
 import '../shell/sincronizacion.dart';
@@ -174,9 +176,11 @@ class RevisionTab extends ConsumerWidget {
         data: (lista) {
           final pendientes = lista.where((d) => !d.resuelta).toList();
           return ListView(padding: const EdgeInsets.all(16), children: [
-            const Tx('La app cruza los partes y pondera lo que dice cada uno: lo que está claro se da por bueno y '
+            // Quién falta por votar, con recordatorio por aviso y por WhatsApp
+            ParticipacionParte(partidoId: partido.id, abierto: partido.estado == EstadoPartido.post_partido),
+            const AyudaTexto('La app cruza los partes y pondera lo que dice cada uno: lo que está claro se da por bueno y '
                 'los goles y asistencias siempre cuadran con el resultado. Solo te pregunta lo que de verdad no está claro.'),
-            const SizedBox(height: 12),
+            const SizedBox(height: 8),
             // Solo durante el plazo: cierra la ventana, consolida y, si no hay disputas, puntúa.
             if (partido.estado == EstadoPartido.post_partido)
               FilledButton.tonalIcon(

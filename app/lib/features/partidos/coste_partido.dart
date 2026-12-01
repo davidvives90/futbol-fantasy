@@ -33,7 +33,7 @@ Future<bool> editarCostePartido(BuildContext context, Partido p, Liga liga) asyn
               if (liga.pistaImporte == null)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 8),
-                  child: Tx('Pon el precio de la pista en Ajustes › Convocatoria y cobro y el coste saldrá solo.',
+                  child: Tx('Pon el precio de la pista en Ajustes › Pagos y el coste saldrá solo.',
                       style: t.bodySmall),
                 ),
               SwitchListTile(

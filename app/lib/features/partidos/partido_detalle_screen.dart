@@ -19,6 +19,7 @@ import '../post_partido/resultado_tab.dart';
 import '../post_partido/revision_tab.dart';
 import 'convocatoria_tab.dart';
 import 'coste_partido.dart';
+import '../liga/aviso_admin.dart';
 import '../porra/porra_tab.dart';
 import '../../core/guias.dart';
 import '../shell/sincronizacion.dart';
@@ -320,6 +321,8 @@ class _MasAcciones extends StatelessWidget {
 Future<void> mostrarGestionPartido(BuildContext context, Partido partido) async {
   final e = partido.estado;
   final opciones = <(String, IconData, String, bool)>[
+    // 0075: mandar un aviso escrito por el admin (notificación o WhatsApp)
+    if (e != EstadoPartido.cancelado) ('aviso', Icons.campaign_outlined, 'Enviar un aviso a los jugadores', false),
     if (!partido.horaConfirmada && e.antesDeJugar) ('hora', Icons.check_circle_outline, 'Confirmar hora', false),
     if (e.antesDeJugar) ('cambiar_hora', Icons.schedule, 'Cambiar fecha u hora', false),
     if (e.antesDeJugar || e == EstadoPartido.equipos_hechos)
@@ -354,6 +357,8 @@ Future<void> mostrarGestionPartido(BuildContext context, Partido partido) async 
   if (accion == null || !context.mounted) return;
   final container = ProviderScope.containerOf(context, listen: false);
         switch (accion) {
+          case 'aviso':
+            await enviarAvisoAdmin(context, ligaId: partido.ligaId, partidoId: partido.id);
           case 'coste':
             final liga = container.read(ligaActualProvider)?.liga;
             if (liga != null) await editarCostePartido(context, partido, liga);

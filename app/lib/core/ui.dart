@@ -188,3 +188,59 @@ class CifraAnimada extends StatelessWidget {
         child: Text(texto, key: ValueKey(texto), style: style),
       );
 }
+
+/// Explicaciones largas, a un toque: en vez de un párrafo en la pantalla, un «?» que abre la explicación.
+Future<void> mostrarAyuda(BuildContext context, String texto, {String? titulo}) => showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (c) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              Icon(Icons.help_outline, color: Theme.of(c).colorScheme.primary),
+              const SizedBox(width: 8),
+              Expanded(child: Text(tr(titulo ?? 'Cómo funciona'), style: Theme.of(c).textTheme.titleMedium)),
+            ]),
+            const SizedBox(height: 12),
+            Text(tr(texto), style: Theme.of(c).textTheme.bodyLarge),
+          ]),
+        ),
+      ),
+    );
+
+/// Icono «?» que abre una explicación.
+class IconoAyuda extends StatelessWidget {
+  const IconoAyuda(this.texto, {super.key, this.titulo, this.tamano = 20});
+  final String texto;
+  final String? titulo;
+  final double tamano;
+
+  @override
+  Widget build(BuildContext context) => IconButton(
+        tooltip: tr('Ayuda'),
+        visualDensity: VisualDensity.compact,
+        icon: Icon(Icons.help_outline, size: tamano, color: Theme.of(context).colorScheme.onSurfaceVariant),
+        onPressed: () => mostrarAyuda(context, texto, titulo: titulo),
+      );
+}
+
+/// Línea discreta «? Cómo funciona» en lugar de un párrafo de explicación.
+class AyudaTexto extends StatelessWidget {
+  const AyudaTexto(this.texto, {super.key, this.titulo, this.etiqueta = 'Cómo funciona'});
+  final String texto;
+  final String? titulo;
+  final String etiqueta;
+
+  @override
+  Widget build(BuildContext context) => Align(
+        alignment: Alignment.centerLeft,
+        child: TextButton.icon(
+          style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 4), visualDensity: VisualDensity.compact),
+          icon: const Icon(Icons.help_outline, size: 18),
+          label: Text(tr(etiqueta)),
+          onPressed: () => mostrarAyuda(context, texto, titulo: titulo ?? etiqueta),
+        ),
+      );
+}

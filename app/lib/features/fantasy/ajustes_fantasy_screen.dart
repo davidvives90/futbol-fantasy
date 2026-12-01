@@ -317,7 +317,7 @@ class _AjustesFantasyScreenState extends ConsumerState<AjustesFantasyScreen> {
           childrenPadding: const EdgeInsets.only(bottom: 8),
           expandedCrossAxisAlignment: CrossAxisAlignment.start,
           children: [
-        const Tx('Cada mánager ordena a los jugadores en 6 rankings. Sirve para afinar las valoraciones (equipos '
+        const AyudaTexto('Cada mánager ordena a los jugadores en 6 rankings. Sirve para afinar las valoraciones (equipos '
             'equilibrados y evolución del precio). Si se cierra antes de empezar el Fantasy, también fija los precios iniciales.'),
         encuestas.when(
           loading: () => const Padding(padding: EdgeInsets.all(16), child: Cargando()),
@@ -349,8 +349,8 @@ class _AjustesFantasyScreenState extends ConsumerState<AjustesFantasyScreen> {
         const Divider(height: 32),
         Text('Empezar de cero', style: t.titleMedium),
         const SizedBox(height: 4),
-        const Tx('Vacía todas las plantillas, saldos, ofertas y cesiones. Cada mánager vuelve a empezar según el modo de '
-            'inicio de la liga (reparto, mercado, subasta o draft) con el presupuesto inicial.'),
+        const AyudaTexto('Vacía todas las plantillas, saldos, ofertas y cesiones. Cada mánager vuelve a empezar según el modo de '
+            'inicio de la liga (reparto, mercado, subasta o draft) con el presupuesto inicial.', etiqueta: 'Qué hace'),
         const SizedBox(height: 8),
         OutlinedButton.icon(
           style: AppButtons.peligro(context),

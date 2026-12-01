@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../core/idioma.dart';
+import '../../core/ui.dart';
 import '../../core/supabase.dart';
 import '../../core/utils.dart';
 import '../../data/models.dart';
@@ -275,7 +276,7 @@ class _ImportarHistorialScreenState extends ConsumerState<ImportarHistorialScree
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Tx('¿Traéis estadísticas de antes?', style: t.titleMedium),
                         const SizedBox(height: 6),
-                        const Tx('Importa los totales de cada jugador (partidos, resultados, goles, asistencias, MVPs y '
+                        const AyudaTexto('Importa los totales de cada jugador (partidos, resultados, goles, asistencias, MVPs y '
                             'nota media). Se suman a los de la app: clasificación, equipos nivelados y logros. '
                             'Los nombres que no existan se crean como jugadores sin cuenta, con su enlace para reclamarlos.'),
                       ]),

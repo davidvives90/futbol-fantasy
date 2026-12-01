@@ -57,19 +57,34 @@ class ParticipacionParte extends ConsumerWidget {
           if (faltan.isNotEmpty) ...[
             const SizedBox(height: 8),
             Text(trf('Faltan: {n}', {'n': faltan.join(', ')}), style: t.bodySmall),
-            if (abierto)
-              Align(
-                alignment: Alignment.centerRight,
-                child: TextButton.icon(
-                  icon: const Icon(Icons.notifications_active_outlined, size: 18),
-                  label: const Tx('Recordar a los que faltan'),
-                  onPressed: () async {
-                    final ok = await ejecutar(context, () => sb.rpc('recordar_votar', params: {'p_partido': partidoId}),
-                        ok: tr('Aviso enviado a los que faltan'));
-                    if (ok) ref.invalidate(participacionProvider(partidoId));
-                  },
+            if (abierto) ...[
+              const SizedBox(height: 8),
+              // Recordar: aviso a sus móviles (con un toque) o mensaje para el grupo de WhatsApp
+              Row(children: [
+                Expanded(
+                  child: FilledButton.tonalIcon(
+                    icon: const Icon(Icons.notifications_active_outlined, size: 18),
+                    label: const Tx('Avisar'),
+                    onPressed: () async {
+                      final ok = await ejecutar(context, () => sb.rpc('recordar_votar', params: {'p_partido': partidoId}),
+                          ok: tr('Aviso enviado a los que faltan'));
+                      if (ok) ref.invalidate(participacionProvider(partidoId));
+                    },
+                  ),
                 ),
-              ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    icon: const Icon(Icons.share, size: 18),
+                    label: const Tx('WhatsApp'),
+                    onPressed: () => compartirTexto(
+                        context,
+                        '🗳️ *${tr('¡Falta vuestro voto!')}*\n${faltan.join(', ')}\n'
+                        '${tr('Entrad en la app y votad el último partido antes de que cierre.')}'),
+                  ),
+                ),
+              ]),
+            ],
           ] else
             Padding(
               padding: const EdgeInsets.only(top: 8),

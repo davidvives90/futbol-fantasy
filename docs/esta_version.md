@@ -1,8 +1,7 @@
-## Correcciones
+## Novedades y correcciones
 
-- **Ubicación del campo**: «Pegar enlace de Maps» solo pega enlaces (si lo copiado no lo es, avisa y no toca nada). «Buscar por nombre» busca por campo y ciudad, y si no encuentra el campo exacto usa la ciudad. Si escribes un enlace a mano, se localiza solo.
-- **Convocatoria**: «Van 3 de 10» cuenta solo los que han confirmado; los fijos sin contestar y los «en duda» se ven aparte. En Inicio, igual («3/10 · 7 sin confirmar»).
-- **Recordatorio del admin** en la convocatoria: «Enviar aviso» (notificación con Voy / No voy a los que faltan) y el texto para el grupo de WhatsApp con quién tiene que confirmar. Funciona también con los equipos ya hechos.
-- **Equipo de la jornada** en una sola fila, repartido a lo ancho.
-- **Panel máster**: último uso real de cada usuario, días activo y usuarios activos hoy / 7 / 30 días.
-- Corregido un error de la web en las tarjetas de partido.
+- **Avisos del admin**: en el partido › Gestionar › «Enviar un aviso a los jugadores» (a los convocados, a los que no han contestado o a toda la liga) y en Ajustes › Jugadores › «Enviar un aviso a la liga». Llega como notificación al momento o se pasa al grupo de WhatsApp.
+- **Recordar la votación**: en «Revisión» y tras enviar tu parte se ve quién falta por votar, con «Avisar» y «WhatsApp».
+- **Menos texto**: las explicaciones largas pasan a un «?» que se abre al tocarlo.
+- **Pagos más claros**: en Ajustes, «Pagos» (precio de la pista, luz, reparto, Bizum…) va aparte de «Convocatoria y equipos». Lo de cada mes está en Caja › Gestionar: «Este mes» (coste estimado y «Apuntar la factura»), «Quién debe» y «Facturas».
+- **Subasta ciega de verdad**: solo ves tu puja y cuántas pujas hay. Ya no sale «¡vas ganando!», puedes subir o bajar tu puja hasta el cierre, y las subastas que lanza un mánager siguen el tipo de la liga.

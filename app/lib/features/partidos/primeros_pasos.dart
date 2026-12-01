@@ -34,7 +34,7 @@ class PrimerosPasos extends ConsumerWidget {
       (Icons.event_repeat, 'Programa la temporada', partidos.any((p) => p.temporadaId != null) || partidos.length >= 3,
           () => context.push('/temporada')),
       (Icons.payments_outlined, 'Pon el precio y el Bizum', mi.liga.bizumTelefono != null,
-          () => context.push('/liga/convocatoria')),
+          () => context.push('/liga/pagos')),
       (Icons.sports_soccer, 'Crea el primer partido', partidos.isNotEmpty, () => context.push('/partidos/nuevo')),
     ];
     final hechos = pasos.where((p) => p.$3).length;

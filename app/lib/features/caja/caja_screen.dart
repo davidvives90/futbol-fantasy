@@ -63,11 +63,19 @@ class _GestionCaja extends ConsumerWidget {
     return DefaultTabController(
       length: 3,
       child: Scaffold(
+        // 0076: lo de cada mes aquí (costes, quién debe, facturas); lo que se configura una vez, en «Ajustes de pagos»
         appBar: AppBar(
           title: const Tx('Gestionar la caja'),
-          bottom: TabBar(tabs: [Tab(text: tr('Cobros')), Tab(text: tr('Costes')), Tab(text: tr('Facturas'))]),
+          actions: [
+            IconButton(
+              tooltip: tr('Ajustes de pagos'),
+              icon: const Icon(Icons.settings_outlined),
+              onPressed: () => context.push('/liga/pagos'),
+            ),
+          ],
+          bottom: TabBar(tabs: [Tab(text: tr('Este mes')), Tab(text: tr('Quién debe')), Tab(text: tr('Facturas'))]),
         ),
-        body: TabBarView(children: [_Deudores(mi: m), _Costes(mi: m), _Facturas(mi: m)]),
+        body: TabBarView(children: [_Costes(mi: m), _Deudores(mi: m), _Facturas(mi: m)]),
       ),
     );
   }
@@ -416,7 +424,7 @@ class _Deudores extends ConsumerWidget {
               padding: const EdgeInsets.all(16),
               child: Text('Toca a un jugador para registrar un pago o un ajuste. '
                   'Recordatorio automático: ${const {'nunca': 'desactivado', 'semanal': 'cada semana', 'mensual': 'cada mes', 'trimestral': 'cada trimestre'}[mi.liga.recordatorioDeudas] ?? mi.liga.recordatorioDeudas} '
-                  '(se cambia en Ajustes › Convocatoria y cobro).'),
+                  '(se cambia en Ajustes › Pagos).'),
             ),
           ]),
         );
@@ -723,7 +731,12 @@ class _Costes extends ConsumerWidget {
       error: (e, _) => ErrorVista(e, onRetry: () => ref.invalidate(costesLigaProvider(mi.liga.id))),
       data: (d) {
         double? n(dynamic x) => x == null ? null : double.tryParse('$x');
-        final meses = [for (final x in (d['meses'] as List? ?? const [])) Map<String, dynamic>.from(x as Map)];
+        final todos = [for (final x in (d['meses'] as List? ?? const [])) Map<String, dynamic>.from(x as Map)];
+        // El mes en curso, el primero
+        final meses = [
+          ...todos.where((m) => _esEsteMes(m['mes'] as String)),
+          ...todos.where((m) => !_esEsteMes(m['mes'] as String)),
+        ];
         final media = n(d['media_real_partido']);
         final pista = n(d['pista_importe']);
         final luz = n(d['luz_importe']);
@@ -739,7 +752,7 @@ class _Costes extends ConsumerWidget {
                     : trf(d['pista_periodo'] == 'mes' ? 'Pista: {e} al mes' : 'Pista: {e} por partido', {'e': euros(pista)})),
                 subtitle: Text(luz == null ? tr('Sin suplemento de luz') : trf('Luz: +{e} por partido', {'e': euros(luz)})),
                 trailing: const Icon(Icons.edit_outlined),
-                onTap: () => context.push('/liga/convocatoria'),
+                onTap: () => context.push('/liga/pagos'),
               ),
             ),
             if (media != null)
@@ -755,6 +768,7 @@ class _Costes extends ConsumerWidget {
             if (meses.isEmpty) const Tx('Aún no hay partidos.'),
             for (final m in meses)
               Card(
+                color: _esEsteMes(m['mes'] as String) ? cs.primaryContainer.withValues(alpha: 0.35) : null,
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -802,17 +816,32 @@ class _Costes extends ConsumerWidget {
                         ),
                       ),
                     ]),
+                    if (_esEsteMes(m['mes'] as String) && m['real'] == null)
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: TextButton.icon(
+                          icon: const Icon(Icons.receipt_long_outlined, size: 18),
+                          label: const Tx('Apuntar la factura'),
+                          onPressed: () => DefaultTabController.of(context).animateTo(2),
+                        ),
+                      ),
                   ]),
                 ),
               ),
             const SizedBox(height: 8),
-            Tx('Estimado = precio de la pista + luz + extras de cada partido. Al apuntar la factura del mes en «Facturas», '
-                'se compara con lo estimado.', style: t.bodySmall),
+            const AyudaTexto('Estimado = precio de la pista + luz + extras de cada partido. Al apuntar la factura del mes en «Facturas», '
+                'se compara con lo estimado.'),
           ]),
         );
       },
     );
   }
+}
+
+bool _esEsteMes(String mes) {
+  final d = DateTime.parse(mes);
+  final h = DateTime.now();
+  return d.year == h.year && d.month == h.month;
 }
 
 class _Cifra extends StatelessWidget {

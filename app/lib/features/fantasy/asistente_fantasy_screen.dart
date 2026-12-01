@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/idioma.dart';
+import '../../core/ui.dart';
 import '../../core/utils.dart';
 import '../../data/models.dart';
 import '../../data/models_fantasy.dart';
@@ -219,8 +220,8 @@ class _AsistenteFantasyScreenState extends ConsumerState<AsistenteFantasyScreen>
         subtitle: Text(trf('{c} copias por jugador ahora', {'c': l.fantasy.copiasPorJugador})),
         isActive: _paso >= 1,
         content: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Tx('Las copias se calculan solas: siempre hay suficientes para que cada mánager tenga la alineación '
-              'completa y un reserva. Un mánager no puede tener dos copias del mismo jugador.', style: t.bodySmall),
+          const AyudaTexto('Las copias se calculan solas: siempre hay suficientes para que cada mánager tenga la alineación '
+              'completa y un reserva. Un mánager no puede tener dos copias del mismo jugador.'),
           const SizedBox(height: 8),
           _radio('clasico', _modoCopias, 'Copias iguales', 'Todas las copias valen y puntúan lo mismo.', (v) => _modoCopias = v),
           _radio('rareza', _modoCopias, 'Ediciones (rareza)',

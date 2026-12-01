@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'aviso_admin.dart';
 import '../../core/idioma.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -353,6 +354,12 @@ class _AjustesLigaScreenState extends ConsumerState<AjustesLigaScreen> {
           opcion(Icons.checkroom, 'Equipaciones', 'Qué lleva cada equipo (p. ej. blanco y color)', '/liga/equipaciones'),
         ]),
         grupo('Jugadores'),
+        Opcion(
+          icono: Icons.campaign_outlined,
+          titulo: 'Enviar un aviso a la liga',
+          texto: 'Un mensaje tuyo a todos: notificación en el móvil o al grupo de WhatsApp',
+          onTap: () => enviarAvisoAdmin(context, ligaId: mi.liga.id),
+        ),
         if (Contactos.disponible)
           Opcion(
             icono: Icons.contacts_outlined,
@@ -383,10 +390,19 @@ class _AjustesLigaScreenState extends ConsumerState<AjustesLigaScreen> {
             onTap: () => regenerarCodigoLiga(context, ref, mi),
           ),
         ]),
+        // 0076: los pagos, en su propio bloque (lo que se configura una vez). Lo de cada mes está en Caja › Gestionar.
+        grupo('Pagos'),
+        opcion(
+            Icons.payments_outlined,
+            'Precio de la pista y reparto',
+            mi.liga.pistaImporte == null
+                ? tr('Sin precio de la pista')
+                : trf(mi.liga.pistaPeriodo == 'mes' ? 'Pista: {e} al mes' : 'Pista: {e} por partido', {'e': euros(mi.liga.pistaImporte!)}),
+            '/liga/pagos'),
         grupo('Partidos'),
         opcion(Icons.event_repeat, 'Programar temporada', 'Partidos recurrentes entre dos fechas', '/temporada'),
-        opcion(Icons.how_to_reg_outlined, 'Convocatoria y cobro',
-            '${tr(modosConvocatoria.firstWhere((m) => m.$1 == mi.liga.modoConvocatoria, orElse: () => modosConvocatoria.first).$2)} · ${tr('lista de espera y cobro')}',
+        opcion(Icons.how_to_reg_outlined, 'Convocatoria y equipos',
+            tr(modosConvocatoria.firstWhere((m) => m.$1 == mi.liga.modoConvocatoria, orElse: () => modosConvocatoria.first).$2),
             '/liga/convocatoria'),
         mas([
           Opcion(

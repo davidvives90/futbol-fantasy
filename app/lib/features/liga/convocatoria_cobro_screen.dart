@@ -9,8 +9,12 @@ import '../../data/providers.dart';
 import '../../data/repos/ligas_repo.dart';
 
 /// Ajustes del admin (v0.3): orden de la lista de espera, modo de cobro y precio de reservas/invitados.
+/// 0076: la misma pantalla en dos: «Convocatoria y equipos» y «Pagos» (precio de la pista y reparto).
 class ConvocatoriaCobroScreen extends ConsumerStatefulWidget {
-  const ConvocatoriaCobroScreen({super.key});
+  const ConvocatoriaCobroScreen({super.key, this.seccion = 'convocatoria'});
+
+  /// 'convocatoria' | 'pagos'
+  final String seccion;
 
   @override
   ConsumerState<ConvocatoriaCobroScreen> createState() => _ConvocatoriaCobroScreenState();
@@ -149,8 +153,9 @@ class _ConvocatoriaCobroScreenState extends ConsumerState<ConvocatoriaCobroScree
 
     return Scaffold(
       bottomNavigationBar: BarraGuardar(onGuardar: _guardando ? null : () => _guardar(l.id), guardando: _guardando),
-      appBar: AppBar(title: const Tx('Convocatoria y cobro')),
+      appBar: AppBar(title: Tx(widget.seccion == 'pagos' ? 'Pagos' : 'Convocatoria y equipos')),
       body: ListView(padding: const EdgeInsets.all(16), children: [
+        if (widget.seccion != 'pagos') ...[
         Tx('Cómo se apunta la gente', style: t.titleMedium),
         const SizedBox(height: 4),
         for (final (v, titulo, sub) in modosConvocatoria)
@@ -165,7 +170,7 @@ class _ConvocatoriaCobroScreenState extends ConsumerState<ConvocatoriaCobroScree
                 Tx('Actual', style: t.labelSmall?.copyWith(color: Theme.of(context).colorScheme.primary)),
               ],
             ]),
-            subtitle: _modo == v ? Text(tr(sub)) : null, // 0069: la explicación solo de la opción elegida
+            trailing: IconoAyuda(sub, titulo: titulo), // la explicación, a un toque
             onTap: () => setState(() {
               _modo = v;
               if (v == 'minimo') _minimo ??= (mi.liga.plazas * 0.8).round().clamp(4, 60);
@@ -225,7 +230,7 @@ class _ConvocatoriaCobroScreenState extends ConsumerState<ConvocatoriaCobroScree
             leading: Icon(_modoEquipos == v ? Icons.radio_button_checked : Icons.radio_button_off,
                 color: _modoEquipos == v ? Theme.of(context).colorScheme.primary : null),
             title: Text(tr(titulo)),
-            subtitle: _modoEquipos == v ? Text(tr(sub)) : null,
+            trailing: IconoAyuda(sub, titulo: titulo),
             onTap: () => setState(() => _modoEquipos = v),
           ),
         if (_modoEquipos == 'capitanes')
@@ -236,12 +241,12 @@ class _ConvocatoriaCobroScreenState extends ConsumerState<ConvocatoriaCobroScree
             texto: (v) => '$v',
             onCambio: (v) => setState(() => _capitanes = v),
           ),
-        const Divider(height: 32),
+        ],
+        if (widget.seccion == 'pagos') ...[
         // 0074: primero lo que cuesta el campo; después, cómo se reparte
         Tx('Precio de la pista', style: t.titleMedium),
         const SizedBox(height: 4),
-        Tx('Lo que cobra el campo. Con esto la app calcula el coste de cada partido y lo que paga cada uno.',
-            style: t.bodySmall),
+        const AyudaTexto('Lo que cobra el campo. Con esto la app calcula el coste de cada partido y lo que paga cada uno.'),
         const SizedBox(height: 10),
         SegmentedButton<String>(
           showSelectedIcon: false,
@@ -272,7 +277,7 @@ class _ConvocatoriaCobroScreenState extends ConsumerState<ConvocatoriaCobroScree
             groupValue: _modoCobro,
             onChanged: (x) => setState(() => _modoCobro = x!),
             title: Text(tr(titulo)),
-            subtitle: _modoCobro == v ? Text(tr(sub)) : null,
+            secondary: IconoAyuda(sub, titulo: titulo),
           ),
         if (_modoCobro == 'tarifa_plana')
           _CampoEuros(controller: _tarifa, etiqueta: 'Tarifa por jugador y partido'),
@@ -326,7 +331,7 @@ class _ConvocatoriaCobroScreenState extends ConsumerState<ConvocatoriaCobroScree
           child: Tx('Si alguien que iba se borra el mismo día del partido, paga la multa y va al bote.', style: t.bodySmall),
         ),
         const SizedBox(height: 24),
-        Tx('Pagos', style: t.titleMedium),
+        Tx('Cobro a los jugadores', style: t.titleMedium),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: TextField(
@@ -353,6 +358,7 @@ class _ConvocatoriaCobroScreenState extends ConsumerState<ConvocatoriaCobroScree
             onChanged: (v) => setState(() => _recordatorio = v ?? _recordatorio),
           ),
         ),
+        ],
       ]),
     );
   }

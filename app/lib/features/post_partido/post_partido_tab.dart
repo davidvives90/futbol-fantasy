@@ -413,6 +413,9 @@ class _PostPartidoTabState extends ConsumerState<PostPartidoTab> {
             label: const Tx('Corregir'),
           ),
         ),
+        const SizedBox(height: 24),
+        // Quién falta por votar; cualquiera puede recordárselo (aviso o WhatsApp)
+        ParticipacionParte(partidoId: p.id),
       ]);
     }
 

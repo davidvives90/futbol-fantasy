@@ -107,6 +107,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/asistencia', builder: (_, __) => const AsistenciaScreen()),
       GoRoute(path: '/liga/reglas', builder: (_, __) => const ReglasScreen()),
       GoRoute(path: '/liga/convocatoria', builder: (_, __) => const ConvocatoriaCobroScreen()),
+      GoRoute(path: '/liga/pagos', builder: (_, __) => const ConvocatoriaCobroScreen(seccion: 'pagos')),
       GoRoute(path: '/temporada', builder: (_, __) => const TemporadaScreen()),
       GoRoute(
         path: '/unirse',

@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/avatar.dart';
+import '../../core/ui.dart';
 import '../../core/idioma.dart';
 import '../../core/utils.dart';
 import '../../data/models.dart';
@@ -62,7 +63,7 @@ class _SubastasPanelState extends ConsumerState<SubastasPanel> {
         title: Text(trf('Pujar por {n}', {'n': nombre})),
         content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(s.ciega
-              ? tr('Subasta ciega: nadie ve las pujas de los demás. Puedes cambiar la tuya hasta el cierre.')
+              ? tr('Subasta ciega: nadie ve las pujas de los demás. Puedes subir o bajar la tuya hasta el cierre.')
               : trf('Subasta abierta: mínimo {m}. Si pujas en los 2 últimos minutos, se alarga 2 minutos.',
                   {'m': millones(s.minimo)})),
           const SizedBox(height: 12),
@@ -157,7 +158,8 @@ class _SubastasPanelState extends ConsumerState<SubastasPanel> {
                             if (!s.ciega && s.mejor != null) trf('mejor {x}', {'x': millones(s.mejor)}),
                             trf('{n} pujas', {'n': s.numPujas}),
                             if (s.miPuja != null) trf('tu puja {x}', {'x': millones(s.miPuja)}),
-                            if (s.voyGanando == true) tr('¡vas ganando!'),
+                            // En la ciega solo se sabe tu puja y cuántas hay: nada de quién va ganando
+                            if (!s.ciega && s.voyGanando == true) tr('¡vas ganando!'),
                           ].join(' · ')
                         : s.estado == 'adjudicada'
                             ? trf('Para {g} por {x}', {'g': miembros[s.ganadorId]?.nombre ?? '…', 'x': millones(s.importe)})
@@ -174,7 +176,9 @@ class _SubastasPanelState extends ConsumerState<SubastasPanel> {
                             : const Icon(Icons.hourglass_top))
                         : s.abierta
                         ? FilledButton.tonal(
-                            onPressed: s.voyGanando == true ? null : () => _pujar(s, miembros[s.jugadorId]?.nombre ?? ''),
+                            onPressed: !s.ciega && s.voyGanando == true
+                                ? null
+                                : () => _pujar(s, miembros[s.jugadorId]?.nombre ?? ''),
                             child: Text(s.miPuja == null ? tr('Pujar') : tr('Cambiar')),
                           )
                         : Icon(s.estado == 'adjudicada' ? Icons.check_circle : Icons.remove_circle_outline,
@@ -257,8 +261,8 @@ class DraftPanel extends ConsumerWidget {
                 ),
               ]),
               if (dr == null) ...[
-                Tx('Todos empiezan sin jugadores. Cuando el administrador lo inicie, cada mánager elige por turnos '
-                    '(1-2-3, 3-2-1…) pagando el precio de la copia.', style: t.bodySmall),
+                const AyudaTexto('Todos empiezan sin jugadores. Cuando el administrador lo inicie, cada mánager elige por turnos '
+                    '(1-2-3, 3-2-1…) pagando el precio de la copia.'),
                 if (mi.soyAdmin)
                   Padding(
                     padding: const EdgeInsets.only(top: 8),
