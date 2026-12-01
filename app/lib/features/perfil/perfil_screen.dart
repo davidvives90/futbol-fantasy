@@ -18,6 +18,8 @@ import '../../data/providers.dart';
 import '../master/master_screen.dart';
 import '../shell/home_shell.dart';
 import '../stats/ficha_screen.dart';
+import '../../core/cache.dart';
+import 'avisos_prefs_screen.dart';
 import '../../core/guias.dart';
 import '../../core/ui.dart';
 
@@ -193,6 +195,12 @@ class PerfilCuerpo extends ConsumerWidget {
             ),
           ),
         ),
+        Opcion(
+          icono: Icons.notifications_active_outlined,
+          titulo: 'Avisos',
+          texto: 'Qué te llega al momento, en resumen o nada',
+          onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AvisosPrefsScreen())),
+        ),
         if (mi.liga.fantasyActivo || mi.liga.porraActiva)
           SwitchListTile(
             secondary: const Icon(Icons.visibility_off_outlined),
@@ -249,6 +257,7 @@ class PerfilCuerpo extends ConsumerWidget {
             if (!await confirmar(context, 'Cerrar sesión', '¿Seguro que quieres salir?')) return;
             await ref.read(ligaActivaIdProvider.notifier).elegir(null);
             await Push.desactivar();
+            await CacheLocal.borrar();
             await sb.auth.signOut();
           },
         ),

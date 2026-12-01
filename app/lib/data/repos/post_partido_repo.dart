@@ -1,3 +1,4 @@
+import '../../core/analitica.dart';
 import '../../core/supabase.dart';
 import '../models.dart';
 
@@ -60,6 +61,7 @@ class PostPartidoRepo {
       'p_mvp': mvp,
       if (podio != null) 'p_podio': podio,
     });
+    Analitica.evento('votar_ok');
   }
 
   /// Lo que este jugador ya envió (solo lo suyo), para reabrir y corregir.

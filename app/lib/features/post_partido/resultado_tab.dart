@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../core/idioma.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/compartir.dart';
 import '../../core/theme.dart';
 import '../caja/bote_tab.dart' show DesgloseCobro;
 import '../../core/utils.dart';
@@ -81,6 +82,13 @@ class ResultadoTab extends ConsumerWidget {
                 .push(MaterialPageRoute(builder: (_) => ResumenJornadaScreen(partidoId: partido.id))),
             icon: const Icon(Icons.summarize_outlined),
             label: const Tx('Resumen de la jornada: por qué sumó cada uno'),
+          ),
+          const SizedBox(height: 8),
+          // 0070: la crónica para el grupo, a un toque
+          FilledButton.icon(
+            onPressed: () => compartirPartidoId(context, partido.id, mi.liga),
+            icon: const Icon(Icons.ios_share),
+            label: const Tx('Compartir la crónica en el grupo'),
           ),
           const SizedBox(height: 12),
           ParticipacionParte(partidoId: partido.id, abierto: false),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/analitica.dart';
 import '../../core/ventajas.dart';
 import '../../core/idioma.dart';
 import 'package:flutter/services.dart';
@@ -322,7 +323,10 @@ class _PostPartidoTabState extends ConsumerState<PostPartidoTab> {
   // ---------------------------------------------------------------- UI
 
   @override
-  Widget build(BuildContext context) => SinPublicidad(child: _contenido(context));
+  Widget build(BuildContext context) {
+    Analitica.evento('votar_abrir', unaVez: true, clave: widget.partido.id);
+    return SinPublicidad(child: _contenido(context));
+  }
 
   Widget _contenido(BuildContext context) {
     final p = widget.partido;

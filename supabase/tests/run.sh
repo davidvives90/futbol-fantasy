@@ -82,3 +82,4 @@ PGOPTIONS="" aplicar tests/escenario_ux_0063.sql
 PGOPTIONS="" aplicar tests/escenario_asistencia_0064.sql
 PGOPTIONS="" aplicar tests/escenario_asistencia_0065.sql
 PGOPTIONS="" aplicar tests/escenario_tesoreria_0068.sql
+PGOPTIONS="" aplicar tests/escenario_avisos_0070.sql

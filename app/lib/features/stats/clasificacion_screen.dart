@@ -124,8 +124,8 @@ class _Lista extends StatelessWidget {
     final filas = datos.where((r) => r.partidos >= ranking.minPartidos && ranking.valor(r) > 0).toList()
       ..sort((a, b) => ranking.valor(b).compareTo(ranking.valor(a)));
     if (filas.isEmpty) {
-      return ListView(children: const [
-        SizedBox(height: 360, child: Vacio('Se rellena sola al cerrar el primer partido: puntos, goles, MVP y racha de cada uno.', titulo: 'Aún no hay clasificación', icono: Icons.leaderboard_outlined)),
+      return ListView(children: [
+        SizedBox(height: 360, child: Vacio('Se rellena sola al cerrar el primer partido: puntos, goles, MVP y racha de cada uno.', titulo: 'Aún no hay clasificación', icono: Icons.leaderboard_outlined, accion: 'Ver los partidos', onAccion: () => context.go('/partidos'))),
       ]);
     }
 

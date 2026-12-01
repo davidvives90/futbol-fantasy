@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/celebracion.dart';
+import '../../core/compartir.dart';
 import '../../core/equipaciones.dart';
 import '../../core/idioma.dart';
 import '../../core/supabase.dart';
 import '../../core/theme.dart';
 import '../../core/utils.dart';
+import '../../data/providers.dart';
 import '../shell/sincronizacion.dart';
 
 /// 0063: quién ha votado y quién falta, y el podio con su desglose.
@@ -148,7 +151,15 @@ class ResumenJornadaScreen extends ConsumerWidget {
     final cs = Theme.of(context).colorScheme;
     String m(num x) => '${x.toStringAsFixed(x == x.roundToDouble() ? 0 : 1).replaceAll('.', ',')} M';
     return Scaffold(
-      appBar: AppBar(title: const Tx('Resumen de la jornada')),
+      appBar: AppBar(title: const Tx('Resumen de la jornada'), actions: [
+        // 0070: la crónica (imagen o texto) lista para el grupo de WhatsApp
+        if (ref.watch(ligaActualProvider) != null)
+          IconButton(
+            tooltip: tr('Compartir crónica'),
+            icon: const Icon(Icons.ios_share),
+            onPressed: () => compartirPartidoId(context, partidoId, ref.read(ligaActualProvider)!.liga),
+          ),
+      ]),
       body: datos.when(
         loading: () => const Cargando(),
         error: (e, _) => ErrorVista(e, onRetry: () => ref.invalidate(resumenJornadaProvider(partidoId))),
@@ -158,6 +169,13 @@ class ResumenJornadaScreen extends ConsumerWidget {
           final man = [for (final x in (d['managers'] as List? ?? const [])) Map<String, dynamic>.from(x as Map)];
           final mvp = [for (final x in (d['mvp'] as List? ?? const [])) '$x'];
           final porra = d['porra'] == null ? null : Map<String, dynamic>.from(d['porra'] as Map);
+          // 0070: ¡eres el MVP! (confeti, una vez por partido)
+          final yo = ref.read(ligaActualProvider)?.yo.id;
+          if (d['estado'] == 'cerrado' && jug.any((j) => j['es_mvp'] == true && j['miembro_id'] == yo)) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (context.mounted) Celebracion.unaVez(context, 'mvp_$partidoId');
+            });
+          }
           final bote = d['bote'] == null ? null : Map<String, dynamic>.from(d['bote'] as Map);
           return ListView(padding: const EdgeInsets.all(16), children: [
             if (d['estado'] != 'cerrado')
@@ -169,10 +187,25 @@ class ResumenJornadaScreen extends ConsumerWidget {
                   subtitle: Tx('Los puntos se calculan al cerrar el partido.'),
                 ),
               ),
+            // 0070: el marcador se cuenta como en la tele
             for (final e in enc)
-              Center(
-                child: Text('${nombreEquipo(context, (e['local'] as num).toInt())}  ${e['goles_local'] ?? '-'} – ${e['goles_visitante'] ?? '-'}  ${nombreEquipo(context, (e['visitante'] as num).toInt())}',
-                    style: t.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                  Flexible(child: Text(nombreEquipo(context, (e['local'] as num).toInt()), textAlign: TextAlign.end, style: t.titleMedium)),
+                  const SizedBox(width: 12),
+                  if (e['goles_local'] != null)
+                    NumeroAnimado((e['goles_local'] as num).toInt(), style: t.displaySmall?.copyWith(fontWeight: FontWeight.w900))
+                  else
+                    Text('-', style: t.displaySmall),
+                  Text(' – ', style: t.displaySmall?.copyWith(fontWeight: FontWeight.w900)),
+                  if (e['goles_visitante'] != null)
+                    NumeroAnimado((e['goles_visitante'] as num).toInt(), style: t.displaySmall?.copyWith(fontWeight: FontWeight.w900))
+                  else
+                    Text('-', style: t.displaySmall),
+                  const SizedBox(width: 12),
+                  Flexible(child: Text(nombreEquipo(context, (e['visitante'] as num).toInt()), style: t.titleMedium)),
+                ]),
               ),
             if (mvp.isNotEmpty)
               Padding(

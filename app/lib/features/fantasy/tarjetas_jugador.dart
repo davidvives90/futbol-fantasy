@@ -194,7 +194,56 @@ class TarjetaJugadorLista extends StatelessWidget {
   }
 }
 
+/// 0070: nivel de la carta según lo jugado. Sube con partidos y rendimiento:
+/// bronce (empezando) → plata (5+ partidos y 6+ pts/partido) → oro (10+ partidos y 10+ pts/partido) → MVP (3+ MVP y oro).
+enum NivelCarta { bronce, plata, oro, mvp }
+
+NivelCarta nivelCarta(ResumenFantasy? r) {
+  if (r == null || r.partidos < 5 || r.media < 6) return NivelCarta.bronce;
+  if (r.partidos < 10 || r.media < 10) return NivelCarta.plata;
+  if (r.mvps >= 3) return NivelCarta.mvp;
+  return NivelCarta.oro;
+}
+
+/// (colores del degradado, nombre, cuánto falta para el siguiente nivel)
+({List<Color> colores, String nombre, String? siguiente}) estiloCarta(ResumenFantasy? r) {
+  final n = nivelCarta(r);
+  final p = r?.partidos ?? 0;
+  final m = r?.media ?? 0;
+  String? falta(int partidos, double media) {
+    final cosas = <String>[
+      if (p < partidos) trf('{n} partidos más', {'n': partidos - p}),
+      if (m < media) trf('subir a {m} pts/partido', {'m': media.toStringAsFixed(0)}),
+    ];
+    return cosas.isEmpty ? null : cosas.join(tr(' y '));
+  }
+
+  return switch (n) {
+    NivelCarta.bronce => (
+        colores: const [Color(0xFF6B3E1F), Color(0xFFA0643A), Color(0xFFCD8F5C)],
+        nombre: 'Bronce',
+        siguiente: falta(5, 6),
+      ),
+    NivelCarta.plata => (
+        colores: const [Color(0xFF5E6670), Color(0xFF9AA3AD), Color(0xFFD4DAE0)],
+        nombre: 'Plata',
+        siguiente: falta(10, 10),
+      ),
+    NivelCarta.oro => (
+        colores: const [Color(0xFF7A5300), Color(0xFFC9940F), Color(0xFFF2C94C)],
+        nombre: 'Oro',
+        siguiente: (r?.mvps ?? 0) < 3 ? trf('{n} MVP más', {'n': 3 - (r?.mvps ?? 0)}) : null,
+      ),
+    NivelCarta.mvp => (
+        colores: const [Color(0xFF1E3A5F), Color(0xFF5B3F8C), Color(0xFFF2A229)],
+        nombre: 'MVP',
+        siguiente: null,
+      ),
+  };
+}
+
 /// Carta del jugador (cabecera de su ficha): foto, nombre, media en grande, rango, posición, valor y números clave.
+/// 0070: su color cambia con el nivel (bronce, plata, oro, MVP) y dice qué falta para el siguiente.
 class CartaJugador extends StatelessWidget {
   const CartaJugador({super.key, required this.miembro, this.precio, this.variacion, this.resumen, this.valoracion});
   final Miembro? miembro;
@@ -206,7 +255,6 @@ class CartaJugador extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
     final r = resumen;
     final media = r?.media ?? 0;
     const blanco = Colors.white;
@@ -216,15 +264,12 @@ class CartaJugador extends StatelessWidget {
             Text(tr(etiqueta), style: TextStyle(color: blanco.withValues(alpha: 0.8), fontSize: 11)),
           ]),
         );
+    final estilo = estiloCarta(r);
     return Container(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(22),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color.lerp(cs.primary, Colors.black, 0.35)!, cs.primary, Color.lerp(cs.primary, cs.tertiary, 0.5)!],
-        ),
-        boxShadow: [BoxShadow(color: cs.primary.withValues(alpha: 0.35), blurRadius: 16, offset: const Offset(0, 6))],
+        gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: estilo.colores),
+        boxShadow: [BoxShadow(color: estilo.colores[1].withValues(alpha: 0.4), blurRadius: 16, offset: const Offset(0, 6))],
       ),
       padding: const EdgeInsets.fromLTRB(18, 18, 18, 14),
       child: Column(children: [
@@ -242,6 +287,17 @@ class CartaJugador extends StatelessWidget {
                 child: Text(miembro!.rango.etiqueta.toUpperCase(),
                     style: const TextStyle(color: blanco, fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 0.6)),
               ),
+            const SizedBox(height: 6),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.25), borderRadius: BorderRadius.circular(6)),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                const Icon(Icons.workspace_premium, color: blanco, size: 14),
+                const SizedBox(width: 3),
+                Text(tr(estilo.nombre).toUpperCase(),
+                    style: const TextStyle(color: blanco, fontSize: 11, fontWeight: FontWeight.w900, letterSpacing: 0.6)),
+              ]),
+            ),
           ]),
           const Spacer(),
           Container(
@@ -304,6 +360,11 @@ class CartaJugador extends StatelessWidget {
           dato('${r?.mvps ?? 0}', 'MVP'),
           dato(r?.nota == null ? '–' : _num(r!.nota!), 'Estrellas'),
         ]),
+        if (estilo.siguiente != null) ...[
+          const SizedBox(height: 10),
+          Text(trf('Para la siguiente carta: {f}', {'f': estilo.siguiente!}),
+              textAlign: TextAlign.center, style: TextStyle(color: blanco.withValues(alpha: 0.9), fontSize: 12)),
+        ],
       ]),
     );
   }

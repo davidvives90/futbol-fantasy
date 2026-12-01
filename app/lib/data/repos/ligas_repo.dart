@@ -1,3 +1,4 @@
+import '../../core/cache.dart';
 import '../../core/supabase.dart';
 import '../models.dart';
 
@@ -21,11 +22,11 @@ class LigasRepo {
   static Future<List<MiLiga>> misLigas() async {
     final uid = uidActual;
     if (uid == null) return [];
-    final rows = await sb
+    final rows = await CacheLocal.filas('mis_ligas_$uid', () async => List<Map<String, dynamic>>.from(await sb
         .from('miembros')
         .select('${Miembro.select}, liga:ligas!miembros_liga_id_fkey(*)')
         .eq('perfil_id', uid)
-        .eq('estado', 'activo');
+        .eq('estado', 'activo')));
     return [
       for (final r in rows) MiLiga(Liga.fromMap(r['liga'] as Map<String, dynamic>), Miembro.fromMap(r)),
     ]..sort((a, b) => a.liga.nombre.compareTo(b.liga.nombre));
@@ -70,7 +71,8 @@ class LigasRepo {
   // ---- Miembros y administración ------------------------------------------
 
   static Future<List<Miembro>> miembros(String ligaId) async {
-    final rows = await sb.from('miembros').select(Miembro.select).eq('liga_id', ligaId).order('unido_en', ascending: true);
+    final rows = await CacheLocal.filas('miembros_$ligaId', () async => List<Map<String, dynamic>>.from(
+        await sb.from('miembros').select(Miembro.select).eq('liga_id', ligaId).order('unido_en', ascending: true)));
     return [for (final r in rows) Miembro.fromMap(r)];
   }
 

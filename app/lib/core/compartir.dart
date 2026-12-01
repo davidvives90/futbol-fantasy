@@ -15,6 +15,43 @@ final _diaHora = DateFormat("EEEE d 'de' MMMM · HH:mm", 'es');
 
 /// Texto para WhatsApp de un partido, según en qué punto esté:
 /// convocatoria (quién va y cuántos faltan) → equipos hechos → resultado con goleadores y MVP.
+/// 0070: titular de la crónica a partir del resultado (goleada, empate, por la mínima, hat-trick…).
+String? fraseJornada(Map<String, dynamic> r, Liga liga) {
+  final encuentros = [for (final e in (r['encuentros'] as List? ?? const [])) Map<String, dynamic>.from(e as Map)]
+      .where((e) => e['goles_local'] != null && e['goles_visitante'] != null)
+      .toList();
+  if (encuentros.isEmpty) return null;
+  String equipo(dynamic n) {
+    final i = int.parse('$n') - 1;
+    return i >= 0 && i < liga.equipaciones.length ? liga.equipaciones[i].nombre : trf('Equipo {n}', {'n': n});
+  }
+
+  final goleadores = [for (final g in (r['goleadores'] as List? ?? const [])) Map<String, dynamic>.from(g as Map)];
+  final hat = goleadores.where((g) => ((g['goles'] as num?) ?? 0) >= 3).firstOrNull;
+  if (hat != null) return trf('¡Hat-trick de {n}!', {'n': hat['nombre']});
+  final e = encuentros.first;
+  final gl = (e['goles_local'] as num).toInt(), gv = (e['goles_visitante'] as num).toInt();
+  final ganador = gl > gv ? equipo(e['local']) : equipo(e['visitante']);
+  final dif = (gl - gv).abs();
+  if (dif == 0) return gl == 0 ? tr('Empate sin goles: ganaron las defensas') : trf('Empate a {g}: nadie quiso perder', {'g': gl});
+  if (dif >= 5) return trf('Paliza de {e}', {'e': ganador});
+  if (dif >= 3) return trf('Goleada de {e}', {'e': ganador});
+  if (dif == 1 && gl + gv >= 9) return trf('Partidazo: {e} gana por la mínima', {'e': ganador});
+  if (dif == 1) return trf('{e} gana por la mínima', {'e': ganador});
+  return trf('Victoria de {e}', {'e': ganador});
+}
+
+/// Compartir la crónica de un partido por su id (resumen de la jornada, resultado…).
+Future<void> compartirPartidoId(BuildContext context, String partidoId, Liga liga) async {
+  try {
+    final r = Map<String, dynamic>.from(await sb.rpc('resumen_compartir', params: {'p_partido': partidoId}) as Map);
+    if (!context.mounted) return;
+    await compartirTexto(context, textoPartido(r, liga, partidoId), tarjeta: TarjetaPartido(r: r, liga: liga));
+  } catch (e) {
+    if (context.mounted) mostrarError(context, e);
+  }
+}
+
 String textoPartido(Map<String, dynamic> r, Liga liga, String partidoId) {
   final b = StringBuffer();
   final fecha = DateTime.parse(r['fecha'] as String).toLocal();
@@ -37,6 +74,11 @@ String textoPartido(Map<String, dynamic> r, Liga liga, String partidoId) {
   b.writeln();
 
   if (jugados.isNotEmpty) {
+    final frase = fraseJornada(r, liga);
+    if (frase != null) {
+      b.writeln('📰 *${tr('Crónica de la jornada')}*: $frase');
+      b.writeln();
+    }
     for (final e in jugados) {
       b.writeln('🏁 *${equipo(e['local'])} ${e['goles_local']} – ${e['goles_visitante']} ${equipo(e['visitante'])}*');
     }
@@ -295,7 +337,17 @@ class TarjetaPartido extends StatelessWidget {
     if (jugados.isNotEmpty) {
       final goleadores = [for (final g in (r['goleadores'] as List? ?? const [])) Map<String, dynamic>.from(g as Map)];
       final mvp = [for (final m in (r['mvp'] as List? ?? const [])) '$m'];
+      final frase = fraseJornada(r, liga);
       contenido = Column(children: [
+        Text(tr('CRÓNICA DE LA JORNADA'),
+            style: const TextStyle(color: _oro, fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 2.5)),
+        if (frase != null) ...[
+          const SizedBox(height: 6),
+          Text(frase,
+              textAlign: TextAlign.center,
+              style: blanco.copyWith(fontSize: 22, fontWeight: FontWeight.w900, height: 1.15)),
+        ],
+        const SizedBox(height: 10),
         for (final e in jugados)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 6),
@@ -385,17 +437,26 @@ class TarjetaPartido extends StatelessWidget {
       ]);
     }
 
-    final cap = DateFormat("EEEE d MMM · HH:mm", 'es').format(fecha);
+    final cap = DateFormat("EEEE d MMM · HH:mm", idiomaActual).format(fecha);
+    // Con color propio, la tarjeta lleva el de la liga (oscurecido para que el texto se lea)
+    final base = liga.colorPropio == null ? _verde : Color.lerp(liga.colorPropio, Colors.black, 0.35)!;
     return Container(
       width: 360,
       padding: const EdgeInsets.fromLTRB(20, 18, 20, 16),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [_verde, _verdeOscuro]),
+        gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [base, _verdeOscuro]),
         borderRadius: BorderRadius.circular(20),
       ),
       child: Column(mainAxisSize: MainAxisSize.min, children: [
         Row(children: [
-          const Text('⚽', style: TextStyle(fontSize: 18)),
+          if (liga.logoUrl != null)
+            ClipRRect(
+              borderRadius: BorderRadius.circular(6),
+              child: Image.network(liga.logoUrl!, width: 26, height: 26, fit: BoxFit.cover,
+                  errorBuilder: (_, __, ___) => const Text('⚽', style: TextStyle(fontSize: 18))),
+            )
+          else
+            const Text('⚽', style: TextStyle(fontSize: 18)),
           const SizedBox(width: 8),
           Expanded(
             child: Text('${r['liga']}', overflow: TextOverflow.ellipsis,

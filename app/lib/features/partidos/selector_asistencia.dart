@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../core/celebracion.dart';
 import '../../core/idioma.dart';
 import '../../core/theme.dart';
 import '../../core/utils.dart';
@@ -33,6 +34,7 @@ class SelectorAsistencia extends StatelessWidget {
     HapticFeedback.selectionClick();
     final ok = await ejecutar(context, () => PartidosRepo.cambiarEstado(partido.id, mi.yo.id, nuevo));
     if (!ok || !context.mounted) return;
+    if (nuevo == EstadoInscripcion.confirmado) Celebracion.confeti(context, grande: false);
     if (antes == null) {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()

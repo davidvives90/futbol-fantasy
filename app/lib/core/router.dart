@@ -1,3 +1,4 @@
+import '../features/onboarding/bienvenida_jugador_screen.dart';
 import '../features/buscar/buscador_screen.dart';
 import 'dart:async';
 
@@ -110,6 +111,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, state) => UnirseScreen(codigoInicial: state.uri.queryParameters['codigo']),
       ),
       GoRoute(path: '/buscar', builder: (_, __) => const BuscadorScreen()),
+      GoRoute(path: '/bienvenida', builder: (_, __) => const BienvenidaJugadorScreen()),
       GoRoute(path: '/buscar-ligas', builder: (_, __) => const BuscarLigasScreen()),
       // Perfil sale de la barra inferior (se abre desde el avatar de la barra superior).
       GoRoute(path: '/perfil', builder: (_, __) => const PerfilScreen()),

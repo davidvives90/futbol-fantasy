@@ -10,6 +10,7 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'core/cache.dart';
 import 'core/liga_activa.dart';
 import 'core/anuncios.dart';
 import 'core/equipaciones.dart';
@@ -60,6 +61,7 @@ Future<void> _arrancar() async {
   await _paso('Fechas', () => initializeDateFormatting()); // todos los idiomas de la app
   await _paso('Supabase', () => Supabase.initialize(url: Env.supabaseUrl, anonKey: Env.supabaseAnonKey));
   final prefs = await SharedPreferences.getInstance();
+  CacheLocal.prefs = prefs; // 0070: copia de las listas para abrir sin cobertura
   await _paso('Push', Push.iniciar);
   try {
     unawaited(Anuncios.instancia.iniciar(prefs).catchError((_) {}));

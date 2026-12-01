@@ -241,11 +241,34 @@ class Vacio extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.all(32),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Container(
-            width: 88,
-            height: 88,
-            decoration: BoxDecoration(color: cs.primaryContainer.withValues(alpha: 0.6), shape: BoxShape.circle),
-            child: Icon(icono, size: 42, color: cs.onPrimaryContainer),
+          // 0070: pequeña ilustración (anillos, balón y destellos) en lugar de un icono suelto
+          SizedBox(
+            width: 140,
+            height: 120,
+            child: Stack(alignment: Alignment.center, children: [
+              Container(
+                width: 120,
+                height: 120,
+                decoration: BoxDecoration(color: cs.primaryContainer.withValues(alpha: 0.35), shape: BoxShape.circle),
+              ),
+              Container(
+                width: 88,
+                height: 88,
+                decoration: BoxDecoration(color: cs.primaryContainer, shape: BoxShape.circle),
+                child: Icon(icono, size: 44, color: cs.onPrimaryContainer),
+              ),
+              Positioned(
+                right: 8,
+                bottom: 10,
+                child: Container(
+                  padding: const EdgeInsets.all(4),
+                  decoration: BoxDecoration(color: cs.surface, shape: BoxShape.circle),
+                  child: Icon(Icons.sports_soccer, size: 22, color: cs.tertiary),
+                ),
+              ),
+              Positioned(left: 10, top: 14, child: Icon(Icons.auto_awesome, size: 18, color: cs.tertiary)),
+              Positioned(right: 18, top: 4, child: Icon(Icons.circle, size: 7, color: cs.primary.withValues(alpha: 0.5))),
+            ]),
           ),
           const SizedBox(height: 16),
           if (titulo != null) ...[
@@ -255,7 +278,7 @@ class Vacio extends StatelessWidget {
           Text(tr(texto), textAlign: TextAlign.center, style: t.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),
           if (accion != null && onAccion != null) ...[
             const SizedBox(height: 16),
-            FilledButton(onPressed: onAccion, child: Text(tr(accion!))),
+            FilledButton.icon(onPressed: onAccion, icon: const Icon(Icons.arrow_forward, size: 18), label: Text(tr(accion!))),
           ],
         ]),
       ),

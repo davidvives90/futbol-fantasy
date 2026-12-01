@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/analitica.dart';
 import '../../core/idioma.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -55,6 +56,7 @@ class _UnirseScreenState extends ConsumerState<UnirseScreen> {
   }
 
   Future<void> _unirse() async {
+    Analitica.evento('unirse_inicio');
     final codigo = _extraer(_codigo.text);
     if (codigo.length < 4) {
       mostrarError(context, 'Código demasiado corto');
@@ -66,8 +68,9 @@ class _UnirseScreenState extends ConsumerState<UnirseScreen> {
       await ref.read(ligaActivaIdProvider.notifier).elegir(ligaId);
       refrescarLigas(ref);
       if (mounted) {
-        mostrarOk(context, '¡Ya estás dentro!');
-        context.go('/partidos');
+        Analitica.evento('unirse_ok');
+        // 0070: bienvenida con una sola pregunta («¿Vienes al próximo?») en lugar de toda la app de golpe
+        context.go('/bienvenida');
       }
     } catch (e) {
       if (mounted) mostrarError(context, e);

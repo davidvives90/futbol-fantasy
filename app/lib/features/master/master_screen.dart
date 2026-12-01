@@ -3,6 +3,7 @@ import '../../core/idioma.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/supabase.dart';
 import '../../core/theme.dart';
 import '../../core/utils.dart';
 import '../../data/models.dart';
@@ -41,7 +42,7 @@ class MasterScreen extends ConsumerWidget {
       return Scaffold(appBar: AppBar(), body: const Vacio('Solo para la cuenta máster.', icono: Icons.lock_outline));
     }
     return DefaultTabController(
-      length: 6,
+      length: 7,
       child: Scaffold(
         appBar: AppBar(
           title: const Tx('Panel máster'),
@@ -52,9 +53,10 @@ class MasterScreen extends ConsumerWidget {
             Tab(text: 'Usuarios'),
             Tab(text: 'Registro'),
             Tab(text: 'Errores'),
+            Tab(text: 'Uso'),
           ]),
         ),
-        body: const TabBarView(children: [_Resumen(), _Ligas(), _Codigos(), _Usuarios(), _Registro(), _Errores()]),
+        body: const TabBarView(children: [_Resumen(), _Ligas(), _Codigos(), _Usuarios(), _Registro(), _Errores(), _Uso()]),
       ),
     );
   }
@@ -608,5 +610,53 @@ class _MasterLigaScreenState extends ConsumerState<MasterLigaScreen> {
         ]),
       ),
     );
+  }
+}
+
+/// 0070: embudos de uso de los últimos 30 días (anónimo: solo cuántas veces se dio cada paso).
+final _usoProvider = FutureProvider.autoDispose<Map<String, int>>((ref) async {
+  final r = await sb.rpc('embudo_uso', params: {'p_dias': 30});
+  return {for (final e in (r as Map).entries) e.key as String: (e.value as num).toInt()};
+});
+
+class _Uso extends ConsumerWidget {
+  const _Uso();
+
+  static const _embudos = <(String, List<(String, String)>)>[
+    ('Unirse a una liga', [('unirse_inicio', 'Empiezan a unirse'), ('unirse_ok', 'Se unen'), ('bienvenida_entrar', 'Pasan la bienvenida')]),
+    ('Apuntarse', [('apuntarse_confirmado', 'Voy'), ('apuntarse_duda', 'Duda'), ('apuntarse_baja', 'No voy'), ('apuntarse_espera', 'Suplente')]),
+    ('Votar tras el partido', [('votar_abrir', 'Abren la votación'), ('votar_ok', 'Votan')]),
+    ('Pagar', [('pagar_abrir', 'Abren «Pagar»'), ('pagar_ok', 'Avisan del pago')]),
+  ];
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final t = Theme.of(context).textTheme;
+    return _async(ref, ref.watch(_usoProvider), _usoProvider, (d) {
+      return ListView(padding: const EdgeInsets.all(16), children: [
+        Text('Últimos 30 días. Anónimo: no se guarda quién, solo cuántas veces.', style: t.bodySmall),
+        for (final (titulo, pasos) in _embudos) ...[
+          const SizedBox(height: 16),
+          Text(titulo, style: t.titleMedium),
+          ...() {
+            final primero = d[pasos.first.$1] ?? 0;
+            return [
+              for (final (k, etiqueta) in pasos)
+                ListTile(
+                  dense: true,
+                  title: Text(etiqueta),
+                  subtitle: primero == 0
+                      ? null
+                      : LinearProgressIndicator(value: ((d[k] ?? 0) / primero).clamp(0, 1).toDouble(), minHeight: 6),
+                  trailing: Text(
+                    primero == 0 || k == pasos.first.$1 ? '${d[k] ?? 0}' : '${d[k] ?? 0} · ${(100 * (d[k] ?? 0) / primero).round()} %',
+                    style: AppTheme.tabular(t.titleSmall),
+                  ),
+                ),
+            ];
+          }(),
+        ],
+      ]);
+    });
   }
 }

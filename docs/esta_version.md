@@ -1,9 +1,9 @@
 ### Novedades de esta versión
 
-- **Invitar desde la agenda (Android):** en Liga › Invitar, «Elegir de mis contactos». El administrador crea su ficha y le manda su enlace personal por WhatsApp; un jugador le manda el enlace de la liga. La app no lee tu agenda: solo recibe los contactos que eliges.
-- **Insistir a los que no han respondido:** el administrador ve en la tarjeta del partido «3 sin responder» y les manda un aviso con un toque (con los botones Voy / No voy).
-- **Buscador:** lupa arriba para encontrar un jugador, un partido o un ajuste («bizum», «multa», «equipaciones»…).
-- **Primeros pasos del administrador:** en una liga nueva, 4 pasos que se marcan solos (invitar, programar la temporada, precio y Bizum, primer partido).
-- **«Solo lo mío»:** en Mi perfil puedes ocultar el Fantasy y la porra de una liga en tu móvil.
-- **Ajustes más cortos:** en Convocatoria y cobro solo se explica la opción elegida.
-- **Accesibilidad:** todos los botones de icono tienen nombre para el lector de pantalla.
+- **Bienvenida para quien entra por un enlace:** solo nombre y foto, y una pregunta: «¿Vienes al próximo partido?». El resto de datos del perfil, plegados y opcionales.
+- **Funciona sin cobertura:** la app guarda lo último que viste (ligas, partidos y jugadores) y lo enseña si no hay conexión, con un aviso discreto.
+- **Tú eliges tus avisos:** en Mi perfil › Avisos, cada tipo puede llegar al momento, en un resumen diario por la tarde o no llegar.
+- **Celebraciones:** confeti y vibración al apuntarte, al ser MVP y al ganar la porra; el marcador del resumen se cuenta como en la tele.
+- **Crónica de la jornada:** titular automático («Goleada de los Blancos», «¡Hat-trick de Pepe!»…), logo y color de la liga, y botón «Compartir la crónica en el grupo».
+- **Tu carta evoluciona:** bronce, plata, oro y MVP según lo que juegas, y te dice qué te falta para la siguiente.
+- **Pantallas vacías más claras:** con ilustración y un botón para seguir.

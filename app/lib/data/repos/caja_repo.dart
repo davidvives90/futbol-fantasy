@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../core/analitica.dart';
 import '../../core/supabase.dart';
 import '../../core/utils.dart';
 import '../models.dart';
@@ -38,8 +39,10 @@ class CajaRepo {
   }
 
   /// Avisa al admin de que he pagado (él lo confirma y queda apuntado en caja).
-  static Future<void> avisarPago(String ligaId, double importe, String metodo, {String? nota}) =>
-      sb.rpc('avisar_pago', params: {'p_liga': ligaId, 'p_importe': importe, 'p_metodo': metodo, 'p_nota': nota});
+  static Future<void> avisarPago(String ligaId, double importe, String metodo, {String? nota}) async {
+    await sb.rpc('avisar_pago', params: {'p_liga': ligaId, 'p_importe': importe, 'p_metodo': metodo, 'p_nota': nota});
+    Analitica.evento('pagar_ok');
+  }
 
   static Future<List<Map<String, dynamic>>> avisosPago(String ligaId, {bool soloPendientes = true}) async {
     var q = sb.from('avisos_pago').select().eq('liga_id', ligaId);

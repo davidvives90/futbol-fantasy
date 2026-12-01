@@ -1,5 +1,6 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import '../../core/analitica.dart';
 import '../../core/idioma.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -107,6 +108,7 @@ class _Pagar extends ConsumerWidget {
   }
 
   Future<void> _hojaPagar(BuildContext context, WidgetRef ref) async {
+    Analitica.evento('pagar_abrir');
     final tel = mi.liga.bizumTelefono;
     final importe = '${deuda.toStringAsFixed(2).replaceAll('.', ',')} €';
     final concepto = '${mi.liga.nombre} · ${mi.yo.nombre}';

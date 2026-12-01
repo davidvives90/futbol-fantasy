@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../../core/celebracion.dart';
 import '../../core/compartir.dart';
 import '../../core/idioma.dart';
 import '../../core/liga_activa.dart';
@@ -300,6 +301,7 @@ class _TarjetaCita extends ConsumerWidget {
       HapticFeedback.selectionClick();
       final antes = estado;
       final ok = await ejecutar(context, () => PartidosRepo.cambiarEstado(cita.partidoId, cita.miembroId, e));
+      if (ok && context.mounted && e == EstadoInscripcion.confirmado) Celebracion.confeti(context, grande: false);
       if (ok && context.mounted && antes != null) {
         avisoDeshacer(context, tr('Cambiado'), () => PartidosRepo.cambiarEstado(cita.partidoId, cita.miembroId, antes));
       }

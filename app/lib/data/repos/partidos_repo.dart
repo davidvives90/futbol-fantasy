@@ -1,3 +1,5 @@
+import '../../core/cache.dart';
+import '../../core/analitica.dart';
 import '../../core/supabase.dart';
 import '../../core/tiempo_real.dart';
 import '../../core/utils.dart';
@@ -7,13 +9,13 @@ import '../models.dart';
 class PartidosRepo {
   static Future<List<Partido>> partidos(String ligaId) async {
     // Los partidos cancelados (p. ej. de una temporada cancelada) no se muestran en ninguna lista.
-    final rows = await sb
+    final rows = await CacheLocal.filas('partidos_$ligaId', () async => List<Map<String, dynamic>>.from(await sb
         .from('partidos')
         .select()
         .eq('liga_id', ligaId)
         .neq('estado', 'cancelado')
         .order('fecha_hora', ascending: false)
-        .limit(100);
+        .limit(100)));
     return [for (final r in rows) Partido.fromMap(r)];
   }
 
@@ -122,6 +124,7 @@ class PartidosRepo {
 
   /// El trigger de la base de datos pasa a 'espera' si no queda sitio.
   static Future<void> cambiarEstado(String partidoId, String miembroId, EstadoInscripcion estado) async {
+    Analitica.evento('apuntarse_${estado.name}');
     await sb.from('convocatorias').upsert({
       'partido_id': partidoId,
       'miembro_id': miembroId,

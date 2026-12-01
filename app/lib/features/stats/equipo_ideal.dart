@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/compartir.dart';
@@ -46,7 +47,7 @@ class _EquipoIdealState extends ConsumerState<EquipoIdeal> {
             final jugadores = [for (final x in (d['jugadores'] as List? ?? const [])) Map<String, dynamic>.from(x as Map)];
             if (jugadores.isEmpty) {
               return [
-                const Vacio('Cuando se cierre un partido saldrán aquí los que más puntos sacaron.',
+                Vacio('Cuando se cierre un partido saldrán aquí los que más puntos sacaron.', accion: 'Ver los partidos', onAccion: () => context.go('/partidos'),
                     titulo: 'Aún no hay equipo ideal', icono: Icons.star_outline),
               ];
             }

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/anuncios.dart';
+import '../../core/cache.dart';
 import '../../core/liga_activa.dart';
 import '../../core/utils.dart';
 import '../../data/providers.dart';
@@ -113,7 +114,29 @@ class _HomeShellState extends ConsumerState<HomeShell> {
         );
       }
       return Scaffold(
-        body: widget.shell,
+        body: Column(children: [
+          // 0070: sin cobertura se ve lo último guardado, con un aviso discreto
+          ValueListenableBuilder<bool>(
+            valueListenable: CacheLocal.sinConexion,
+            builder: (context, sin, _) => sin
+                ? Material(
+                    color: Theme.of(context).colorScheme.secondaryContainer,
+                    child: SafeArea(
+                      bottom: false,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                        child: Row(children: [
+                          const Icon(Icons.cloud_off, size: 18),
+                          const SizedBox(width: 8),
+                          Expanded(child: Tx('Sin conexión: ves lo último guardado', style: Theme.of(context).textTheme.bodySmall)),
+                        ]),
+                      ),
+                    ),
+                  )
+                : const SizedBox.shrink(),
+          ),
+          Expanded(child: widget.shell),
+        ]),
         bottomNavigationBar: NavigationBar(
           selectedIndex: visible < 0 ? 0 : visible,
           onDestinationSelected: ir,

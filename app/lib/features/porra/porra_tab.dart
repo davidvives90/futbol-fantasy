@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/celebracion.dart';
 import '../../core/avatar.dart';
 import '../../core/equipaciones.dart';
 import '../../core/idioma.dart';
@@ -131,7 +132,7 @@ class _PorraTabState extends ConsumerState<PorraTab> {
           if (e.abierta) ..._mercados(e, miembros),
           if (e.abierta && _boleto.isNotEmpty) _tarjetaBoleto(e, miembros),
           // 0064: lo que has cobrado en este partido (boletos + bote)
-          if (!e.abierta) ...[const SizedBox(height: 12), _MiResultado(e: e, unidad: e.modo == 'dinero' ? 'M' : 'pts')],
+          if (!e.abierta) ...[const SizedBox(height: 12), _MiResultado(e: e, unidad: e.modo == 'dinero' ? 'M' : 'pts', partidoId: widget.partido.id)],
           if (e.mias.isNotEmpty) ...[
             const SizedBox(height: 16),
             Tx('Mis boletos', style: Theme.of(context).textTheme.titleMedium),
@@ -652,9 +653,9 @@ class _Bote extends StatelessWidget {
 
 /// 0064: «En este partido has cobrado 30,21 M (bote 26 M + boletos 4,21 M) y jugado 2 M».
 class _MiResultado extends StatelessWidget {
-  const _MiResultado({required this.e, required this.unidad});
+  const _MiResultado({required this.e, required this.unidad, required this.partidoId});
   final EstadoPorra e;
-  final String unidad;
+  final String unidad, partidoId;
 
   @override
   Widget build(BuildContext context) {
@@ -669,6 +670,12 @@ class _MiResultado extends StatelessWidget {
     if (jugado == 0) return const SizedBox.shrink();
     final cobrado = boletos + bote;
     final t = Theme.of(context).textTheme;
+    // 0070: ¡has ganado la porra! (confeti, una vez por partido)
+    if (cobrado > jugado) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (context.mounted) Celebracion.unaVez(context, 'porra_$partidoId');
+      });
+    }
     return Card(
       color: cobrado > jugado ? Colors.green.withValues(alpha: 0.10) : null,
       margin: const EdgeInsets.only(bottom: 12),

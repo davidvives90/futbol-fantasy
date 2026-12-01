@@ -150,6 +150,67 @@ class _PerfilFormScreenState extends ConsumerState<PerfilFormScreen> {
     }
   }
 
+
+  List<Widget> _masDatos() => [
+          const SizedBox(height: 12),
+        TextFormField(
+          controller: _apodo,
+          decoration:  InputDecoration(labelText: tr('Apodo (opcional)'), helperText: tr('Se muestra en lugar del nombre')),
+        ),
+        const SizedBox(height: 12),
+        DropdownButtonFormField<String>(
+          value: _posicion,
+          decoration:  InputDecoration(
+            labelText: tr('Posición preferida'),
+            helperText: tr('Solo informativa: no cambia tus puntos (todos rotáis, también en la portería)'),
+          ),
+          items: [for (final p in posiciones) DropdownMenuItem(value: p, child: Text(etiquetaPosicion(p)))],
+          onChanged: (v) => setState(() => _posicion = v),
+          // 0070: en el primer perfil es opcional (se puede poner luego)
+          validator: (v) => (v == null && !widget.inicial) ? tr('Elige una posición') : null,
+        ),
+        const SizedBox(height: 12),
+        TextFormField(
+          controller: _dorsal,
+          keyboardType: TextInputType.number,
+          maxLength: 2,
+          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+          decoration: InputDecoration(
+            labelText: tr('Dorsal (opcional)'),
+            helperText: tr('Del 1 al 99. Sale en tu carta y en las alineaciones'),
+            prefixIcon: const Icon(Icons.tag),
+            counterText: '',
+          ),
+          validator: (v) {
+            final n = int.tryParse((v ?? '').trim());
+            return (v ?? '').trim().isEmpty || (n != null && n >= 1 && n <= 99) ? null : tr('Del 1 al 99');
+          },
+        ),
+        const SizedBox(height: 12),
+        InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: _elegirNacimiento,
+          child: InputDecorator(
+            decoration:  InputDecoration(
+              labelText: tr('Fecha de nacimiento'),
+              helperText: tr('Tus compañeros solo verán tu edad'),
+              suffixIcon: Icon(Icons.cake_outlined),
+            ),
+            isEmpty: _nacimiento == null,
+            child: _nacimiento == null
+                ? null
+                : Text('${_nacimiento!.day}/${_nacimiento!.month}/${_nacimiento!.year} · '
+                    '${Perfil(id: '', nombre: '', fechaNacimiento: _nacimiento).edad} años'),
+          ),
+        ),
+        const SizedBox(height: 12),
+        TextFormField(
+          controller: _telefono,
+          keyboardType: TextInputType.phone,
+          decoration:  InputDecoration(labelText: tr('Teléfono (opcional)')),
+        ),
+      ];
+
   @override
   Widget build(BuildContext context) {
     _rellenar(ref.watch(miPerfilProvider).valueOrNull);
@@ -200,62 +261,17 @@ class _PerfilFormScreenState extends ConsumerState<PerfilFormScreen> {
             textCapitalization: TextCapitalization.words,
             validator: (v) => (v == null || v.trim().length < 2) ? 'Obligatorio' : null,
           ),
-          const SizedBox(height: 12),
-          TextFormField(
-            controller: _apodo,
-            decoration:  InputDecoration(labelText: tr('Apodo (opcional)'), helperText: tr('Se muestra en lugar del nombre')),
-          ),
-          const SizedBox(height: 12),
-          DropdownButtonFormField<String>(
-            value: _posicion,
-            decoration:  InputDecoration(
-              labelText: tr('Posición preferida'),
-              helperText: tr('Solo informativa: no cambia tus puntos (todos rotáis, también en la portería)'),
-            ),
-            items: [for (final p in posiciones) DropdownMenuItem(value: p, child: Text(etiquetaPosicion(p)))],
-            onChanged: (v) => setState(() => _posicion = v),
-            validator: (v) => v == null ? 'Elige una posición' : null,
-          ),
-          const SizedBox(height: 12),
-          TextFormField(
-            controller: _dorsal,
-            keyboardType: TextInputType.number,
-            maxLength: 2,
-            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-            decoration: InputDecoration(
-              labelText: tr('Dorsal (opcional)'),
-              helperText: tr('Del 1 al 99. Sale en tu carta y en las alineaciones'),
-              prefixIcon: const Icon(Icons.tag),
-              counterText: '',
-            ),
-            validator: (v) {
-              final n = int.tryParse((v ?? '').trim());
-              return (v ?? '').trim().isEmpty || (n != null && n >= 1 && n <= 99) ? null : tr('Del 1 al 99');
-            },
-          ),
-          const SizedBox(height: 12),
-          InkWell(
-            borderRadius: BorderRadius.circular(12),
-            onTap: _elegirNacimiento,
-            child: InputDecorator(
-              decoration:  InputDecoration(
-                labelText: tr('Fecha de nacimiento'),
-                helperText: tr('Tus compañeros solo verán tu edad'),
-                suffixIcon: Icon(Icons.cake_outlined),
-              ),
-              isEmpty: _nacimiento == null,
-              child: _nacimiento == null
-                  ? null
-                  : Text('${_nacimiento!.day}/${_nacimiento!.month}/${_nacimiento!.year} · '
-                      '${Perfil(id: '', nombre: '', fechaNacimiento: _nacimiento).edad} años'),
-            ),
-          ),
-          const SizedBox(height: 12),
-          TextFormField(
-            controller: _telefono,
-            keyboardType: TextInputType.phone,
-            decoration:  InputDecoration(labelText: tr('Teléfono (opcional)')),
-          ),
+          if (widget.inicial)
+            // 0070: lo primero, solo nombre y foto. El resto, plegado y opcional
+            ExpansionTile(
+              tilePadding: EdgeInsets.zero,
+              childrenPadding: EdgeInsets.zero,
+              title: Tx('Más datos (opcional)', style: Theme.of(context).textTheme.titleSmall),
+              subtitle: const Tx('Apodo, posición, dorsal, edad y teléfono'),
+              children: _masDatos(),
+            )
+          else
+            ..._masDatos(),
           if (widget.inicial) ...[
             const SizedBox(height: 8),
             TextButton(onPressed: () => sb.auth.signOut(), child: const Tx('Cerrar sesión')),
