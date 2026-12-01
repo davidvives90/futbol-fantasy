@@ -18,6 +18,7 @@ import '../post_partido/post_partido_tab.dart';
 import '../post_partido/resultado_tab.dart';
 import '../post_partido/revision_tab.dart';
 import 'convocatoria_tab.dart';
+import 'coste_partido.dart';
 import '../porra/porra_tab.dart';
 import '../../core/guias.dart';
 import '../shell/sincronizacion.dart';
@@ -321,6 +322,8 @@ Future<void> mostrarGestionPartido(BuildContext context, Partido partido) async 
   final opciones = <(String, IconData, String, bool)>[
     if (!partido.horaConfirmada && e.antesDeJugar) ('hora', Icons.check_circle_outline, 'Confirmar hora', false),
     if (e.antesDeJugar) ('cambiar_hora', Icons.schedule, 'Cambiar fecha u hora', false),
+    if (e.antesDeJugar || e == EstadoPartido.equipos_hechos)
+      ('coste', Icons.euro, partido.conLuz ? 'Coste del partido (con luz)' : 'Coste del partido (luz y extras)', false),
     if (e == EstadoPartido.equipos_hechos) ('jugado', Icons.sports_score, 'Partido jugado: cobrar y abrir post-partido', false),
     if (e == EstadoPartido.post_partido) ('cerrar', Icons.lock_outline, 'Cerrar partido (calcula todo)', false),
     if (e.antesDeJugar)
@@ -351,6 +354,9 @@ Future<void> mostrarGestionPartido(BuildContext context, Partido partido) async 
   if (accion == null || !context.mounted) return;
   final container = ProviderScope.containerOf(context, listen: false);
         switch (accion) {
+          case 'coste':
+            final liga = container.read(ligaActualProvider)?.liga;
+            if (liga != null) await editarCostePartido(context, partido, liga);
           case 'hora':
             await ejecutar(context, () => PartidosRepo.cambiarHora(partido.id, partido.fechaHora),
                 ok: 'Hora confirmada');

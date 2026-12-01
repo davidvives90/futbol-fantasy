@@ -161,6 +161,9 @@ class Liga {
     this.campoLon,
     this.revelarEquipos = true,
     this.sinPublicidad = false,
+    this.pistaImporte,
+    this.pistaPeriodo = 'partido',
+    this.luzImporte,
     this.cuotaMensual,
     this.redondeo = 0,
     this.multaBajaTarde = 0,
@@ -331,6 +334,10 @@ class Liga {
   /// 0071: coordenadas del campo (para el tiempo), revelar equipos con suspense y liga sin anuncios.
   final double? campoLat, campoLon;
   final bool revelarEquipos, sinPublicidad;
+
+  /// 0074: lo que cobra el campo (por partido o al mes) y el suplemento de luz por partido.
+  final double? pistaImporte, luzImporte;
+  final String pistaPeriodo;
   final double redondeo, multaBajaTarde;
 
   /// Precio fijo por partido para reservas e invitados; null = variable (misma cuota que los fijos).
@@ -378,6 +385,9 @@ class Liga {
       campoLon: toDouble(m['campo_lon']),
       revelarEquipos: (m['revelar_equipos'] as bool?) ?? true,
       sinPublicidad: (m['sin_publicidad'] as bool?) ?? false,
+      pistaImporte: toDouble(m['pista_importe']),
+      pistaPeriodo: (m['pista_periodo'] as String?) ?? 'partido',
+      luzImporte: toDouble(m['luz_importe']),
       cuotaMensual: toDouble(m['cuota_mensual']),
       redondeo: toDouble(m['redondeo']) ?? 0,
       multaBajaTarde: toDouble(m['multa_baja_tarde']) ?? 0,
@@ -675,7 +685,16 @@ class Partido {
     this.arbitroId,
     this.eventoEspecial,
     this.desgloseCobro,
+    this.conLuz = false,
+    this.costeExtra = 0,
+    this.costeNota,
+    this.costeAuto = true,
   });
+
+  /// 0074: el partido lleva luz, un extra (con nota) y si su coste sigue a la estimación de la liga.
+  final bool conLuz, costeAuto;
+  final double costeExtra;
+  final String? costeNota;
 
   final String id, ligaId;
   final String? temporadaId;
@@ -716,6 +735,10 @@ class Partido {
         arbitroId: m['arbitro_id'] as String?,
         eventoEspecial: m['evento_especial'] as String?,
         desgloseCobro: m['desglose_cobro'] == null ? null : Map<String, dynamic>.from(m['desglose_cobro'] as Map),
+        conLuz: (m['con_luz'] as bool?) ?? false,
+        costeExtra: toDouble(m['coste_extra']) ?? 0,
+        costeNota: m['coste_nota'] as String?,
+        costeAuto: (m['coste_auto'] as bool?) ?? true,
       );
 }
 

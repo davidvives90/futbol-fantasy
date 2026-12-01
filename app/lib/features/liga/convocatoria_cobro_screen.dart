@@ -33,6 +33,10 @@ class _ConvocatoriaCobroScreenState extends ConsumerState<ConvocatoriaCobroScree
   String _modoEquipos = 'admin';
   int _capitanes = 1;
   final _bizum = TextEditingController();
+  // 0074: precio de la pista
+  String _pistaPeriodo = 'partido';
+  final _pista = TextEditingController();
+  final _luz = TextEditingController();
 
   bool get _usaTarifaInvitado => const {'invitados_resto', 'cuota_mensual', 'factura_mensual'}.contains(_modoCobro);
 
@@ -42,6 +46,8 @@ class _ConvocatoriaCobroScreenState extends ConsumerState<ConvocatoriaCobroScree
     _tarifa.dispose();
     _cuota.dispose();
     _bizum.dispose();
+    _pista.dispose();
+    _luz.dispose();
     super.dispose();
   }
 
@@ -69,6 +75,13 @@ class _ConvocatoriaCobroScreenState extends ConsumerState<ConvocatoriaCobroScree
     } else {
       precio = _precioFijo ? num(_precio) : null;
     }
+    final pista = _pista.text.trim().isEmpty ? null : num(_pista);
+    final luz = _luz.text.trim().isEmpty ? null : num(_luz);
+    if ((_pista.text.trim().isNotEmpty && (pista == null || pista < 0)) ||
+        (_luz.text.trim().isNotEmpty && (luz == null || luz < 0))) {
+      mostrarError(context, 'Revisa el precio de la pista y de la luz');
+      return;
+    }
     setState(() => _guardando = true);
     final ok = await ejecutar(
       context,
@@ -81,6 +94,9 @@ class _ConvocatoriaCobroScreenState extends ConsumerState<ConvocatoriaCobroScree
         'duracion_partido_min': _duracion,
         'horas_apertura_convocatoria': _horasApertura,
         'horas_reserva_fijos': _horasReserva,
+        'pista_importe': pista,
+        'pista_periodo': _pistaPeriodo,
+        'luz_importe': luz,
         'modo_cobro': _modoCobro,
         'precio_invitado': precio,
         if (_modoCobro == 'tarifa_plana') 'tarifa_plana': tarifa,
@@ -125,6 +141,9 @@ class _ConvocatoriaCobroScreenState extends ConsumerState<ConvocatoriaCobroScree
       _modoEquipos = l.modoEquipos;
       _capitanes = l.capitanesPorEquipo;
       _bizum.text = l.bizumTelefono ?? '';
+      _pistaPeriodo = l.pistaPeriodo;
+      _pista.text = l.pistaImporte?.toStringAsFixed(2) ?? '';
+      _luz.text = l.luzImporte?.toStringAsFixed(2) ?? '';
     }
     final t = Theme.of(context).textTheme;
 
@@ -218,7 +237,35 @@ class _ConvocatoriaCobroScreenState extends ConsumerState<ConvocatoriaCobroScree
             onCambio: (v) => setState(() => _capitanes = v),
           ),
         const Divider(height: 32),
-        Tx('Cómo se paga el campo', style: t.titleMedium),
+        // 0074: primero lo que cuesta el campo; después, cómo se reparte
+        Tx('Precio de la pista', style: t.titleMedium),
+        const SizedBox(height: 4),
+        Tx('Lo que cobra el campo. Con esto la app calcula el coste de cada partido y lo que paga cada uno.',
+            style: t.bodySmall),
+        const SizedBox(height: 10),
+        SegmentedButton<String>(
+          showSelectedIcon: false,
+          segments: [
+            ButtonSegment(value: 'partido', label: Text(tr('Por partido'))),
+            ButtonSegment(value: 'mes', label: Text(tr('Al mes'))),
+          ],
+          selected: {_pistaPeriodo},
+          onSelectionChanged: (v) => setState(() => _pistaPeriodo = v.first),
+        ),
+        _CampoEuros(
+          controller: _pista,
+          etiqueta: _pistaPeriodo == 'mes' ? 'Precio de la pista al mes' : 'Precio de la pista por partido',
+          ayuda: _pistaPeriodo == 'mes'
+              ? 'Se reparte entre los partidos del mes. Cuando llegue la factura, la apuntas en Caja › Gestionar.'
+              : 'Sin luz ni extras.',
+        ),
+        _CampoEuros(
+          controller: _luz,
+          etiqueta: 'Suplemento de luz por partido',
+          ayuda: 'Se suma a los partidos marcados «con luz» (en el partido › Gestionar › Coste del partido).',
+        ),
+        const SizedBox(height: 20),
+        Tx('Cómo se reparte entre los jugadores', style: t.titleMedium),
         for (final (v, titulo, sub) in modosCobro)
           RadioListTile<String>(
             value: v,

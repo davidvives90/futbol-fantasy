@@ -4,8 +4,11 @@ import '../../core/analitica.dart';
 import '../../core/idioma.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 
 import '../../core/theme.dart';
+import '../../core/supabase.dart';
 import '../../core/ui.dart';
 import '../../core/utils.dart';
 import '../../data/models.dart';
@@ -58,13 +61,13 @@ class _GestionCaja extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final m = ref.watch(ligaActualProvider) ?? mi;
     return DefaultTabController(
-      length: 2,
+      length: 3,
       child: Scaffold(
         appBar: AppBar(
           title: const Tx('Gestionar la caja'),
-          bottom: TabBar(tabs: [Tab(text: tr('Cobros')), Tab(text: tr('Facturas'))]),
+          bottom: TabBar(tabs: [Tab(text: tr('Cobros')), Tab(text: tr('Costes')), Tab(text: tr('Facturas'))]),
         ),
-        body: TabBarView(children: [_Deudores(mi: m), _Facturas(mi: m)]),
+        body: TabBarView(children: [_Deudores(mi: m), _Costes(mi: m), _Facturas(mi: m)]),
       ),
     );
   }
@@ -695,5 +698,134 @@ class _ResumenBote extends ConsumerWidget {
         )),
       ),
     );
+  }
+}
+
+/// 0074: lo que cuesta el campo: estimado (precio de la pista + luz + extras) frente a la factura real, mes a mes,
+/// y la previsión de los meses que vienen con la media real.
+final costesLigaProvider = FutureProvider.autoDispose.family<Map<String, dynamic>, String>((ref, ligaId) async {
+  final r = await sb.rpc('costes_liga', params: {'p_liga': ligaId});
+  return Map<String, dynamic>.from(r as Map);
+});
+
+class _Costes extends ConsumerWidget {
+  const _Costes({required this.mi});
+  final MiLiga mi;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final v = ref.watch(costesLigaProvider(mi.liga.id));
+    final t = Theme.of(context).textTheme;
+    final cs = Theme.of(context).colorScheme;
+    return v.when(
+      skipLoadingOnReload: true,
+      loading: () => const Cargando(),
+      error: (e, _) => ErrorVista(e, onRetry: () => ref.invalidate(costesLigaProvider(mi.liga.id))),
+      data: (d) {
+        double? n(dynamic x) => x == null ? null : double.tryParse('$x');
+        final meses = [for (final x in (d['meses'] as List? ?? const [])) Map<String, dynamic>.from(x as Map)];
+        final media = n(d['media_real_partido']);
+        final pista = n(d['pista_importe']);
+        final luz = n(d['luz_importe']);
+        final mesTxt = DateFormat('MMMM yyyy', idiomaActual);
+        return RefreshIndicator(
+          onRefresh: () async => ref.invalidate(costesLigaProvider(mi.liga.id)),
+          child: ListView(padding: const EdgeInsets.fromLTRB(16, 12, 16, 96), children: [
+            Card(
+              child: ListTile(
+                leading: const Icon(Icons.stadium_outlined),
+                title: Text(pista == null
+                    ? tr('Sin precio de la pista')
+                    : trf(d['pista_periodo'] == 'mes' ? 'Pista: {e} al mes' : 'Pista: {e} por partido', {'e': euros(pista)})),
+                subtitle: Text(luz == null ? tr('Sin suplemento de luz') : trf('Luz: +{e} por partido', {'e': euros(luz)})),
+                trailing: const Icon(Icons.edit_outlined),
+                onTap: () => context.push('/liga/convocatoria'),
+              ),
+            ),
+            if (media != null)
+              Card(
+                color: cs.secondaryContainer,
+                child: ListTile(
+                  leading: Icon(Icons.query_stats, color: cs.onSecondaryContainer),
+                  title: Text(trf('Coste real medio: {e} por partido', {'e': euros(media)})),
+                  subtitle: const Tx('Según las facturas apuntadas. Sirve para prever los próximos meses.'),
+                ),
+              ),
+            const SizedBox(height: 8),
+            if (meses.isEmpty) const Tx('Aún no hay partidos.'),
+            for (final m in meses)
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Row(children: [
+                      Expanded(
+                        child: Text(
+                          () {
+                            final s = mesTxt.format(DateTime.parse(m['mes'] as String));
+                            return '${s[0].toUpperCase()}${s.substring(1)}';
+                          }(),
+                          style: t.titleMedium,
+                        ),
+                      ),
+                      if (m['futuro'] == true) Chip(label: Text(tr('Previsión')), visualDensity: VisualDensity.compact),
+                    ]),
+                    Text(
+                      [
+                        trf('{n} partidos', {'n': m['partidos']}),
+                        if ((m['con_luz'] as num? ?? 0) > 0) trf('{n} con luz', {'n': m['con_luz']}),
+                      ].join(' · '),
+                      style: t.bodySmall,
+                    ),
+                    const SizedBox(height: 8),
+                    Row(children: [
+                      Expanded(child: _Cifra(etiqueta: 'Estimado', valor: euros(n(m['estimado']) ?? 0))),
+                      Expanded(
+                        child: _Cifra(
+                          etiqueta: m['real'] == null && media != null && m['futuro'] == true ? 'Con la media real' : 'Factura',
+                          valor: m['real'] != null
+                              ? euros(n(m['real'])!)
+                              : (media != null && m['futuro'] == true
+                                  ? '≈ ${euros(media * (m['partidos'] as num))}'
+                                  : '—'),
+                        ),
+                      ),
+                      Expanded(
+                        child: _Cifra(
+                          etiqueta: 'Diferencia',
+                          valor: m['diferencia'] == null
+                              ? '—'
+                              : '${(n(m['diferencia'])! > 0) ? '+' : ''}${euros(n(m['diferencia'])!)}',
+                          color: m['diferencia'] == null
+                              ? null
+                              : (n(m['diferencia'])! > 0 ? AppColores.of(context).aviso : AppColores.of(context).exito),
+                        ),
+                      ),
+                    ]),
+                  ]),
+                ),
+              ),
+            const SizedBox(height: 8),
+            Tx('Estimado = precio de la pista + luz + extras de cada partido. Al apuntar la factura del mes en «Facturas», '
+                'se compara con lo estimado.', style: t.bodySmall),
+          ]),
+        );
+      },
+    );
+  }
+}
+
+class _Cifra extends StatelessWidget {
+  const _Cifra({required this.etiqueta, required this.valor, this.color});
+  final String etiqueta, valor;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(tr(etiqueta), style: t.labelSmall),
+      Text(valor, style: AppTheme.tabular(t.titleMedium)?.copyWith(color: color, fontWeight: FontWeight.w700)),
+    ]);
   }
 }

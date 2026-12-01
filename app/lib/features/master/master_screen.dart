@@ -698,6 +698,8 @@ class _Publicidad extends ConsumerStatefulWidget {
 
 class _PublicidadState extends ConsumerState<_Publicidad> {
   Map<String, dynamic>? _c;
+  // Cambios de «sin publicidad» por liga, al momento (sin esperar a recargar la lista)
+  final _sinPub = <String, bool>{};
   final _inter = TextEditingController();
   bool _guardando = false;
 
@@ -728,6 +730,7 @@ class _PublicidadState extends ConsumerState<_Publicidad> {
     try {
       await sb.rpc('master_guardar_publicidad', params: {'p': _c});
       ref.invalidate(configAppProvider);
+      ref.invalidate(_publicidadProvider);
       if (mounted) mostrarOk(context, 'Publicidad guardada. Se aplica al abrir la app.');
     } catch (e) {
       if (mounted) mostrarError(context, e);
@@ -837,12 +840,15 @@ class _PublicidadState extends ConsumerState<_Publicidad> {
           dense: true,
           title: Text('${l['nombre']}'),
           subtitle: Text('${l['miembros']} miembros'),
-          value: l['sin_publicidad'] == true,
+          value: _sinPub[l['id']] ?? (l['sin_publicidad'] == true),
           onChanged: (x) async {
+            final id = l['id'] as String;
+            setState(() => _sinPub[id] = x);
             try {
-              await sb.rpc('master_liga_sin_publicidad', params: {'p_liga': l['id'], 'p_sin': x});
-              ref.invalidate(_ligasProvider);
+              await sb.rpc('master_liga_sin_publicidad', params: {'p_liga': id, 'p_sin': x});
+              if (context.mounted) mostrarOk(context, x ? 'Liga sin publicidad' : 'Liga con publicidad');
             } catch (e) {
+              if (mounted) setState(() => _sinPub.remove(id));
               if (context.mounted) mostrarError(context, e);
             }
           },

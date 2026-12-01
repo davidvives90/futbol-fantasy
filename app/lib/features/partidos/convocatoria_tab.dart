@@ -109,6 +109,16 @@ class ConvocatoriaTab extends ConsumerWidget {
                 : Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.end, children: [
                     Text(euros(importe), style: AppTheme.numero(context, size: 22)),
                     const Tx('por jugador'),
+                    // 0074: de dónde sale: coste del partido y si lleva luz o un extra
+                    if (partido.costeTotal > 0)
+                      Text(
+                        [
+                          trf('{e} el partido', {'e': euros(partido.costeTotal)}),
+                          if (partido.conLuz) tr('con luz'),
+                          if ((partido.costeNota ?? '').isNotEmpty) partido.costeNota!,
+                        ].join(' · '),
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
                   ]),
           ),
           if (!partido.horaConfirmada)
