@@ -200,7 +200,6 @@ class AppTheme {
       splashFactory: InkSparkle.splashFactory,
       pageTransitionsTheme: const PageTransitionsTheme(builders: {
         TargetPlatform.android: FadeForwardsPageTransitionsBuilder(),
-        TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
       }),
       // 11: zonas táctiles de 48 px como mínimo en todo
       materialTapTargetSize: MaterialTapTargetSize.padded,
