@@ -76,6 +76,7 @@ class _AsistenteLigaScreenState extends ConsumerState<AsistenteLigaScreen> {
             value: _yoFijo,
             onChanged: (v) => setState(() => _yoFijo = v),
           ),
+          const SizedBox(height: 12),
           TextField(
             controller: _nombres,
             minLines: 5,
@@ -225,11 +226,19 @@ class _PasoReglas extends ConsumerWidget {
               ListTile(
                 contentPadding: EdgeInsets.zero,
                 title: Text(r.titulo),
-                trailing: DropdownButton<String>(
-                  value: r.valor as String?,
-                  underline: const SizedBox.shrink(),
-                  items: [for (final o in r.opciones) DropdownMenuItem(value: o.valor, child: Text(o.texto))],
-                  onChanged: (v) => v == null ? null : cambiar(r, v),
+                // Ancho máximo: con opciones largas el desplegable se comía el título
+                trailing: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 170),
+                  child: DropdownButton<String>(
+                    value: r.valor as String?,
+                    isExpanded: true,
+                    underline: const SizedBox.shrink(),
+                    items: [
+                      for (final o in r.opciones)
+                        DropdownMenuItem(value: o.valor, child: Text(o.texto, overflow: TextOverflow.ellipsis, textAlign: TextAlign.end)),
+                    ],
+                    onChanged: (v) => v == null ? null : cambiar(r, v),
+                  ),
                 ),
               ),
         ]);

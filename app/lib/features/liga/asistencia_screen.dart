@@ -357,6 +357,7 @@ Future<void> registrarBaja(BuildContext context, WidgetRef ref, MiLiga mi, {Stri
                   ),
                 ActionChip(label: const Tx('Sin fecha'), onPressed: () => setState(() => hasta = null)),
               ]),
+              const SizedBox(height: 12),
               TextField(controller: nota, maxLength: 200, decoration:  InputDecoration(labelText: tr('Nota (opcional)'))),
               FilledButton(
                 onPressed: () async {

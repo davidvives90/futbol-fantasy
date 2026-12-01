@@ -34,6 +34,7 @@ class BoteTab extends ConsumerWidget {
             maxLength: 60,
             decoration: InputDecoration(labelText: tr('Qué queréis comprar'), hintText: tr('Balón nuevo, petos, cena…')),
           ),
+          const SizedBox(height: 12),
           TextField(
             controller: meta,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
@@ -84,6 +85,7 @@ class BoteTab extends ConsumerWidget {
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
               decoration: InputDecoration(labelText: tr('Importe'), suffixText: '€'),
             ),
+            const SizedBox(height: 12),
             TextField(
               controller: concepto,
               decoration: InputDecoration(

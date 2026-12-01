@@ -45,6 +45,7 @@ Future<bool> editarCostePartido(BuildContext context, Partido p, Liga liga) asyn
                     ? tr('Sin suplemento de luz configurado')
                     : trf('+{e} por la luz', {'e': euros(liga.luzImporte!)})),
               ),
+              const SizedBox(height: 12),
               TextField(
                 controller: extra,
                 enabled: !aMano,

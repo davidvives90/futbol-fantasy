@@ -1,4 +1,8 @@
 import 'dart:async';
+import 'dart:convert';
+
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:http/http.dart' as http;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -13,16 +17,58 @@ import '../../core/utils.dart';
 /// 0071: resultado de localizar el campo.
 typedef Ubicacion = ({double lat, double lon, String? ciudad, String? nombre, String? url, bool aproximada});
 
-/// Convierte un enlace de mapas (también los cortos de «Compartir» en Google Maps) o un nombre en coordenadas y ciudad.
-Future<Ubicacion?> buscarUbicacion(String texto) async {
-  final dynamic d;
+/// Busca un sitio en OpenStreetMap desde el propio móvil o navegador. Los buscadores gratuitos (Nominatim, Photon)
+/// bloquean las peticiones que salen de los servidores, así que esta parte se hace aquí y no en la función «ubicacion».
+Future<Ubicacion?> _geocodificar(String q, {bool aproximada = false}) async {
+  if (q.trim().length < 3) return null;
+  final cabeceras = kIsWeb ? const <String, String>{} : const {'User-Agent': 'PachangaFantasy/1.0 (https://www.pachangafantasy.com)'};
+  String? ciudadDe(Map a) => (a['city'] ?? a['town'] ?? a['village'] ?? a['municipality'] ?? a['county']) as String?;
   try {
-    d = (await sb.functions.invoke('ubicacion', body: {'texto': texto.trim()})).data;
-  } on FunctionException catch (e) {
-    // 404/422 = no se ha encontrado el sitio (no es un fallo de la app)
-    if (e.status == 404 || e.status == 422 || e.status == 400) return null;
-    rethrow;
-  }
+    final r = await http
+        .get(
+            Uri.https('nominatim.openstreetmap.org', '/search',
+                {'format': 'jsonv2', 'limit': '1', 'addressdetails': '1', 'accept-language': 'es', 'q': q}),
+            headers: cabeceras)
+        .timeout(const Duration(seconds: 8));
+    if (r.statusCode == 200) {
+      final j = jsonDecode(r.body);
+      if (j is List && j.isNotEmpty) {
+        final f = j.first as Map;
+        return (
+          lat: double.parse('${f['lat']}'),
+          lon: double.parse('${f['lon']}'),
+          ciudad: ciudadDe((f['address'] ?? const {}) as Map),
+          nombre: (f['name'] as String?)?.isNotEmpty == true ? f['name'] as String : q.split(',').first.trim(),
+          url: null,
+          aproximada: aproximada,
+        );
+      }
+    }
+  } catch (_) {}
+  try {
+    final r = await http
+        .get(Uri.https('photon.komoot.io', '/api/', {'limit': '1', 'q': q}), headers: cabeceras)
+        .timeout(const Duration(seconds: 8));
+    if (r.statusCode == 200) {
+      final f = ((jsonDecode(r.body) as Map)['features'] as List?)?.firstOrNull as Map?;
+      final co = (f?['geometry'] as Map?)?['coordinates'] as List?;
+      if (f != null && co != null && co.length >= 2) {
+        final pr = (f['properties'] ?? const {}) as Map;
+        return (
+          lat: (co[1] as num).toDouble(),
+          lon: (co[0] as num).toDouble(),
+          ciudad: ciudadDe(pr),
+          nombre: (pr['name'] as String?) ?? q.split(',').first.trim(),
+          url: null,
+          aproximada: aproximada,
+        );
+      }
+    }
+  } catch (_) {}
+  return null;
+}
+
+Ubicacion? _deMapa(dynamic d) {
   if (d is! Map || d['lat'] == null) return null;
   return (
     lat: (d['lat'] as num).toDouble(),
@@ -32,6 +78,69 @@ Future<Ubicacion?> buscarUbicacion(String texto) async {
     url: d['url'] as String?,
     aproximada: d['aproximada'] == true,
   );
+}
+
+/// Convierte un enlace de mapas (también los cortos de «Compartir» en Google Maps) o un nombre en coordenadas y ciudad.
+/// 1) El servidor abre el enlace (Google ya casi nunca pone las coordenadas en él, pero sí el nombre y la dirección).
+/// 2) Con ese nombre y dirección (o con lo escrito) se busca el sitio desde el móvil.
+/// 3) Si no aparece, al menos el centro de la ciudad, para que salga el tiempo.
+Future<Ubicacion?> buscarUbicacion(String texto) async {
+  final q = texto.trim();
+  final esEnlace = RegExp(r'https?://|goo\.gl/', caseSensitive: false).hasMatch(q);
+
+  if (!esEnlace) {
+    final partes = q.split(',').map((x) => x.trim()).where((x) => x.isNotEmpty).toList();
+    final ciudad = partes.skip(1).join(', ');
+    for (final intento in {
+      q,
+      if (ciudad.isNotEmpty) ...['Polideportivo ${partes.first}, $ciudad', 'Colegio ${partes.first}, $ciudad'],
+    }) {
+      final u = await _geocodificar(intento);
+      if (u != null) return u;
+    }
+  }
+
+  dynamic d;
+  try {
+    d = (await sb.functions.invoke('ubicacion', body: {'texto': q})).data;
+  } on FunctionException catch (e) {
+    // 404/422 = el servidor no ha sacado las coordenadas (no es un fallo): puede traer el nombre del sitio
+    if (e.status != 404 && e.status != 422 && e.status != 400) rethrow;
+    d = e.details;
+    if (d is String) {
+      try {
+        d = jsonDecode(d);
+      } catch (_) {}
+    }
+  }
+  final delServidor = _deMapa(d);
+  if (delServidor != null && !delServidor.aproximada) return delServidor;
+
+  // «Polideportivo La Salle Palma, Camí de Son Rapinya, 29, Ponent, 07013 Palma, Illes Balears»
+  final nombre = d is Map ? d['nombre'] as String? : null;
+  final url = d is Map ? d['url'] as String? : null;
+  if (nombre != null && nombre.trim().isNotEmpty) {
+    final trozos = nombre.split(',').map((x) => x.trim()).where((x) => x.isNotEmpty).toList();
+    final sitio = trozos.first;
+    final direccion = trozos.skip(1).toList();
+    // El código postal y la población suelen ir juntos al final («07013 Palma»)
+    final cp = direccion.where((x) => RegExp(r'^\d{5}\b').hasMatch(x)).firstOrNull;
+    final intentos = <String>{
+      nombre,
+      if (direccion.length >= 2) [direccion[0], direccion[1], if (cp != null) cp].join(', '),
+      if (direccion.isNotEmpty) direccion.join(', '),
+      if (cp != null) '$sitio, $cp',
+    };
+    for (final intento in intentos) {
+      final u = await _geocodificar(intento);
+      if (u != null) return (lat: u.lat, lon: u.lon, ciudad: u.ciudad, nombre: sitio, url: url, aproximada: false);
+    }
+    if (cp != null) {
+      final u = await _geocodificar(cp, aproximada: true);
+      if (u != null) return (lat: u.lat, lon: u.lon, ciudad: u.ciudad, nombre: sitio, url: url, aproximada: true);
+    }
+  }
+  return delServidor;
 }
 
 /// Bloque «Dónde se juega»: pegar el enlace desde el móvil (o escribir el nombre) y la app saca ciudad y ubicación.
@@ -91,7 +200,7 @@ class _UbicacionCampoState extends State<UbicacionCampo> {
     final enlace = RegExp(r'https?://\S+').firstMatch(d?.text ?? '')?.group(0);
     if (enlace == null) {
       if (mounted) {
-        mostrarError(context, 'Lo copiado no es un enlace. En Google Maps: Compartir → Copiar enlace, y vuelve a pulsar «Pegar enlace de Maps»');
+        mostrarError(context, 'Lo copiado no es un enlace. En Google Maps: Compartir → Copiar enlace, y vuelve a pulsar «Pegar enlace»');
       }
       return;
     }
@@ -141,7 +250,7 @@ class _UbicacionCampoState extends State<UbicacionCampo> {
         Expanded(
           child: BotonSecundario(
             icono: Icons.content_paste,
-            texto: 'Pegar enlace de Maps',
+            texto: 'Pegar enlace',
             onPressed: _buscando ? null : _pegar,
           ),
         ),

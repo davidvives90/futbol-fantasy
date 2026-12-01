@@ -146,6 +146,7 @@ class _AjustesLigaScreenState extends ConsumerState<AjustesLigaScreen> {
                 subtitle: const Tx('Se apuesta del saldo del Fantasy y se cobra en el saldo.'),
                 onChanged: l.fantasyActivo ? (v) => setD(() => modo = v!) : null,
               ),
+              const SizedBox(height: 12),
               TextField(
                 controller: tope,
                 keyboardType: TextInputType.number,

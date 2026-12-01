@@ -604,16 +604,37 @@ class _TarjetaCita extends ConsumerWidget {
 }
 
 /// 0071: previsión del tiempo de la cita (si la liga tiene la ubicación del campo) y votación «¿Se juega?» si llueve.
-class TiempoCita extends ConsumerWidget {
+class TiempoCita extends StatelessWidget {
   const TiempoCita({super.key, required this.cita});
   final CitaAgenda cita;
 
   @override
+  Widget build(BuildContext context) => TiempoPartido(ligaId: cita.ligaId, partidoId: cita.partidoId, fecha: cita.fecha);
+}
+
+/// El tiempo a la hora del partido. Usa la ubicación del campo y, si no la hay, el centro de la ciudad de la liga.
+class TiempoPartido extends ConsumerWidget {
+  const TiempoPartido({super.key, required this.ligaId, required this.partidoId, required this.fecha, this.grande = false});
+  final String ligaId, partidoId;
+  final DateTime fecha;
+
+  /// En la convocatoria se ve más grande que en la tarjeta de la agenda
+  final bool grande;
+
+  @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final mi = ref.watch(misLigasProvider).valueOrNull?.where((l) => l.liga.id == cita.ligaId).firstOrNull;
-    final lat = mi?.liga.campoLat, lon = mi?.liga.campoLon;
-    if (mi == null || lat == null || lon == null) return const SizedBox.shrink();
-    final tiempo = ref.watch(tiempoProvider((lat: lat, lon: lon, fecha: cita.fecha))).valueOrNull;
+    final mi = ref.watch(misLigasProvider).valueOrNull?.where((l) => l.liga.id == ligaId).firstOrNull;
+    if (mi == null) return const SizedBox.shrink();
+    var lat = mi.liga.campoLat, lon = mi.liga.campoLon;
+    if (lat == null || lon == null) {
+      final ciudad = mi.liga.ciudad?.trim() ?? '';
+      if (ciudad.isEmpty) return const SizedBox.shrink();
+      final c = ref.watch(coordsCiudadProvider(ciudad)).valueOrNull;
+      if (c == null) return const SizedBox.shrink();
+      lat = c.lat;
+      lon = c.lon;
+    }
+    final tiempo = ref.watch(tiempoProvider((lat: lat, lon: lon, fecha: fecha))).valueOrNull;
     if (tiempo == null) return const SizedBox.shrink();
     final t = Theme.of(context).textTheme;
     final cs = Theme.of(context).colorScheme;
@@ -621,22 +642,25 @@ class TiempoCita extends ConsumerWidget {
     final fila = Padding(
       padding: const EdgeInsets.only(top: 6),
       child: Row(children: [
-        Icon(tiempo.icono, size: 18, color: tiempo.puedeLlover ? col.aviso : cs.onSurfaceVariant),
-        const SizedBox(width: 6),
-        Text('${tiempo.temperatura.round()}° · ${tiempo.texto}', style: t.bodySmall),
+        Icon(tiempo.icono, size: grande ? 26 : 18, color: tiempo.puedeLlover ? col.aviso : cs.onSurfaceVariant),
+        SizedBox(width: grande ? 10 : 6),
+        Flexible(
+          child: Text('${tiempo.temperatura.round()}° · ${tiempo.texto}',
+              style: grande ? t.titleMedium : t.bodySmall, overflow: TextOverflow.ellipsis),
+        ),
         if (tiempo.probLluvia > 0) ...[
           const SizedBox(width: 8),
-          Icon(Icons.water_drop_outlined, size: 14, color: tiempo.puedeLlover ? col.aviso : cs.onSurfaceVariant),
-          Text(' ${tiempo.probLluvia} %', style: t.bodySmall),
+          Icon(Icons.water_drop_outlined, size: grande ? 18 : 14, color: tiempo.puedeLlover ? col.aviso : cs.onSurfaceVariant),
+          Text(' ${tiempo.probLluvia} %', style: grande ? t.bodyMedium : t.bodySmall),
         ],
       ]),
     );
     if (!tiempo.puedeLlover) return fila;
 
-    final votos = ref.watch(seJuegaProvider((partido: cita.partidoId, yo: mi.yo.id))).valueOrNull;
+    final votos = ref.watch(seJuegaProvider((partido: partidoId, yo: mi.yo.id))).valueOrNull;
     Future<void> votar(bool juega) async {
-      final ok = await ejecutar(context, () => sb.rpc('votar_se_juega', params: {'p_partido': cita.partidoId, 'p_juega': juega}));
-      if (ok) ref.invalidate(seJuegaProvider((partido: cita.partidoId, yo: mi.yo.id)));
+      final ok = await ejecutar(context, () => sb.rpc('votar_se_juega', params: {'p_partido': partidoId, 'p_juega': juega}));
+      if (ok) ref.invalidate(seJuegaProvider((partido: partidoId, yo: mi.yo.id)));
     }
 
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [

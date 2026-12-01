@@ -68,6 +68,24 @@ final tiempoProvider = FutureProvider.autoDispose.family<Tiempo?, ConsultaTiempo
   }
 });
 
+/// Plan B si la liga aún no tiene el campo localizado: el centro de su ciudad (Open-Meteo, mismo servicio que el tiempo).
+final coordsCiudadProvider = FutureProvider.family<({double lat, double lon})?, String>((ref, ciudad) async {
+  final nombre = ciudad.split(',').first.trim();
+  if (nombre.length < 2) return null;
+  try {
+    final r = await http
+        .get(Uri.https('geocoding-api.open-meteo.com', '/v1/search', {'count': '1', 'language': 'es', 'name': nombre}))
+        .timeout(const Duration(seconds: 8));
+    if (r.statusCode != 200) return null;
+    final res = (jsonDecode(r.body) as Map)['results'] as List?;
+    if (res == null || res.isEmpty) return null;
+    final f = res.first as Map;
+    return (lat: (f['latitude'] as num).toDouble(), lon: (f['longitude'] as num).toDouble());
+  } catch (_) {
+    return null;
+  }
+});
+
 /// Votos de «¿Se juega?» de un partido: (sí, no, mi voto).
 final seJuegaProvider = FutureProvider.autoDispose.family<({int si, int no, bool? mio}), ({String partido, String yo})>(
   (ref, q) async {

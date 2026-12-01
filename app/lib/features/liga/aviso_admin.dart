@@ -18,17 +18,12 @@ Future<void> enviarAvisoAdmin(BuildContext context, {required String ligaId, Str
         content: SingleChildScrollView(
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             if (partidoId != null) ...[
-              SegmentedButton<String>(
-                showSelectedIcon: false,
-                segments: [
-                  ButtonSegment(value: 'convocados', label: Text(tr('Convocados'))),
-                  ButtonSegment(value: 'sin_responder', label: Text(tr('Sin contestar'))),
-                  ButtonSegment(value: 'liga', label: Text(tr('Toda la liga'))),
-                ],
-                selected: {destino},
-                onSelectionChanged: (v) => set(() => destino = v.first),
-              ),
-              const SizedBox(height: 12),
+              // Chips en vez de botones segmentados: en un diálogo estrecho los tres textos no caben en una fila
+              Wrap(spacing: 8, runSpacing: 8, children: [
+                for (final (v, e) in [('convocados', 'Convocados'), ('sin_responder', 'Sin contestar'), ('liga', 'Toda la liga')])
+                  ChoiceChip(label: Text(tr(e)), selected: destino == v, onSelected: (_) => set(() => destino = v)),
+              ]),
+              const SizedBox(height: 16),
             ],
             TextField(
               controller: texto,
@@ -42,20 +37,23 @@ Future<void> enviarAvisoAdmin(BuildContext context, {required String ligaId, Str
                 hintText: tr('Ej.: hoy se juega en la pista 2, traed peto blanco'),
               ),
             ),
+            // Las dos formas de enviarlo, a todo el ancho y una debajo de otra (en la fila de botones no caben)
+            const SizedBox(height: 12),
+            FilledButton.icon(
+              icon: const Icon(Icons.notifications_active_outlined, size: 18),
+              label: const Tx('Enviar aviso al móvil'),
+              onPressed: () => Navigator.pop(c, 'push'),
+            ),
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              icon: const Icon(Icons.share, size: 18),
+              label: const Tx('Compartir por WhatsApp'),
+              onPressed: () => Navigator.pop(c, 'whatsapp'),
+            ),
           ]),
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(c), child: const Tx('Cancelar')),
-          OutlinedButton.icon(
-            icon: const Icon(Icons.share, size: 18),
-            label: const Tx('WhatsApp'),
-            onPressed: () => Navigator.pop(c, 'whatsapp'),
-          ),
-          FilledButton.icon(
-            icon: const Icon(Icons.notifications_active_outlined, size: 18),
-            label: const Tx('Enviar aviso'),
-            onPressed: () => Navigator.pop(c, 'push'),
-          ),
         ],
       ),
     ),

@@ -251,10 +251,12 @@ class _ConvocatoriaCobroScreenState extends ConsumerState<ConvocatoriaCobroScree
           selected: {_pistaPeriodo},
           onSelectionChanged: (v) => setState(() => _pistaPeriodo = v.first),
         ),
+        const SizedBox(height: 12),
         _CampoEuros(
           controller: _pista,
           etiqueta: _pistaPeriodo == 'mes' ? 'Precio de la pista al mes' : 'Precio de la pista por partido',
         ),
+        const SizedBox(height: 12),
         _CampoEuros(
           controller: _luz,
           etiqueta: 'Suplemento de luz por partido',
@@ -263,25 +265,39 @@ class _ConvocatoriaCobroScreenState extends ConsumerState<ConvocatoriaCobroScree
         TituloSeccion('Cómo se reparte entre los jugadores', opciones: [for (final (_, ti, su) in modosCobro) (ti, su)]),
         for (final (v, titulo, _) in modosCobro)
           RadioListTile<String>(
+            contentPadding: EdgeInsets.zero,
             value: v,
             groupValue: _modoCobro,
             onChanged: (x) => setState(() => _modoCobro = x!),
             title: Text(tr(titulo)),
           ),
-        if (_modoCobro == 'tarifa_plana')
+        if (_modoCobro == 'tarifa_plana') ...[
+          const SizedBox(height: 12),
           _CampoEuros(controller: _tarifa, etiqueta: 'Tarifa por jugador y partido'),
-        if (_modoCobro == 'cuota_mensual')
+        ],
+        if (_modoCobro == 'cuota_mensual') ...[
+          const SizedBox(height: 12),
           _CampoEuros(controller: _cuota, etiqueta: 'Cuota mensual de cada fijo',
               ayuda: 'En Pagos › Cobros tendrás el botón «Apuntar la cuota de este mes».'),
-        if (_usaTarifaInvitado)
+        ],
+        if (_usaTarifaInvitado) ...[
+          const SizedBox(height: 12),
           _CampoEuros(
               controller: _precio,
               etiqueta: 'Tarifa de reservas e invitados por partido',
               ayuda: _modoCobro == 'factura_mensual' ? 'Déjalo vacío si pagan lo mismo que los fijos.' : null),
+        ],
+        const SizedBox(height: 24),
+        // Un «?» para todo el bloque: los textos de cada opción van dentro
+        TituloSeccion('Redondeo y multa', opciones: const [
+          ('Redondeo de la cuota',
+              'Exacto: se cobra al céntimo (6,25 €). Con 0,50 € o 1 € se redondea al alza (6,25 € → 6,50 €) y la diferencia va al bote.'),
+          ('Multa por borrarse el mismo día', 'Si alguien que iba se borra el mismo día del partido, paga la multa y va al bote.'),
+        ]),
         if (_modoCobro == 'por_partido' || _modoCobro == 'invitados_resto') ...[
-          const SizedBox(height: 12),
+          const SizedBox(height: 8),
           Tx('Redondeo de la cuota', style: t.titleSmall),
-          const SizedBox(height: 6),
+          const SizedBox(height: 8),
           SegmentedButton<double>(
             showSelectedIcon: false,
             segments: [
@@ -292,18 +308,10 @@ class _ConvocatoriaCobroScreenState extends ConsumerState<ConvocatoriaCobroScree
             selected: {_redondeo},
             onSelectionChanged: (v) => setState(() => _redondeo = v.first),
           ),
-          Padding(
-            padding: const EdgeInsets.only(top: 6),
-            child: Tx(
-                _redondeo == 0
-                    ? 'Se cobra al céntimo (6,25 €).'
-                    : 'Se redondea al alza (6,25 € → 6,50 €) y la diferencia va al bote del equipo.',
-                style: t.bodySmall),
-          ),
         ],
         const SizedBox(height: 16),
         Tx('Multa por borrarse el mismo día', style: t.titleSmall),
-        const SizedBox(height: 6),
+        const SizedBox(height: 8),
         SegmentedButton<double>(
           showSelectedIcon: false,
           segments: [
@@ -315,37 +323,28 @@ class _ConvocatoriaCobroScreenState extends ConsumerState<ConvocatoriaCobroScree
           selected: {_multa},
           onSelectionChanged: (v) => setState(() => _multa = v.first),
         ),
-        Padding(
-          padding: const EdgeInsets.only(top: 6),
-          child: Tx('Si alguien que iba se borra el mismo día del partido, paga la multa y va al bote.', style: t.bodySmall),
-        ),
-        const SizedBox(height: 24),
-        Tx('Cobro a los jugadores', style: t.titleMedium),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: TextField(
-            controller: _bizum,
-            keyboardType: TextInputType.phone,
-            decoration:  InputDecoration(
-              labelText: tr('Teléfono para Bizum (opcional)'),
-              helperText: tr('Los jugadores verán «Pagar con Bizum» con este número, el importe y el concepto'),
-            ),
-          ),
+        const SizedBox(height: 28),
+        const TituloSeccion('Cobro a los jugadores',
+            ayuda: 'Con un teléfono de Bizum, los jugadores verán «Pagar con Bizum» con este número, el importe y el concepto. '
+                'El recordatorio avisa a cada uno de lo que debe (siempre entre las 10:00 y las 21:00).'),
+        const SizedBox(height: 12),
+        TextField(
+          controller: _bizum,
+          keyboardType: TextInputType.phone,
+          decoration: InputDecoration(labelText: tr('Teléfono para Bizum (opcional)')),
         ),
         const SizedBox(height: 16),
-        ListTile(
-          title: const Tx('Recordatorio automático a los que deben'),
-          subtitle: const Tx('Aviso con el importe que debe cada uno (entre las 10:00 y las 21:00)'),
-          trailing: DropdownButton<String>(
-            value: _recordatorio,
-            items: const [
-              DropdownMenuItem(value: 'nunca', child: Tx('Nunca')),
-              DropdownMenuItem(value: 'semanal', child: Tx('Semanal')),
-              DropdownMenuItem(value: 'mensual', child: Tx('Mensual')),
-              DropdownMenuItem(value: 'trimestral', child: Tx('Trimestral')),
-            ],
-            onChanged: (v) => setState(() => _recordatorio = v ?? _recordatorio),
-          ),
+        DropdownButtonFormField<String>(
+          value: _recordatorio,
+          isExpanded: true,
+          decoration: InputDecoration(labelText: tr('Recordatorio a los que deben')),
+          items: const [
+            DropdownMenuItem(value: 'nunca', child: Tx('Nunca')),
+            DropdownMenuItem(value: 'semanal', child: Tx('Semanal')),
+            DropdownMenuItem(value: 'mensual', child: Tx('Mensual')),
+            DropdownMenuItem(value: 'trimestral', child: Tx('Trimestral')),
+          ],
+          onChanged: (v) => setState(() => _recordatorio = v ?? _recordatorio),
         ),
         ],
       ]),
@@ -384,13 +383,11 @@ class _CampoEuros extends StatelessWidget {
   final String? ayuda;
 
   @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(top: 8),
-        child: TextField(
-          controller: controller,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          decoration: InputDecoration(labelText: tr(etiqueta), suffixText: '€', helperText: ayuda == null ? null : tr(ayuda!), helperMaxLines: 2),
-        ),
+  // El hueco de encima (para la etiqueta flotante) lo pone quien lo usa, igual que con los demás campos
+  Widget build(BuildContext context) => TextField(
+        controller: controller,
+        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+        decoration: InputDecoration(labelText: tr(etiqueta), suffixText: '€', helperText: ayuda == null ? null : tr(ayuda!)),
       );
 }
 

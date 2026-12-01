@@ -314,6 +314,10 @@ class AppTheme {
           borderSide: BorderSide(color: cs.error),
         ),
         labelStyle: tt.bodyMedium?.copyWith(color: textoSec),
+        // Que las ayudas y errores bajo un campo nunca se corten con «…»
+        helperMaxLines: 3,
+        errorMaxLines: 3,
+        hintMaxLines: 2,
       ),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: tarjeta,

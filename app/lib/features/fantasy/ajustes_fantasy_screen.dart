@@ -356,11 +356,15 @@ class _AjustesFantasyScreenState extends ConsumerState<AjustesFantasyScreen> {
               context: context,
               builder: (c) => AlertDialog(
                 title: const Tx('Reiniciar Fantasy'),
-                content: const Tx('Todos pierden sus jugadores y su dinero y reciben un equipo nuevo. No se puede deshacer.'),
+                content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  const Tx('Todos pierden sus jugadores y su dinero y reciben un equipo nuevo. No se puede deshacer.'),
+                  const SizedBox(height: 16),
+                  FilledButton(onPressed: () => Navigator.pop(c, true), child: const Tx('Precios parecidos para todos')),
+                  const SizedBox(height: 8),
+                  OutlinedButton(onPressed: () => Navigator.pop(c, false), child: const Tx('Mantener precios')),
+                ]),
                 actions: [
                   TextButton(onPressed: () => Navigator.pop(c), child: const Tx('Cancelar')),
-                  TextButton(onPressed: () => Navigator.pop(c, false), child: const Tx('Mantener precios')),
-                  FilledButton(onPressed: () => Navigator.pop(c, true), child: const Tx('Precios parecidos para todos')),
                 ],
               ),
             );

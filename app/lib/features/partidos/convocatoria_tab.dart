@@ -13,6 +13,7 @@ import '../../data/repos/partidos_repo.dart';
 import '../liga/chip_rango.dart';
 import '../../core/avatar.dart';
 import 'selector_asistencia.dart';
+import 'agenda.dart' show TiempoPartido;
 import '../../core/compartir.dart';
 import '../../core/info.dart';
 import '../../core/guias.dart';
@@ -121,6 +122,12 @@ class ConvocatoriaTab extends ConsumerWidget {
                       ),
                   ]),
           ),
+          // El tiempo previsto a la hora del partido (y «¿Se juega?» si puede llover)
+          if (partido.estado.antesDeJugar)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
+              child: TiempoPartido(ligaId: mi.liga.id, partidoId: partido.id, fecha: partido.fechaHora.toLocal(), grande: true),
+            ),
           if (!partido.horaConfirmada)
             ListTile(
               leading: Icon(Icons.schedule, color: AppColores.of(context).aviso),

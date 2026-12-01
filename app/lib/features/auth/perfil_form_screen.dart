@@ -153,6 +153,7 @@ class _PerfilFormScreenState extends ConsumerState<PerfilFormScreen> {
 
   List<Widget> _masDatos() => [
           const SizedBox(height: 12),
+        const SizedBox(height: 12),
         TextFormField(
           controller: _apodo,
           decoration:  InputDecoration(labelText: tr('Apodo (opcional)'), helperText: tr('Se muestra en lugar del nombre')),

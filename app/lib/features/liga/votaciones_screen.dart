@@ -267,6 +267,7 @@ Future<void> nuevaVotacion(BuildContext context, WidgetRef ref, MiLiga mi, {Regl
             Text(regla == null ? 'Nueva votación' : 'Votar: ${regla.titulo}', style: Theme.of(ctx).textTheme.titleLarge),
             const SizedBox(height: 12),
             TextField(controller: titulo, maxLength: 140, decoration:  InputDecoration(labelText: tr('Pregunta'))),
+            const SizedBox(height: 12),
             TextField(controller: descripcion, maxLines: 3, minLines: 1, decoration:  InputDecoration(labelText: tr('Detalle (opcional)'))),
             const SizedBox(height: 12),
             Tx('Opciones', style: Theme.of(ctx).textTheme.labelLarge),

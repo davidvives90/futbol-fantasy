@@ -182,13 +182,15 @@ class _AsistenteFantasyScreenState extends ConsumerState<AsistenteFantasyScreen>
             value: _presupuestoAuto,
             onChanged: (v) => setState(() => _presupuestoAuto = v),
           ),
-          if (!_presupuestoAuto)
+          if (!_presupuestoAuto) ...[
+            const SizedBox(height: 12),
             TextField(
               controller: _presupuesto,
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
               inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'))],
               decoration: InputDecoration(labelText: tr('Presupuesto inicial (M)')),
             ),
+          ],
           const SizedBox(height: 12),
           TextField(
             controller: _ingreso,
@@ -207,13 +209,15 @@ class _AsistenteFantasyScreenState extends ConsumerState<AsistenteFantasyScreen>
             value: _primaActiva,
             onChanged: (v) => setState(() => _primaActiva = v),
           ),
-          if (_primaActiva)
+          if (_primaActiva) ...[
+            const SizedBox(height: 12),
             TextField(
               controller: _prima,
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
               inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'))],
               decoration: InputDecoration(labelText: tr('Extra para el último (M)')),
             ),
+          ],
         ]),
       ),
       Step(

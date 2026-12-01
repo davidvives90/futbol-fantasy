@@ -206,6 +206,7 @@ class _TemporadaScreenState extends ConsumerState<TemporadaScreen> {
               ? 'Todos los partidos a la misma hora, ya confirmada.'
               : 'Se crean con hora tentativa y el admin la confirma cada semana.'),
         ),
+        const SizedBox(height: 12),
         TextField(
           controller: _coste,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),

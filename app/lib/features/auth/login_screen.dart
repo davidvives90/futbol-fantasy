@@ -103,7 +103,7 @@ class _LoginScreenState extends State<LoginScreen> {
         content: const Tx(
             '¿Es la primera vez que entras? Crea tu cuenta con este email. Si ya tenías cuenta con Google, entra con Google; si has olvidado la contraseña, pide una nueva.'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(d, false), child: const Tx('Volver a probar')),
+          TextButton(onPressed: () => Navigator.pop(d, false), child: const Tx('Reintentar')),
           FilledButton(onPressed: () => Navigator.pop(d, true), child: const Tx('Crear cuenta nueva')),
         ],
       ),
@@ -249,6 +249,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         style: t.bodySmall),
                     const SizedBox(height: 12),
                   ],
+                  const SizedBox(height: 12),
                   TextField(
                     controller: _email,
                     keyboardType: TextInputType.emailAddress,
