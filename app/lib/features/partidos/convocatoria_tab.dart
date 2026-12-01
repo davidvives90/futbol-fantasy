@@ -67,14 +67,39 @@ class ConvocatoriaTab extends ConsumerWidget {
 
         return ListView(padding: const EdgeInsets.only(bottom: 32), children: [
           const AvisoGuia('partido'),
+          // «Van» = los que han confirmado. Las plazas reservadas (fijos sin contestar, en duda) se ven aparte
           ListTile(
-            title: Text(trf('Van {n} de {p}', {'n': ocupadas, 'p': partido.plazas}),
+            title: Text(trf('Van {n} de {p}', {'n': conf.length, 'p': partido.plazas}),
                 style: Theme.of(context).textTheme.titleLarge),
             subtitle: Padding(
               padding: const EdgeInsets.only(top: 8),
-              child: LinearProgressIndicator(
-                value: partido.plazas == 0 ? 0 : (ocupadas / partido.plazas).clamp(0.0, 1.0).toDouble(),
-              ),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(4),
+                  child: Stack(children: [
+                    LinearProgressIndicator(
+                      minHeight: 6,
+                      color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.3),
+                      value: partido.plazas == 0 ? 0 : (ocupadas / partido.plazas).clamp(0.0, 1.0).toDouble(),
+                    ),
+                    LinearProgressIndicator(
+                      minHeight: 6,
+                      backgroundColor: Colors.transparent,
+                      value: partido.plazas == 0 ? 0 : (conf.length / partido.plazas).clamp(0.0, 1.0).toDouble(),
+                    ),
+                  ]),
+                ),
+                if (pend.isNotEmpty || duda.isNotEmpty) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    [
+                      if (pend.isNotEmpty) trf('{n} sin confirmar', {'n': pend.length}),
+                      if (duda.isNotEmpty) trf('{n} en duda', {'n': duda.length}),
+                    ].join(' · '),
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ],
+              ]),
             ),
             trailing: liga.facturaMensual
                 ? Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.end, children: [
@@ -140,9 +165,37 @@ class ConvocatoriaTab extends ConsumerWidget {
                   Text(
                     tr(todosContestaron
                         ? 'Todos los fijos han contestado: pasa la convocatoria al grupo'
-                        : 'Pasa la convocatoria al grupo de WhatsApp'),
+                        : (mi.soyAdmin ? 'Recuerda a los que faltan' : 'Pasa la convocatoria al grupo de WhatsApp')),
                     style: Theme.of(context).textTheme.titleSmall,
                   ),
+                  if (!todosContestaron && mi.soyAdmin) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      [for (final i in [...pend, ...duda]) nombre(i.miembroId)].join(', '),
+                      style: Theme.of(context).textTheme.bodySmall,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                  // 5: el admin avisa por notificación (botones Voy / No voy) a los que no han contestado
+                  if (mi.soyAdmin && !todosContestaron && partido.estado.antesDeJugar &&
+                      partido.fechaHora.isAfter(DateTime.now())) ...[
+                    const SizedBox(height: 8),
+                    SizedBox(
+                      width: double.infinity,
+                      child: FilledButton.tonalIcon(
+                        icon: const Icon(Icons.notifications_active_outlined),
+                        label: Text(trf('Enviar aviso a {n}', {'n': pend.length + duda.length})),
+                        onPressed: () => ejecutar(context, () async {
+                          final n = await PartidosRepo.insistirConvocatoria(partido.id);
+                          if (context.mounted) {
+                            mostrarOk(context,
+                                n == 1 ? tr('Aviso enviado a 1 jugador') : trf('Avisos enviados a {n} jugadores', {'n': n}));
+                          }
+                        }),
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 8),
                   Row(children: [
                     Expanded(

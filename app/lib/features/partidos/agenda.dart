@@ -285,6 +285,9 @@ class _TarjetaCita extends ConsumerWidget {
       puesto = esp.indexWhere((i) => i.miembroId == cita.miembroId) + 1;
     }
     final faltan = cita.plazas - ocupadas;
+    // Lo que se enseña: los que han confirmado; los fijos sin contestar y los «en duda», aparte
+    final confirmados = conv == null ? ocupadas : conv.where((i) => i.estado == EstadoInscripcion.confirmado).length;
+    final porConfirmar = ocupadas - confirmados;
     final dentro = estado != null && estado.ocupaPlaza;
     // 0069: cupo completo y no soy titular → solo «Apuntarme de suplente» (sin Voy/Duda/No voy ni «¡Responde!»)
     final llenoSinMi = faltan <= 0 && !dentro && estado != EstadoInscripcion.espera && estado != EstadoInscripcion.baja;
@@ -501,9 +504,10 @@ class _TarjetaCita extends ConsumerWidget {
               },
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           if (cabecera != null) cabecera,
-          IntrinsicHeight(
-          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Container(width: 7, color: colorLiga),
+          // Franja de color de la liga a la izquierda (sin IntrinsicHeight: en la web daba «RenderBox was not laid out»)
+          DecoratedBox(
+          decoration: BoxDecoration(border: Border(left: BorderSide(color: colorLiga, width: 7))),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Expanded(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
@@ -543,10 +547,14 @@ class _TarjetaCita extends ConsumerWidget {
                     ],
                     const Spacer(),
                     Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                      CifraAnimada('$ocupadas/${cita.plazas}',
+                      CifraAnimada('$confirmados/${cita.plazas}',
                           style: (destacada ? t.headlineMedium : t.titleLarge)?.copyWith(fontWeight: FontWeight.w800)),
-                      Text(faltan > 0 ? trf('faltan {n}', {'n': faltan}) : tr('completo'),
-                          style: t.labelSmall?.copyWith(color: faltan > 0 ? AppColores.of(context).aviso : cs.onSurfaceVariant)),
+                      Text(
+                          porConfirmar > 0
+                              ? trf('{n} sin confirmar', {'n': porConfirmar})
+                              : (faltan > 0 ? trf('faltan {n}', {'n': faltan}) : tr('completo')),
+                          style: t.labelSmall?.copyWith(
+                              color: porConfirmar > 0 || faltan > 0 ? AppColores.of(context).aviso : cs.onSurfaceVariant)),
                     ]),
                   ]),
                   if ((cita.campo ?? '').isNotEmpty)
