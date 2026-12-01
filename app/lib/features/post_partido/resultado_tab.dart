@@ -320,15 +320,22 @@ class _TarjetaEquipoJornada extends StatelessWidget {
     final total = filas.fold<num>(0, (s, f) => s + ((f['total'] ?? 0) as num));
     Widget jugador(Map<String, dynamic> f) {
       final m = miembros[f['miembro_id']];
-      return SizedBox(
-        width: 76,
-        child: Column(children: [
-          AvatarMiembro(m, radio: 20, anillo: f['es_mvp'] == true ? cs.tertiary : null),
-          const SizedBox(height: 2),
-          Text(m?.nombre ?? '…', maxLines: 1, overflow: TextOverflow.ellipsis, style: t.labelSmall, textAlign: TextAlign.center),
-          Text('${f['total']}', style: AppTheme.tabular(t.labelMedium)),
-        ]),
-      );
+      return Column(mainAxisSize: MainAxisSize.min, children: [
+        AvatarMiembro(m, radio: 20, anillo: f['es_mvp'] == true ? cs.tertiary : null),
+        const SizedBox(height: 2),
+        Text(m?.nombre ?? '…', maxLines: 1, overflow: TextOverflow.ellipsis, style: t.labelSmall, textAlign: TextAlign.center),
+        Text('${f['total']}', style: AppTheme.tabular(t.labelMedium)),
+      ]);
+    }
+
+    // Una fila con el mismo hueco para todos (hasta 6); si son más, en dos filas equilibradas
+    Widget fila(List<Map<String, dynamic>> l) => Row(children: [
+          for (final f in l) Expanded(child: Padding(padding: const EdgeInsets.symmetric(horizontal: 2), child: jugador(f))),
+        ]);
+    List<Widget> filasEquilibradas(List<Map<String, dynamic>> l) {
+      if (l.length <= 6) return [fila(l)];
+      final mitad = (l.length / 2).ceil();
+      return [fila(l.sublist(0, mitad)), const SizedBox(height: 10), fila(l.sublist(mitad))];
     }
 
     return Card(
@@ -343,19 +350,18 @@ class _TarjetaEquipoJornada extends StatelessWidget {
           ]),
           const SizedBox(height: 12),
           Container(
-            padding: const EdgeInsets.symmetric(vertical: 12),
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
             decoration: BoxDecoration(color: cs.primaryContainer.withValues(alpha: 0.35), borderRadius: BorderRadius.circular(12)),
             child: Column(children: [
               if (conPosiciones) ...[
                 for (final pos in _orden.where((pos) => filas.any((f) => f['hueco'] == pos)))
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 4),
-                    child: Wrap(alignment: WrapAlignment.center, spacing: 4, children: [
-                      for (final f in filas.where((f) => f['hueco'] == pos)) jugador(f),
-                    ]),
+                    child: fila([for (final f in filas.where((f) => f['hueco'] == pos)) f]),
                   ),
               ] else
-                Wrap(alignment: WrapAlignment.center, spacing: 4, runSpacing: 8, children: [for (final f in filas) jugador(f)]),
+                ...filasEquilibradas(filas),
             ]),
           ),
         ]),

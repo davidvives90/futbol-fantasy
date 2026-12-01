@@ -8,8 +8,16 @@ const cors = {
 };
 const UA = "PachangaFantasy/1.0 (https://www.pachangafantasy.com)";
 
+function decodificar(x: string): string {
+  try {
+    return decodeURIComponent(x);
+  } catch (_) {
+    return x;
+  }
+}
+
 function coordsDe(texto: string): [number, number] | null {
-  const t = decodeURIComponent(texto);
+  const t = decodificar(texto);
   const patrones = [
     /@(-?\d{1,2}\.\d+),(-?\d{1,3}\.\d+)/, // …/@41.38,2.17,17z
     /!3d(-?\d{1,2}\.\d+)!4d(-?\d{1,3}\.\d+)/, // …!3d41.38!4d2.17
@@ -28,7 +36,7 @@ function coordsDe(texto: string): [number, number] | null {
 }
 
 function nombreDe(url: string): string | null {
-  const m = decodeURIComponent(url).match(/\/place\/([^/@]+)/);
+  const m = decodificar(url).match(/\/place\/([^/@]+)/);
   return m ? m[1].replace(/\+/g, " ").trim() : null;
 }
 
@@ -95,8 +103,19 @@ Deno.serve(async (req) => {
       return json({ error: "sin_coordenadas" }, 422);
     }
 
-    const b = await buscar(texto);
-    return b ? json(b) : json({ error: "no_encontrado" }, 404);
+    // Por nombre: varias formas de preguntar (p. ej. «La Salle, Palma» → colegio/polideportivo La Salle en Palma)
+    const partes = texto.split(",").map((x) => x.trim()).filter(Boolean);
+    const intentos = [
+      texto,
+      ...(partes.length > 1 ? [`Colegio ${partes[0]}, ${partes.slice(1).join(", ")}`, `Polideportivo ${partes[0]}, ${partes.slice(1).join(", ")}`] : []),
+      `${texto}, España`,
+      partes.slice(1).join(", "), // al menos la ciudad, para el tiempo
+    ].filter((x) => x && x.length >= 2);
+    for (const q of [...new Set(intentos)]) {
+      const b = await buscar(q);
+      if (b) return json({ ...b, aproximada: q === partes.slice(1).join(", ") });
+    }
+    return json({ error: "no_encontrado" }, 404);
   } catch (_) {
     return json({ error: "error" }, 500);
   }

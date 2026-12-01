@@ -176,6 +176,11 @@ String textoConvocatoria({
     b.writeln();
     b.writeln(faltan == 1 ? '🙋 *${tr('¡Falta 1!')}*' : '🙋 *${trf('¡Faltan {n}!', {'n': faltan})}*');
   }
+  // Recordatorio: quién tiene que contestar todavía
+  if (pend.isNotEmpty || duda.isNotEmpty) {
+    b.writeln();
+    b.writeln('👉 *${tr('Confirmad en la app')}*: ${[...pend, ...duda].join(', ')}');
+  }
   return b.toString().trimRight();
 }
 

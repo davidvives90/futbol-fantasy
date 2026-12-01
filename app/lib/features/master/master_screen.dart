@@ -30,6 +30,17 @@ final _usuariosProvider =
 
 String _fecha(dynamic v) => v == null ? '—' : fechaHora(DateTime.parse(v as String));
 
+/// «hace 5 min», «hace 3 h», «ayer 21:30»…
+String _haceTiempo(dynamic v) {
+  if (v == null) return '—';
+  final f = DateTime.parse(v as String).toLocal();
+  final d = DateTime.now().difference(f);
+  if (d.inMinutes < 1) return 'ahora';
+  if (d.inMinutes < 60) return 'hace ${d.inMinutes} min';
+  if (d.inHours < 24) return 'hace ${d.inHours} h';
+  return _fecha(v);
+}
+
 /// Panel máster: control interno de toda la plataforma. Solo visible para cuentas de la tabla `masters`
 /// (el servidor lo vuelve a comprobar en cada acción y las audita).
 class MasterScreen extends ConsumerWidget {
@@ -87,6 +98,7 @@ class _Resumen extends ConsumerWidget {
       return RefreshIndicator(
         onRefresh: () async => ref.invalidate(_resumenProvider),
         child: ListView(padding: const EdgeInsets.all(12), children: [
+          const _Activos(),
           cifra('Usuarios', r['usuarios'], icono: Icons.person_outline),
           cifra('Ligas', r['ligas'], icono: Icons.groups_outlined),
           cifra('Miembros activos', r['miembros'], icono: Icons.badge_outlined),
@@ -355,7 +367,7 @@ class _UsuariosState extends ConsumerState<_Usuarios> {
                   leading: Icon(u['master'] == true ? Icons.shield : Icons.person_outline),
                   title: Text(u['nombre'] as String? ?? '(sin perfil)'),
                   subtitle: Text('${u['email'] ?? ''}\n'
-                      'Alta ${_fecha(u['creado_en'])} · último acceso ${_fecha(u['ultimo_acceso'])}\n'
+                      'Último uso ${_haceTiempo(u['ultimo_acceso'])} · ${u['dias_activo_30'] ?? 0} días activo (30 d) · alta ${_fecha(u['creado_en'])}\n'
                       '${((u['ligas'] as List?) ?? const []).map((l) => '${l['liga']} (${l['rol']}, ${l['estado']})').join(' · ')}'),
                   isThreeLine: true,
                 ),
@@ -836,5 +848,63 @@ class _PublicidadState extends ConsumerState<_Publicidad> {
           },
         ),
     ]);
+  }
+}
+
+/// 0073: usuarios activos de verdad (los que abren la app), hoy, en 7 y en 30 días, con la serie diaria.
+final _actividadProvider = FutureProvider.autoDispose<Map<String, dynamic>>((ref) async {
+  final r = await sb.rpc('master_actividad');
+  return Map<String, dynamic>.from(r as Map);
+});
+
+class _Activos extends ConsumerWidget {
+  const _Activos();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final a = ref.watch(_actividadProvider).valueOrNull;
+    if (a == null) return const SizedBox.shrink();
+    final t = Theme.of(context).textTheme;
+    final cs = Theme.of(context).colorScheme;
+    final serie = [for (final x in (a['por_dia'] as List? ?? const [])) ((x as Map)['usuarios'] as num).toInt()];
+    final maximo = serie.isEmpty ? 1 : serie.reduce((x, y) => x > y ? x : y).clamp(1, 1 << 30);
+    Widget dato(String v, String e) => Expanded(
+          child: Column(children: [
+            Text(v, style: AppTheme.numero(context, size: 26)),
+            Text(e, style: t.bodySmall, textAlign: TextAlign.center),
+          ]),
+        );
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('Usuarios activos (abren la app)', style: t.titleSmall),
+          const SizedBox(height: 10),
+          Row(children: [
+            dato('${a['hoy']}', 'hoy'),
+            dato('${a['semana']}', 'últimos 7 días'),
+            dato('${a['mes']}', 'últimos 30 días'),
+          ]),
+          const SizedBox(height: 12),
+          SizedBox(
+            height: 48,
+            child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+              for (final n in serie)
+                Expanded(
+                  child: Tooltip(
+                    message: '$n',
+                    child: Container(
+                      margin: const EdgeInsets.symmetric(horizontal: 1),
+                      height: 2 + 46 * n / maximo,
+                      decoration: BoxDecoration(color: cs.primary, borderRadius: BorderRadius.circular(2)),
+                    ),
+                  ),
+                ),
+            ]),
+          ),
+          Text('Cada barra es un día (últimos 30). Se cuenta desde la versión 0.9.87.', style: t.bodySmall),
+        ]),
+      ),
+    );
   }
 }

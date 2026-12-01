@@ -11,6 +11,7 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'core/actividad.dart';
 import 'core/cache.dart';
 import 'core/liga_activa.dart';
 import 'core/anuncios.dart';
@@ -66,6 +67,9 @@ Future<void> _arrancar() async {
   await _paso('Push', Push.iniciar);
   try {
     unawaited(Anuncios.instancia.iniciar(prefs).catchError((_) {}));
+  } catch (_) {}
+  try {
+    Actividad.instancia.iniciar(); // 0073: último acceso real y usuarios activos
   } catch (_) {}
   runApp(ProviderScope(
     overrides: [prefsProvider.overrideWithValue(prefs)],
