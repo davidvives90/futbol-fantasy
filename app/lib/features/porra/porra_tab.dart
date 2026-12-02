@@ -479,7 +479,7 @@ class _RankingPorra extends ConsumerWidget {
                   [
                     if (boletos > 0) trf('Boletos: {a} de {b} acertados', {'a': x['aciertos'], 'b': boletos}),
                     if (quinielas > 0)
-                      trf('Bote: {p} y {s} en {q}', {
+                      trf(signos > 0 ? 'Bote: {p} y {s} en {q}' : 'Bote: {p} en {q}', {
                         'p': plenos == 1 ? tr('1 pleno') : trf('{n} plenos', {'n': plenos}),
                         's': signos == 1 ? tr('1 acierto de 1X2') : trf('{n} aciertos de 1X2', {'n': signos}),
                         'q': quinielas == 1 ? tr('1 partido') : trf('{n} partidos', {'n': quinielas}),
@@ -608,7 +608,7 @@ class _Bote extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
           child: Text(
               res != null
-                  ? trf('Acabó {a}-{b}: {p} y {s}. {x}', {
+                  ? trf(((res['signos'] as num?) ?? 0) > 0 ? 'Acabó {a}-{b}: {p} y {s}. {x}' : 'Acabó {a}-{b}: {p}. {x}', {
                       'a': res['goles1'],
                       'b': res['goles2'],
                       'p': res['plenos'] == 1 ? tr('1 pleno') : trf('{n} plenos', {'n': res['plenos']}),
@@ -617,7 +617,8 @@ class _Bote extends StatelessWidget {
                           ? trf('Pasan {x} al siguiente bote.', {'x': _m(res['arrastre'] as num)})
                           : tr('Se repartió entero.'),
                     })
-                  : tr('Pronostica el resultado. El resultado exacto se lleva el 70 % y quien acierte el ganador o el empate se reparte el 30 %. Lo que nadie acierta se acumula para el próximo partido.'),
+                  // 0082: solo cobra el resultado exacto
+                  : tr('Pronostica el resultado exacto. Quien lo clava se lleva el bote entero (si sois varios, a partes iguales). Si nadie lo clava, todo pasa al próximo partido.'),
               style: t.bodySmall),
         ),
         if (res == null && b['acumulado'] != null && (b['entradas'] as num) > 0)

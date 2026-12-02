@@ -104,7 +104,7 @@ const guias = <String, Guia>{
     TarjetaGuia(Icons.casino_rounded, _naranja, 'La porra',
         'Antes del partido, pronostica quién gana, el resultado, el MVP o si alguien marca. Se juega con el dinero o los puntos del Fantasy, nunca con dinero real.', escena: 'porra_1x2'),
     TarjetaGuia(Icons.savings_rounded, _oro, 'El bote',
-        'Como la quiniela: pagas una entrada y pronosticas el resultado. El pleno se lleva el 70 % y el 1X2 reparte el 30 %. Si nadie acierta, se acumula. La liga pone el primer fondo.', escena: 'porra_bote'),
+        'Como la quiniela: pagas una entrada y pronosticas el resultado exacto. Solo cobra quien lo clava y se lleva el bote entero. Si nadie acierta, se acumula. La liga pone el primer fondo.', escena: 'porra_bote'),
     TarjetaGuia(Icons.visibility_rounded, _turquesa, 'Todo a la vista',
         'Las apuestas y el bote son públicos: todos ven lo que juega cada uno y el resumen de aciertos de la liga.', escena: 'porra_publico'),
     TarjetaGuia(Icons.calculate_rounded, _azul, 'Cuotas',

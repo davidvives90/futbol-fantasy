@@ -574,8 +574,8 @@ final Map<String, WidgetBuilder> _escenas = {
           ),
         ),
         const SizedBox(height: 10),
-        _fila(c, tr('Pleno'), '70 %', delante: const Icon(Icons.gps_fixed)),
-        _fila(c, '1-X-2', '30 %', delante: const Icon(Icons.check_circle_outline)),
+        _fila(c, tr('Pleno'), '100 %', delante: const Icon(Icons.gps_fixed)),
+        _fila(c, '1-X-2', '0 %', delante: const Icon(Icons.close)),
       ])),
   'porra_publico': (c) => MarcoPantalla(titulo: 'Porra', child: Column(children: [
         const SizedBox(height: 6),

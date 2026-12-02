@@ -53,7 +53,7 @@ reset role;
 select t_check((select saldo from fantasy_managers where liga_id = :'lp' and miembro_id = t_m(1001)) = 100 - porra_entrada(:'lp'),
                'la entrada se cobra una vez');
 
--- Cierre 3-1: 1001 pleno, 1002 acierta el 1X2, 1003 nada
+-- Cierre 3-1: 1001 pleno, 1002 acierta solo el 1X2 (no cobra), 1003 nada
 select (select round(valor_base / 2, 2) from ligas where id = :'lp') + 3 * porra_entrada(:'lp') as bote \gset
 insert into encuentros (partido_id, n, equipo_local, equipo_visitante, goles_local, goles_visitante)
 values (:'pb', 1, 1, 2, 3, 1) on conflict (partido_id, n) do update set goles_local = 3, goles_visitante = 1;
@@ -61,10 +61,11 @@ select perfil_id as adm from miembros where liga_id = :'lp' and rol = 'admin' li
 select set_config('request.jwt.claim.sub', :'adm', false);
 update partidos set estado = 'cerrado' where id = :'pb';
 select t_check((select acierto from quinielas where partido_id = :'pb' and miembro_id = t_m(1001)) = 'pleno', 'pleno');
-select t_check((select acierto from quinielas where partido_id = :'pb' and miembro_id = t_m(1002)) = 'signo', 'acierto 1X2');
+select t_check((select acierto from quinielas where partido_id = :'pb' and miembro_id = t_m(1002)) = 'nada', '0082: acertar solo el 1X2 no cobra');
+select t_check((select premio from quinielas where partido_id = :'pb' and miembro_id = t_m(1002)) = 0, '0082: el 1X2 pierde la entrada');
 select t_check((select acierto from quinielas where partido_id = :'pb' and miembro_id = t_m(1003)) = 'nada', 'fallo');
 select t_check((select premio from quinielas where partido_id = :'pb' and miembro_id = t_m(1001))
-               = floor(:'bote'::numeric * 0.7 * 100) / 100 + floor(:'bote'::numeric * 0.3 / 2 * 100) / 100, 'premio del pleno');
+               = floor(:'bote'::numeric * 100) / 100, 'el pleno se lleva el bote entero');
 select t_check((select acumulado from porra_botes where liga_id = :'lp') between 0 and 0.05, 'bote repartido (sobran céntimos)');
 set role authenticated;
 select t_como(1003);
