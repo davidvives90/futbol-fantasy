@@ -1,5 +1,8 @@
 ## Novedades
 
-- **Ubicación del campo arreglada**: el enlace de «Compartir» de Google Maps ya funciona. La app saca el nombre y la dirección del sitio y lo localiza.
-- **El tiempo en la convocatoria**: temperatura, cielo y probabilidad de lluvia a la hora del partido. Si puede llover, sale «¿Se juega?». Si la liga aún no tiene el campo localizado, se usa su ciudad.
-- **Sin solapes**: el aviso a los jugadores tiene sus dos botones a todo el ancho, Pagos está reordenado con un «?» por bloque y hay más aire entre títulos y campos en todos los formularios.
+- **La caja, mes a mes**: en Caja › Gestionar › Meses, cada mes tiene su hoja. Ves los partidos con quién vino a cada uno y lo que le toca pagar a cada jugador.
+- **Todo se puede corregir**: quién vino a un partido, lo que costó, la factura real del mes o el importe de un jugador. Los cambios solo afectan a las cuentas, no a las estadísticas.
+- **Meses especiales**: un mes puede repartirse a partes iguales o según los partidos de cada uno, y llevar recaudaciones especiales (un balón, una cena…) repartidas entre los que jugaron, según partidos o entre los fijos. Lo recaudado entra en el bote con su nombre.
+- **Meses pasados**: puedes rellenar meses de antes de usar la app y añadir partidos que no estén en ella.
+- **«Pasar a las cuentas»** apunta a cada jugador solo la diferencia con lo que ya tenía. Si cambias algo después, se vuelve a pulsar y no se duplica.
+- Los jugadores pueden ver las cuentas de cada mes desde su Caja.

@@ -84,7 +84,7 @@ class CajaMesesLista extends ConsumerWidget {
       data: (meses) => RefreshIndicator(
         onRefresh: () async => ref.invalidate(cajaMesesProvider(mi.liga.id)),
         child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 96), children: [
-          TituloSeccion(
+          const TituloSeccion(
             'Cuentas por mes',
             ayuda: 'Cada mes muestra sus partidos, quién vino a cada uno y lo que le toca pagar a cada jugador. '
                 'Entra en un mes para corregir asistencias, apuntar la factura real, añadir una recaudación especial '
@@ -403,7 +403,7 @@ class _HojaMesScreenState extends ConsumerState<HojaMesScreen> {
     final costeReal = d['coste_real'] == null ? null : _n(d['coste_real']);
     final t = Theme.of(context).textTheme;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      TituloSeccion('Este mes', opciones: const [
+      const TituloSeccion('Este mes', opciones: [
         ('Como siempre', 'Se reparte con las reglas de la liga (Ajustes de pagos).'),
         ('A partes iguales', 'El coste del mes entre todos los que han jugado, a partes iguales, jueguen lo que jueguen.'),
         ('Según partidos', 'El coste del mes según los partidos que ha jugado cada uno.'),

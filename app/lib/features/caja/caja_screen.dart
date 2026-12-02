@@ -6,7 +6,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/theme.dart';
-import '../../core/supabase.dart';
 import '../../core/ui.dart';
 import '../../core/utils.dart';
 import '../../data/models.dart';
