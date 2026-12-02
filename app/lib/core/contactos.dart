@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 /// 0069: elegir un contacto de la agenda (solo Android) con el selector del sistema.
 /// La app no lee la agenda: Android solo le da el nombre y el teléfono del contacto que la persona toca.
+/// Si algún móvil no da ese acceso, Android pide el permiso de contactos en ese momento.
 class Contactos {
   static const _canal = MethodChannel('ff/contactos');
 
@@ -12,7 +13,17 @@ class Contactos {
   /// Devuelve null si la persona cancela.
   static Future<({String nombre, String telefono})?> elegir() async {
     if (!disponible) return null;
-    final r = await _canal.invokeMethod<Map<Object?, Object?>>('elegir');
+    final Map<Object?, Object?>? r;
+    try {
+      r = await _canal.invokeMethod<Map<Object?, Object?>>('elegir');
+    } on PlatformException catch (e) {
+      // Mensajes claros (mostrarError traduce los String)
+      throw switch (e.code) {
+        'sin_permiso' => 'Sin permiso para ver ese contacto. Actívalo en Ajustes › Aplicaciones › Pachanga Fantasy › Permisos › Contactos.',
+        'sin_agenda' => 'No hay una app de contactos en este móvil.',
+        _ => 'No se ha podido leer ese contacto. Prueba con otro.',
+      };
+    }
     if (r == null) return null;
     final nombre = (r['nombre'] as String? ?? '').trim();
     final tel = (r['telefono'] as String? ?? '').trim();

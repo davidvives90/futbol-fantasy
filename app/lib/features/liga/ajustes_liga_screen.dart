@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'aviso_admin.dart';
+import 'eliminar_liga.dart';
+import '../../core/theme.dart';
 import '../../core/idioma.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -503,6 +505,18 @@ class _AjustesLigaScreenState extends ConsumerState<AjustesLigaScreen> {
               texto: 'Ver todas las opciones',
             ),
           ),
+        // 0086: eliminar la liga, aparte y en rojo
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 32, 16, 0),
+          child: OutlinedButton.icon(
+            style: AppButtons.peligro(context),
+            icon: const Icon(Icons.delete_forever_outlined),
+            label: const Tx('Eliminar la liga'),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => EliminarLigaScreen(liga: mi.liga)),
+            ),
+          ),
+        ),
       ]);
     if (widget.enPestana) return lista;
     return Scaffold(appBar: AppBar(title: const Tx('Ajustes de la liga')), body: lista);

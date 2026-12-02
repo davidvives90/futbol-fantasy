@@ -69,6 +69,9 @@ jobs:
           m=android/app/src/main/AndroidManifest.xml
           grep -q POST_NOTIFICATIONS "$m" || sed -i 's|<application|<uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>\n    <application|' "$m"
           grep -n "POST_NOTIFICATIONS" "$m"
+          # Contactos: se usa el selector del sistema; el permiso solo se pide si el móvil no da acceso al contacto elegido
+          grep -q READ_CONTACTS "$m" || sed -i 's|<application|<uses-permission android:name="android.permission.READ_CONTACTS"/>\n    <application|' "$m"
+          grep -n "READ_CONTACTS" "$m"
           # AdMob: ID de la app (el de prueba de Google mientras no haya cuenta). Sin él la app se cierra al abrir.
           ADMOB_APP_ID="${{ vars.ADMOB_APP_ID || 'ca-app-pub-3940256099942544~3347511713' }}"
           grep -q "gms.ads.APPLICATION_ID" "$m" || sed -i "s|</application>|    <meta-data android:name=\"com.google.android.gms.ads.APPLICATION_ID\" android:value=\"$ADMOB_APP_ID\"/>\n    </application>|" "$m"

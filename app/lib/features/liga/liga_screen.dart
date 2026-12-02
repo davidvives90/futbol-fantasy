@@ -268,7 +268,13 @@ Future<void> invitarDesdeAgenda(BuildContext context, WidgetRef ref, MiLiga mi) 
   }
 
   // Primera persona directamente; luego se pueden añadir más
-  final primero = await Contactos.elegir().catchError((_) => null);
+  ({String nombre, String telefono})? primero;
+  try {
+    primero = await Contactos.elegir();
+  } catch (e) {
+    if (context.mounted) mostrarError(context, e);
+    return;
+  }
   if (primero == null || !context.mounted) return;
   elegidos.add(primero);
   final seguir = await showModalBottomSheet<bool>(

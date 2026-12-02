@@ -113,6 +113,15 @@ class LigasRepo {
     await sb.rpc('abandonar_liga', params: {'p_liga': ligaId});
   }
 
+  /// 0086: lo que se perdería al eliminar la liga (solo admins).
+  static Future<Map<String, dynamic>> resumenEliminar(String ligaId) async =>
+      Map<String, dynamic>.from(await sb.rpc('resumen_eliminar_liga', params: {'p_liga': ligaId}) as Map);
+
+  /// 0086: elimina la liga para siempre. Hay que escribir su nombre exacto.
+  static Future<void> eliminar(String ligaId, String nombre) async {
+    await sb.rpc('eliminar_liga', params: {'p_liga': ligaId, 'p_nombre': nombre});
+  }
+
   /// 0084: enlaces para entrar sin contraseña de los jugadores sin cuenta propia (solo admins):
   /// filas {miembro_id, nombre, token (código corto), pendiente}.
   static Future<List<Map<String, dynamic>>> enlacesInvitacion(String ligaId) async {
