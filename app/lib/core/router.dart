@@ -73,6 +73,24 @@ final routerProvider = Provider<GoRouter>((ref) {
 
   return GoRouter(
     initialLocation: '/partidos',
+    // Direcciones que no son pantallas de la app. Sobre todo, la vuelta de un enlace de correo (confirmar cuenta,
+    // cambiar contraseña) que ya se usó o caducó: Supabase vuelve con «#error=access_denied&error_code=otp_expired…»
+    // y, como la web usa lo que va tras «#» para elegir pantalla, salía «Page Not Found». Ahora va al login con un aviso.
+    onException: (context, state, router) {
+      final texto = Uri.decodeFull(state.uri.toString()).replaceFirst(RegExp(r'^[/#]+'), '');
+      Map<String, String> params = const {};
+      try {
+        params = Uri.splitQueryString(texto.contains('?') ? texto.substring(texto.indexOf('?') + 1) : texto);
+      } catch (_) {}
+      if (params.containsKey('error') || params.containsKey('error_code')) {
+        final codigo = params['error_code'] ?? params['error'] ?? '';
+        final caducado = codigo.contains('expired') || codigo == 'access_denied';
+        router.go('/login?enlace=${caducado ? 'caducado' : 'error'}');
+        return;
+      }
+      // Vuelta correcta de un enlace (la sesión la recoge Supabase) o cualquier dirección desconocida: al inicio
+      router.go('/partidos');
+    },
     refreshListenable: refresh,
     redirect: (context, state) {
       Errores.pantalla = state.matchedLocation; // para saber dónde ocurre cada error
@@ -88,7 +106,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       return null;
     },
     routes: [
-      GoRoute(path: '/login', builder: (_, __) => const SinPublicidad(child: LoginScreen())),
+      GoRoute(path: '/login', builder: (_, s) => SinPublicidad(child: LoginScreen(enlace: s.uri.queryParameters['enlace']))),
       GoRoute(path: '/perfil/editar', builder: (_, __) => const PerfilFormScreen()),
       GoRoute(path: '/onboarding', builder: (_, __) => const OnboardingScreen()),
       GoRoute(path: '/crear-liga', builder: (_, __) => const SinPublicidad(child: CrearLigaScreen())),

@@ -10,7 +10,10 @@ import '../privacidad/consentimiento.dart' show urlPoliticaPrivacidad, urlCondic
 
 /// Inicio de sesión: Google, o email y contraseña. Dos modos: «Entrar» y «Crear cuenta».
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key});
+  const LoginScreen({super.key, this.enlace});
+
+  /// Se llega aquí desde un enlace de correo que no ha funcionado: «caducado» (ya usado o pasado de tiempo) o «error».
+  final String? enlace;
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -42,6 +45,18 @@ class _LoginScreenState extends State<LoginScreen> {
   static final _cuentaPrueba = RegExp(r'^admin[\s_-]?[1-5]$', caseSensitive: false);
 
   String get _mail => _email.text.trim();
+
+  /// Reenvía el correo de confirmación de la cuenta (el enlace anterior ya no vale).
+  Future<void> _reenviarConfirmacion() async {
+    if (!_emailValido()) return;
+    await _ocupado(() async {
+      final ok = await ejecutar(
+        context,
+        () => sb.auth.resend(type: OtpType.signup, email: _mail, emailRedirectTo: Env.loginRedirect),
+      );
+      if (ok && mounted) mostrarOk(context, tr('Te hemos enviado otro enlace. Ábrelo una sola vez, en cuanto te llegue.'));
+    });
+  }
 
   bool _emailValido() {
     if (_mail.contains('@') && _mail.contains('.')) return true;
@@ -213,6 +228,10 @@ class _LoginScreenState extends State<LoginScreen> {
                   const SizedBox(height: 12),
                   Tx('Convocatorias, caja y liga Fantasy con tus amigos', textAlign: TextAlign.center, style: t.bodyMedium),
                   const SizedBox(height: 24),
+                  if (widget.enlace != null) ...[
+                    _AvisoEnlace(caducado: widget.enlace == 'caducado', onReenviar: _enviando ? null : _reenviarConfirmacion),
+                    const SizedBox(height: 20),
+                  ],
                   // Google primero: es lo más rápido. Siempre visible (APK y web), salvo que se compile con GOOGLE_LOGIN=false
                   if (const bool.fromEnvironment('GOOGLE_LOGIN', defaultValue: true)) ...[
                     OutlinedButton.icon(
@@ -376,4 +395,44 @@ class _PintorG extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+/// Aviso cuando se vuelve de un enlace de correo que no ha funcionado.
+class _AvisoEnlace extends StatelessWidget {
+  const _AvisoEnlace({required this.caducado, required this.onReenviar});
+  final bool caducado;
+  final VoidCallback? onReenviar;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final cs = Theme.of(context).colorScheme;
+    return Card(
+      margin: EdgeInsets.zero,
+      color: cs.errorContainer,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Row(children: [
+            Icon(Icons.link_off, color: cs.onErrorContainer),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Tx(caducado ? 'El enlace del correo ha caducado o ya se usó' : 'El enlace del correo no ha funcionado',
+                  style: t.titleSmall?.copyWith(color: cs.onErrorContainer)),
+            ),
+          ]),
+          const SizedBox(height: 8),
+          Tx('Si ya confirmaste tu cuenta, entra con tu correo y tu contraseña. Si no, escribe tu correo abajo y pide otro enlace. '
+              'Para cambiar la contraseña, usa «¿Has olvidado la contraseña?».',
+              style: t.bodyMedium?.copyWith(color: cs.onErrorContainer)),
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
+            onPressed: onReenviar,
+            icon: const Icon(Icons.mark_email_unread_outlined, size: 18),
+            label: const Tx('Enviar otro enlace'),
+          ),
+        ]),
+      ),
+    );
+  }
 }
