@@ -8,7 +8,6 @@ import 'asistencia_screen.dart';
 import '../../data/repos/reglamento_repo.dart';
 
 import '../../core/liga_activa.dart';
-import '../../core/supabase.dart';
 import '../../core/theme.dart';
 import '../../core/utils.dart';
 import '../../data/models.dart';

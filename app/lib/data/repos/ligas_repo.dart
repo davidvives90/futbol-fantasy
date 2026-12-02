@@ -118,7 +118,7 @@ class LigasRepo {
   static Future<List<Map<String, dynamic>>> enlacesInvitacion(String ligaId) async {
     final r = await sb.rpc('enlaces_acceso', params: {'p_liga': ligaId});
     return [
-      for (final x in r as List) {...Map<String, dynamic>.from(x as Map), 'token': (x as Map)['codigo']},
+      for (final x in r as List) {...Map<String, dynamic>.from(x as Map), 'token': x['codigo']},
     ];
   }
 

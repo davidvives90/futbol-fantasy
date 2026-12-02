@@ -7,7 +7,6 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/idioma.dart';
 import '../../core/liga_activa.dart';
 import '../../core/supabase.dart';
-import '../../core/ui.dart';
 import '../../core/utils.dart';
 import '../../data/providers.dart';
 
