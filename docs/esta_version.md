@@ -1,3 +1,4 @@
 ## Novedades
 
-- **Bote de la porra estricto**: solo cobra quien acierta el resultado exacto, y se lleva el bote entero (a partes iguales si son varios). Acertar solo quién gana o el empate ya no cobra nada. Si nadie acierta, todo el bote pasa al siguiente partido.
+- **Cláusula fija**: la cláusula de cada jugador se fija al comprarlo y ya no sube ni baja con su valor de mercado. Si la subes, se queda fija en el nuevo importe (no se puede bajar). Ninguna cláusula actual ha bajado con el cambio.
+- **Precios más justos**: a quien gana el partido ya no le baja el precio, aunque haya puntuado menos que otros.

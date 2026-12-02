@@ -159,10 +159,6 @@ class _DetalleManager extends ConsumerWidget {
     );
   }
 
-  /// La cláusula efectiva nunca es menor que el valor de mercado.
-  static double? _clausula(double? guardada, double? precio) {
-    if (guardada == null) return precio;
-    if (precio == null) return guardada;
-    return guardada > precio ? guardada : precio;
-  }
+  /// 0083: la cláusula es fija (la de la compra o la que fijó su dueño); no sigue al mercado.
+  static double? _clausula(double? guardada, double? precio) => guardada ?? precio;
 }

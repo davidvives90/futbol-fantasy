@@ -111,8 +111,9 @@ abstract final class Ayuda {
           '• Pagar la cláusula de la copia de otro mánager sí: él lo pierde y cobra lo que pagas.\n'
           '• Si no quedan copias libres, solo puedes conseguirlo con la cláusula o con una oferta.');
   static const clausula = ('Cláusula',
-      'Precio al que cualquiera puede quitarte un jugador sin preguntarte. Tú la fijas: subirla cuesta un porcentaje de la subida; '
-          'bajarla es gratis, pero será más fácil que te lo quiten. Recién fichado está protegido 7 días (lo fija el admin).');
+      'Precio al que cualquiera puede quitarte un jugador sin preguntarte. Se fija al comprarlo y no cambia aunque suba o baje su valor. '
+          'Puedes subirla (cuesta un porcentaje de la subida) y se queda fija en el nuevo importe; no se puede bajar. '
+          'Recién fichado está protegido 7 días (lo fija el admin).');
   static const cesion = ('Cesión',
       'Prestas un jugador una jornada a otro mánager a cambio de un porcentaje de su valor que fijas tú. '
           'Puntúa para él esa jornada y luego vuelve a tu plantilla.');

@@ -67,21 +67,20 @@ class _DialogoClausulaState extends State<_DialogoClausula> {
     String info = '';
     if (nueva == null) {
       error = 'Importe no válido';
-    } else if (nueva < widget.precioMercado) {
-      error = 'Mínimo: el valor de mercado (${millones(widget.precioMercado)})';
+    } else if (nueva <= widget.actual) {
+      // 0083: la cláusula es fija; solo se puede subir
+      error = trf('Solo se puede subir: ahora es {x}', {'x': millones(widget.actual)});
     } else {
       final coste = widget.params.costeSubida(widget.actual, nueva);
       if (coste > 0) {
         info = 'Subirla te cuesta el $pct % de la subida: ${millones(coste)}.';
         if (widget.saldo != null && coste > widget.saldo!) error = 'Saldo insuficiente (${millones(widget.saldo)})';
-      } else if (nueva < widget.actual) {
-        info = 'Bajarla es gratis, pero será más fácil que te lo quiten.';
       }
     }
     return AlertDialog(
       title: Text('Cláusula de ${widget.jugador}'),
       content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('Actual: ${millones(widget.actual)} · valor de mercado ${millones(widget.precioMercado)}'),
+        Text(trf('Ahora: {c} · valor de mercado {v}', {'c': millones(widget.actual), 'v': millones(widget.precioMercado)})),
         const SizedBox(height: 12),
         TextField(
           controller: _c,
@@ -93,7 +92,7 @@ class _DialogoClausulaState extends State<_DialogoClausula> {
         ),
         if (info.isNotEmpty) ...[const SizedBox(height: 8), Text(info)],
         const SizedBox(height: 8),
-        Text('Quien pague la cláusula se lleva la ficha sin que puedas negarte.',
+        Tx('Queda fija en el nuevo importe, aunque cambie su valor. Quien la pague se lleva la ficha sin que puedas negarte.',
             style: Theme.of(context).textTheme.bodySmall),
       ]),
       actions: [
