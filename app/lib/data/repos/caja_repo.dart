@@ -139,4 +139,53 @@ class CajaRepo {
 
   static Future<Map<String, dynamic>> cobrarCuotaMensual(String ligaId) async =>
       Map<String, dynamic>.from(await sb.rpc('cobrar_cuota_mensual', params: {'p_liga': ligaId}) as Map);
+
+  // ───────── 0080: la caja mes a mes
+  static Future<List<Map<String, dynamic>>> meses(String ligaId) async => [
+        for (final x in (await sb.rpc('caja_meses_lista', params: {'p_liga': ligaId}) as List))
+          Map<String, dynamic>.from(x as Map),
+      ];
+
+  static Future<Map<String, dynamic>> mes(String ligaId, DateTime mes) async =>
+      Map<String, dynamic>.from(await sb.rpc('caja_mes', params: {'p_liga': ligaId, 'p_mes': fechaSql(mes)}) as Map);
+
+  static Future<void> configMes(String ligaId, DateTime mes, {required String reparto, double? costeReal, String? nota}) =>
+      sb.rpc('caja_config_mes',
+          params: {'p_liga': ligaId, 'p_mes': fechaSql(mes), 'p_reparto': reparto, 'p_coste_real': costeReal, 'p_nota': nota});
+
+  static Future<void> asistencia(String ligaId, String partido, String miembroId, bool presente) => sb.rpc('caja_asistencia',
+      params: {'p_liga': ligaId, 'p_partido': partido, 'p_miembro': miembroId, 'p_presente': presente});
+
+  static Future<void> costePartido(String partido, double coste) =>
+      sb.rpc('caja_coste_partido', params: {'p_partido': partido, 'p_coste': coste});
+
+  static Future<void> partidoExtra(String ligaId, DateTime fecha, double coste, List<String> asistentes, {String? id}) =>
+      sb.rpc('caja_partido_extra', params: {
+        'p_liga': ligaId,
+        'p_fecha': fechaSql(fecha),
+        'p_coste': coste,
+        'p_asistentes': asistentes,
+        'p_id': id,
+      });
+
+  static Future<void> borrarPartidoExtra(String id) => sb.rpc('caja_borrar_partido_extra', params: {'p_id': id});
+
+  static Future<void> extra(String ligaId, DateTime mes, String concepto, double importe, String reparto, {String? id}) =>
+      sb.rpc('caja_extra', params: {
+        'p_liga': ligaId,
+        'p_mes': fechaSql(mes),
+        'p_concepto': concepto,
+        'p_importe': importe,
+        'p_reparto': reparto,
+        'p_id': id,
+      });
+
+  static Future<void> borrarExtra(String id) => sb.rpc('caja_borrar_extra', params: {'p_id': id});
+
+  /// Total del mes de un jugador a mano (null = volver al calculado).
+  static Future<void> ajuste(String ligaId, DateTime mes, String miembroId, double? importe) => sb.rpc('caja_ajuste',
+      params: {'p_liga': ligaId, 'p_mes': fechaSql(mes), 'p_miembro': miembroId, 'p_importe': importe});
+
+  static Future<Map<String, dynamic>> aplicarMes(String ligaId, DateTime mes) async =>
+      Map<String, dynamic>.from(await sb.rpc('caja_aplicar_mes', params: {'p_liga': ligaId, 'p_mes': fechaSql(mes)}) as Map);
 }

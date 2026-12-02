@@ -115,6 +115,8 @@ const guias = <String, Guia>{
   'caja': Guia('caja', 'Pagos', Icons.payments_outlined, [
     TarjetaGuia(Icons.account_balance_wallet_rounded, _verde, 'Cuentas claras',
         'Cada partido sabe cuánto toca pagar por cabeza. En Pagos ves quién debe y cuánto, sin hojas de cálculo.', escena: 'caja_cuentas'),
+    TarjetaGuia(Icons.calendar_month_rounded, _azul, 'Mes a mes',
+        'Cada mes tiene su hoja: quién vino a cada partido y lo que toca a cada uno. El admin puede rellenar meses pasados, apuntar la factura real o una recaudación especial, como un balón.', escena: 'caja_cuentas'),
     TarjetaGuia(Icons.check_circle_rounded, _azul, '«Ya he pagado»',
         'Cuando pagues (Bizum, efectivo…), pulsa «Ya he pagado». El administrador lo confirma y desaparece de la lista.', escena: 'caja_pagado'),
     TarjetaGuia(Icons.campaign_rounded, _naranja, 'Recordatorios',

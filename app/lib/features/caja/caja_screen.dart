@@ -1,11 +1,9 @@
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import '../../core/analitica.dart';
 import '../../core/idioma.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 
 import '../../core/theme.dart';
 import '../../core/supabase.dart';
@@ -18,13 +16,10 @@ import '../shell/home_shell.dart';
 import '../../core/avatar.dart';
 import '../../core/guias.dart';
 import 'bote_tab.dart';
+import 'caja_meses.dart';
 
 final _movimientosProvider = FutureProvider.autoDispose.family<List<Movimiento>, String>(
   (ref, miembroId) => CajaRepo.movimientos(miembroId),
-);
-
-final _facturasProvider = FutureProvider.autoDispose.family<List<Factura>, String>(
-  (ref, ligaId) => CajaRepo.facturas(ligaId),
 );
 
 class CajaScreen extends ConsumerWidget {
@@ -61,7 +56,7 @@ class _GestionCaja extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final m = ref.watch(ligaActualProvider) ?? mi;
     return DefaultTabController(
-      length: 3,
+      length: 2,
       child: Scaffold(
         // 0076: lo de cada mes aquí (costes, quién debe, facturas); lo que se configura una vez, en «Ajustes de pagos»
         appBar: AppBar(
@@ -73,9 +68,10 @@ class _GestionCaja extends ConsumerWidget {
               onPressed: () => context.push('/liga/pagos'),
             ),
           ],
-          bottom: TabBar(tabs: [Tab(text: tr('Este mes')), Tab(text: tr('Quién debe')), Tab(text: tr('Facturas'))]),
+          // 0080: todo lo de cada mes (partidos, asistencias, factura, recaudaciones especiales, importes a mano) en «Meses»
+          bottom: TabBar(tabs: [Tab(text: tr('Meses')), Tab(text: tr('Quién debe'))]),
         ),
-        body: TabBarView(children: [_Costes(mi: m), _Deudores(mi: m), _Facturas(mi: m)]),
+        body: TabBarView(children: [CajaMesesLista(mi: m), _Deudores(mi: m)]),
       ),
     );
   }
@@ -239,6 +235,18 @@ class _MiSaldo extends ConsumerWidget {
         if (saldo < -0.005) _Pagar(mi: mi, deuda: -saldo),
         const SizedBox(height: 16),
         _ResumenBote(mi: mi),
+        // 0080: cualquiera puede ver cómo se ha repartido cada mes
+        Card(
+          margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+          child: ListTile(
+            leading: const IconoCuadro(Icons.calendar_month_outlined, tamano: 36),
+            title: const Tx('Cuentas por mes'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.of(context).push(MaterialPageRoute(
+              builder: (_) => Scaffold(appBar: AppBar(title: const Tx('Cuentas por mes')), body: CajaMesesLista(mi: mi)),
+            )),
+          ),
+        ),
         const SizedBox(height: 8),
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
@@ -433,212 +441,6 @@ class _Deudores extends ConsumerWidget {
   }
 }
 
-class _Facturas extends ConsumerWidget {
-  const _Facturas({required this.mi});
-  final MiLiga mi;
-
-  Future<void> _subir(BuildContext context, WidgetRef ref) async {
-    final res = await FilePicker.platform.pickFiles(
-      type: FileType.custom,
-      allowedExtensions: ['pdf', 'jpg', 'jpeg', 'png', 'webp'],
-      withData: true,
-    );
-    final f = res?.files.single;
-    if (f == null || f.bytes == null || !context.mounted) return;
-
-    final importe = TextEditingController();
-    final notas = TextEditingController();
-    // v0.3: en ligas con factura mensual, por defecto la factura es del mes anterior (llega a mes vencido).
-    var mensual = mi.liga.facturaMensual;
-    final hoy = DateTime.now();
-    var desde = DateTime(hoy.year, hoy.month - 1, 1);
-    var hasta = DateTime(hoy.year, hoy.month, 0); // día 0 = último día del mes anterior
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (c) => StatefulBuilder(
-        builder: (c, setD) => AlertDialog(
-          title: Text(f.name, overflow: TextOverflow.ellipsis),
-          content: SingleChildScrollView(
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              TextField(
-                controller: importe,
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                decoration:  InputDecoration(labelText: tr('Importe total'), suffixText: '€'),
-              ),
-              const SizedBox(height: 12),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                value: mensual,
-                onChanged: (v) => setD(() => mensual = v),
-                title: const Tx('Factura de un periodo'),
-                subtitle: const Tx('Se reparte entre los fijos según los partidos jugados'),
-              ),
-              if (mensual)
-                OutlinedButton.icon(
-                  icon: const Icon(Icons.date_range),
-                  label: Text('${fechaCorta(desde)} – ${fechaCorta(hasta)}'),
-                  onPressed: () async {
-                    final r = await showDateRangePicker(
-                      context: c,
-                      firstDate: DateTime(2024),
-                      lastDate: DateTime(hoy.year + 1, 12, 31),
-                      initialDateRange: DateTimeRange(start: desde, end: hasta),
-                      helpText: 'Periodo de la factura',
-                    );
-                    if (r != null) {
-                      setD(() {
-                        desde = r.start;
-                        hasta = r.end;
-                      });
-                    }
-                  },
-                ),
-              const SizedBox(height: 12),
-              TextField(controller: notas, decoration:  InputDecoration(labelText: tr('Notas (opcional)'))),
-            ]),
-          ),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(c, false), child: const Tx('Cancelar')),
-            FilledButton(onPressed: () => Navigator.pop(c, true), child: const Tx('Subir')),
-          ],
-        ),
-      ),
-    );
-    final valor = double.tryParse(importe.text.replaceAll(',', '.'));
-    final textoNotas = notas.text.trim();
-    importe.dispose();
-    notas.dispose();
-    if (ok != true || !context.mounted) return;
-
-    await ejecutar(
-      context,
-      () => CajaRepo.subirFactura(
-        ligaId: mi.liga.id,
-        bytes: f.bytes!,
-        extension: f.extension ?? 'pdf',
-        nombreArchivo: f.name,
-        importe: valor,
-        notas: textoNotas.isEmpty ? null : textoNotas,
-        periodoDesde: mensual ? desde : null,
-        periodoHasta: mensual ? hasta : null,
-        subidaPor: mi.yo.id,
-      ),
-      ok: mensual ? 'Factura subida: ahora puedes liquidarla' : 'Factura subida',
-    );
-    ref.invalidate(_facturasProvider(mi.liga.id));
-  }
-
-  /// v0.3: muestra el reparto calculado por `simular_factura` y, si el admin confirma, `liquidar_factura`.
-  Future<void> _liquidar(BuildContext context, WidgetRef ref, Factura f) async {
-    LiquidacionFactura sim;
-    try {
-      sim = await CajaRepo.simularFactura(f.id);
-    } catch (e) {
-      if (context.mounted) mostrarError(context, e);
-      return;
-    }
-    if (!context.mounted) return;
-    final miembros = ref.read(miembrosPorIdProvider(mi.liga.id));
-    final cargos = [...sim.cargos]..sort((a, b) => b.importe.compareTo(a.importe));
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (c) => AlertDialog(
-        title: const Tx('Liquidar factura'),
-        content: SizedBox(
-          width: double.maxFinite,
-          child: ListView(shrinkWrap: true, children: [
-            _filaDesglose('Importe de la factura', euros(sim.importe)),
-            _filaDesglose('Pagado por reservas e invitados', '− ${euros(sim.pagadoInvitados)}'),
-            _filaDesglose('A repartir entre fijos', euros(sim.resto), negrita: true),
-            _filaDesglose('Partidos jugados por fijos', '${sim.partidos}'),
-            _filaDesglose('Cuota por partido', euros(sim.cuota), negrita: true),
-            const Divider(),
-            for (final cg in cargos)
-              _filaDesglose(
-                '${miembros[cg.miembroId]?.nombre ?? '…'} · ${cg.partidos} partido${cg.partidos == 1 ? '' : 's'}',
-                euros(cg.importe),
-              ),
-            if (cargos.isEmpty) const Tx('No hay partidos de fijos en ese periodo: no se cargará nada.'),
-          ]),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: const Tx('Cancelar')),
-          FilledButton(onPressed: cargos.isEmpty ? null : () => Navigator.pop(c, true), child: const Tx('Cargar a los fijos')),
-        ],
-      ),
-    );
-    if (ok != true || !context.mounted) return;
-    await ejecutar(context, () => CajaRepo.liquidarFactura(f.id), ok: 'Factura liquidada: cargos generados');
-    ref.invalidate(_facturasProvider(mi.liga.id));
-    ref.invalidate(saldosProvider(mi.liga.id));
-  }
-
-  static Widget _filaDesglose(String etiqueta, String valor, {bool negrita = false}) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 3),
-        child: Row(children: [
-          Expanded(child: Text(etiqueta)),
-          Text(valor, style: negrita ? const TextStyle(fontWeight: FontWeight.bold) : null),
-        ]),
-      );
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final facturas = ref.watch(_facturasProvider(mi.liga.id));
-    return Scaffold(
-      floatingActionButton: mi.soyAdmin
-          ? FloatingActionButton.extended(
-              onPressed: () => _subir(context, ref),
-              icon: const Icon(Icons.upload_file),
-              label: const Tx('Subir factura'),
-            )
-          : null,
-      body: facturas.when(
-        loading: () => const Cargando(),
-        error: (e, _) => ErrorVista(e, onRetry: () => ref.invalidate(_facturasProvider(mi.liga.id))),
-        data: (lista) => lista.isEmpty
-            ? const Vacio('Sube aquí la factura del campo (foto o PDF) y la app reparte el importe.', titulo: 'Sin facturas', icono: Icons.receipt_long_outlined)
-            : ListView(padding: const EdgeInsets.only(bottom: 96), children: [
-                for (final f in lista)
-                  ListTile(
-                    leading: Icon(f.archivoPath.endsWith('.pdf') ? Icons.picture_as_pdf : Icons.image_outlined),
-                    title: Text(f.nombreArchivo ?? 'Factura'),
-                    subtitle: Text([
-                      if (f.esMensual) 'Periodo ${fechaCorta(f.periodoDesde!)} – ${fechaCorta(f.periodoHasta!)}' else fechaCorta(f.fecha),
-                      if (f.esMensual) f.liquidada ? 'Liquidada' : 'Pendiente de liquidar',
-                      if (f.notas != null) f.notas!,
-                    ].join(' · ')),
-                    trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-                      Text(euros(f.importe)),
-                      if (f.esMensual && f.liquidada)
-                        Padding(
-                            padding: const EdgeInsets.only(left: 6),
-                            child: Icon(Icons.check_circle, color: AppColores.of(context).exito, size: 20)),
-                      if (mi.soyAdmin && f.esMensual && !f.liquidada)
-                        Padding(
-                          padding: const EdgeInsets.only(left: 6),
-                          child: FilledButton.tonal(
-                            style: FilledButton.styleFrom(minimumSize: const Size(0, 36)),
-                            onPressed: () => _liquidar(context, ref, f),
-                            child: const Tx('Liquidar'),
-                          ),
-                        ),
-                    ]),
-                    onTap: () async {
-                      try {
-                        final url = await CajaRepo.urlFactura(f.archivoPath);
-                        if (context.mounted) await abrirUrl(context, url);
-                      } catch (e) {
-                        if (context.mounted) mostrarError(context, e);
-                      }
-                    },
-                  ),
-              ]),
-      ),
-    );
-  }
-}
-
-/// Avisos de «Ya he pagado» pendientes de confirmar (admin).
 class _AvisosPendientes extends ConsumerWidget {
   const _AvisosPendientes({required this.mi});
   final MiLiga mi;
@@ -706,155 +508,5 @@ class _ResumenBote extends ConsumerWidget {
         )),
       ),
     );
-  }
-}
-
-/// 0074: lo que cuesta el campo: estimado (precio de la pista + luz + extras) frente a la factura real, mes a mes,
-/// y la previsión de los meses que vienen con la media real.
-final costesLigaProvider = FutureProvider.autoDispose.family<Map<String, dynamic>, String>((ref, ligaId) async {
-  final r = await sb.rpc('costes_liga', params: {'p_liga': ligaId});
-  return Map<String, dynamic>.from(r as Map);
-});
-
-class _Costes extends ConsumerWidget {
-  const _Costes({required this.mi});
-  final MiLiga mi;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final v = ref.watch(costesLigaProvider(mi.liga.id));
-    final t = Theme.of(context).textTheme;
-    final cs = Theme.of(context).colorScheme;
-    return v.when(
-      skipLoadingOnReload: true,
-      loading: () => const Cargando(),
-      error: (e, _) => ErrorVista(e, onRetry: () => ref.invalidate(costesLigaProvider(mi.liga.id))),
-      data: (d) {
-        double? n(dynamic x) => x == null ? null : double.tryParse('$x');
-        final todos = [for (final x in (d['meses'] as List? ?? const [])) Map<String, dynamic>.from(x as Map)];
-        // El mes en curso, el primero
-        final meses = [
-          ...todos.where((m) => _esEsteMes(m['mes'] as String)),
-          ...todos.where((m) => !_esEsteMes(m['mes'] as String)),
-        ];
-        final media = n(d['media_real_partido']);
-        final pista = n(d['pista_importe']);
-        final luz = n(d['luz_importe']);
-        final mesTxt = DateFormat('MMMM yyyy', idiomaActual);
-        return RefreshIndicator(
-          onRefresh: () async => ref.invalidate(costesLigaProvider(mi.liga.id)),
-          child: ListView(padding: const EdgeInsets.fromLTRB(16, 12, 16, 96), children: [
-            Card(
-              child: ListTile(
-                leading: const Icon(Icons.stadium_outlined),
-                title: Text(pista == null
-                    ? tr('Sin precio de la pista')
-                    : trf(d['pista_periodo'] == 'mes' ? 'Pista: {e} al mes' : 'Pista: {e} por partido', {'e': euros(pista)})),
-                subtitle: Text(luz == null ? tr('Sin suplemento de luz') : trf('Luz: +{e} por partido', {'e': euros(luz)})),
-                trailing: const Icon(Icons.edit_outlined),
-                onTap: () => context.push('/liga/pagos'),
-              ),
-            ),
-            if (media != null)
-              Card(
-                color: cs.secondaryContainer,
-                child: ListTile(
-                  leading: Icon(Icons.query_stats, color: cs.onSecondaryContainer),
-                  title: Text(trf('Coste real medio: {e} por partido', {'e': euros(media)})),
-                  subtitle: const Tx('Según las facturas apuntadas. Sirve para prever los próximos meses.'),
-                ),
-              ),
-            const SizedBox(height: 8),
-            if (meses.isEmpty) const Tx('Aún no hay partidos.'),
-            for (final m in meses)
-              Card(
-                color: _esEsteMes(m['mes'] as String) ? cs.primaryContainer.withValues(alpha: 0.35) : null,
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Row(children: [
-                      Expanded(
-                        child: Text(
-                          () {
-                            final s = mesTxt.format(DateTime.parse(m['mes'] as String));
-                            return '${s[0].toUpperCase()}${s.substring(1)}';
-                          }(),
-                          style: t.titleMedium,
-                        ),
-                      ),
-                      if (m['futuro'] == true) Chip(label: Text(tr('Previsión')), visualDensity: VisualDensity.compact),
-                    ]),
-                    Text(
-                      [
-                        trf('{n} partidos', {'n': m['partidos']}),
-                        if ((m['con_luz'] as num? ?? 0) > 0) trf('{n} con luz', {'n': m['con_luz']}),
-                      ].join(' · '),
-                      style: t.bodySmall,
-                    ),
-                    const SizedBox(height: 8),
-                    Row(children: [
-                      Expanded(child: _Cifra(etiqueta: 'Estimado', valor: euros(n(m['estimado']) ?? 0))),
-                      Expanded(
-                        child: _Cifra(
-                          etiqueta: m['real'] == null && media != null && m['futuro'] == true ? 'Con la media real' : 'Factura',
-                          valor: m['real'] != null
-                              ? euros(n(m['real'])!)
-                              : (media != null && m['futuro'] == true
-                                  ? '≈ ${euros(media * (m['partidos'] as num))}'
-                                  : '—'),
-                        ),
-                      ),
-                      Expanded(
-                        child: _Cifra(
-                          etiqueta: 'Diferencia',
-                          valor: m['diferencia'] == null
-                              ? '—'
-                              : '${(n(m['diferencia'])! > 0) ? '+' : ''}${euros(n(m['diferencia'])!)}',
-                          color: m['diferencia'] == null
-                              ? null
-                              : (n(m['diferencia'])! > 0 ? AppColores.of(context).aviso : AppColores.of(context).exito),
-                        ),
-                      ),
-                    ]),
-                    if (_esEsteMes(m['mes'] as String) && m['real'] == null)
-                      Align(
-                        alignment: Alignment.centerRight,
-                        child: TextButton.icon(
-                          icon: const Icon(Icons.receipt_long_outlined, size: 18),
-                          label: const Tx('Apuntar la factura'),
-                          onPressed: () => DefaultTabController.of(context).animateTo(2),
-                        ),
-                      ),
-                  ]),
-                ),
-              ),
-            const SizedBox(height: 8),
-            const AyudaTexto('Estimado = precio de la pista + luz + extras de cada partido. Al apuntar la factura del mes en «Facturas», '
-                'se compara con lo estimado.'),
-          ]),
-        );
-      },
-    );
-  }
-}
-
-bool _esEsteMes(String mes) {
-  final d = DateTime.parse(mes);
-  final h = DateTime.now();
-  return d.year == h.year && d.month == h.month;
-}
-
-class _Cifra extends StatelessWidget {
-  const _Cifra({required this.etiqueta, required this.valor, this.color});
-  final String etiqueta, valor;
-  final Color? color;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = Theme.of(context).textTheme;
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text(tr(etiqueta), style: t.labelSmall),
-      Text(valor, style: AppTheme.tabular(t.titleMedium)?.copyWith(color: color, fontWeight: FontWeight.w700)),
-    ]);
   }
 }

@@ -90,3 +90,4 @@ PGOPTIONS="" aplicar tests/escenario_0075.sql
 PGOPTIONS="" aplicar tests/escenario_0077.sql
 PGOPTIONS="" aplicar tests/escenario_0078.sql
 PGOPTIONS="" aplicar tests/escenario_0079.sql
+PGOPTIONS="" aplicar tests/escenario_0080.sql
