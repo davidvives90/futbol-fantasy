@@ -128,7 +128,7 @@ class _Pagar extends ConsumerWidget {
     final tel = mi.liga.bizumTelefono;
     final importe = '${deuda.toStringAsFixed(2).replaceAll('.', ',')} €';
     final concepto = '${mi.liga.nombre} · ${mi.yo.nombre}';
-    final r = await showModalBottomSheet<bool>(
+    final r = await showModalBottomSheet<String>(
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
@@ -148,16 +148,26 @@ class _Pagar extends ConsumerWidget {
             ] else
               const Tx('Paga al administrador como soléis hacerlo (efectivo, Bizum, transferencia) y avisa aquí:'),
             const SizedBox(height: 12),
+            // 0084: un toque avisa al admin del pago completo; otro importe, aparte
             FilledButton.icon(
-              onPressed: () => Navigator.pop(c, true),
+              onPressed: () => Navigator.pop(c, 'todo'),
               icon: const Icon(Icons.check),
-              label: const Tx('Ya lo he pagado'),
+              label: Text(trf('Ya he pagado {x}', {'x': importe})),
             ),
+            TextButton(onPressed: () => Navigator.pop(c, 'otro'), child: const Tx('He pagado otro importe')),
           ]),
         ),
       ),
     );
-    if (r == true && context.mounted) await _yaHePagado(context, ref, metodoInicial: tel != null ? 'bizum' : 'efectivo');
+    if (!context.mounted || r == null) return;
+    final metodo = tel != null ? 'bizum' : 'efectivo';
+    if (r == 'otro') {
+      await _yaHePagado(context, ref, metodoInicial: metodo);
+      return;
+    }
+    final hecho = await ejecutar(context, () => CajaRepo.avisarPago(mi.liga.id, deuda, metodo),
+        ok: tr('Avisado: el administrador lo confirmará'));
+    if (hecho) ref.invalidate(avisosPagoProvider(mi.liga.id));
   }
 
   @override

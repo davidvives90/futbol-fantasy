@@ -303,12 +303,18 @@ class _AjustesLigaScreenState extends ConsumerState<AjustesLigaScreen> {
     final cerrados = (ref.watch(partidosProvider(mi.liga.id)).valueOrNull ?? const <Partido>[])
         .where((p) => p.estado == EstadoPartido.cerrado)
         .length;
+    // 0084: el Fantasy y la porra tienen gracia cuando hay gente dentro: se proponen a partir de 6 con cuenta
+    final conCuenta = (ref.watch(miembrosProvider(mi.liga.id)).valueOrNull ?? const <Miembro>[])
+        .where((m) => m.estado == EstadoMiembro.activo && m.registrado)
+        .length;
     final sugerencias = <(IconData, String, String, VoidCallback)>[
+      if (conCuenta < 6)
+        (Icons.send_to_mobile_outlined, 'Que entren todos', 'Envía a cada uno su enlace: entran sin contraseña', () => context.go('/liga')),
       if (mi.liga.campoLat == null)
         (Icons.place_outlined, 'Añade la ubicación del campo', 'Para ver el tiempo de cada partido', () => context.push('/liga/editar')),
-      if (!mi.liga.fantasyActivo)
+      if (!mi.liga.fantasyActivo && conCuenta >= 6)
         (Icons.shield_outlined, 'Prueba el Fantasy', 'Mercado, plantillas y alineaciones con vuestros partidos', () => activar('fantasy_activo', 'Fantasy')),
-      if (mi.liga.fantasyActivo && !mi.liga.porraActiva && cerrados >= 3)
+      if (mi.liga.fantasyActivo && !mi.liga.porraActiva && cerrados >= 3 && conCuenta >= 6)
         (Icons.casino_outlined, 'Activa la porra', 'Apostad el resultado de cada partido', () => _porra(mi)),
       if (!mi.liga.prediccionActiva)
         (Icons.insights_outlined, 'Pronóstico del partido', 'La app estima goles y probabilidades', () => activar('prediccion_activa', 'Pronóstico del partido')),

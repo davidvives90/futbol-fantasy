@@ -22,12 +22,14 @@ import '../../core/contactos.dart';
 import '../../core/ui.dart';
 import '../perfil/perfil_screen.dart' show PerfilCuerpo;
 
-String _enlacePersonal(String token) => '${Env.webInvitacion}/$token';
+/// 0084: enlaces cortos, fáciles de leer en WhatsApp (pachangafantasy.com/i/K7M2QXA)
+String enlaceCorto(String ruta, String codigo) => 'pachangafantasy.com/$ruta/$codigo';
 
-String _textoInvitacion(String liga, String? nombre, String codigo) =>
-    '${nombre == null ? '¡Hola!' : '¡Hola, $nombre!'} Te invito a la liga "$liga" en Pachanga Fantasy. '
-    'Descarga la app y únete desde este enlace: ${_enlacePersonal(codigo)}\n'
-    'Si ya tienes la app, pega este código en "Unirse": $codigo';
+/// Texto breve para WhatsApp. Con el código personal (7) se entra sin contraseña; con el de la liga, uniéndose.
+String _textoInvitacion(String liga, String? nombre, String codigo) => codigo.length == 7
+    ? trf('¡Hola, {n}! Te apunto a «{l}» ⚽\nEntra con tu enlace, sin contraseña:\n{e}',
+        {'n': nombre ?? '', 'l': liga, 'e': enlaceCorto('i', codigo)}).replaceFirst(', !', '!')
+    : trf('¡Únete a «{l}» en Pachanga Fantasy! ⚽\n{e}', {'l': liga, 'e': enlaceCorto('i', codigo)});
 
 /// Tercera pestaña: «Mi liga» (lo de todos), «Mi perfil» (lo tuyo) y «Ajustes» (solo administradores).
 class LigaScreen extends ConsumerWidget {
@@ -467,7 +469,7 @@ class _Miembros extends ConsumerWidget {
           final enlaces = await LigasRepo.enlacesInvitacion(mi.liga.id);
           final fila = enlaces.where((e) => e['miembro_id'] == m.id).firstOrNull;
           if (fila == null || fila['token'] == null) {
-            if (context.mounted) mostrarError(context, 'Este jugador ya no tiene enlace pendiente');
+            if (context.mounted) mostrarError(context, tr('Ya tiene cuenta propia: entra con su correo o con Google'));
             return;
           }
           await Share.share(_textoInvitacion(mi.liga.nombre, m.nombre, fila['token'] as String));
@@ -581,7 +583,7 @@ class _Miembros extends ConsumerWidget {
                     if (m.id != mi.yo.id) ...[
                       const PopupMenuDivider(),
                       const PopupMenuItem(value: 'baja', child: Tx('Baja larga (lesión…)')),
-                      if (!m.registrado) const PopupMenuItem(value: 'invitar', child: Tx('Reenviar enlace')),
+                      const PopupMenuItem(value: 'invitar', child: Tx('Enviar su enlace')),
                       if (m.registrado && !m.esAdmin) const PopupMenuItem(value: 'admin', child: Tx('Nombrar administrador')),
                       if (m.esAdmin) const PopupMenuItem(value: 'quitar_admin', child: Tx('Quitar administrador')),
                       const PopupMenuItem(value: 'expulsar', child: Tx('Expulsar')),

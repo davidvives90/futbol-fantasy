@@ -77,10 +77,18 @@ class ParticipacionParte extends ConsumerWidget {
                   child: OutlinedButton.icon(
                     icon: const Icon(Icons.share, size: 18),
                     label: const Tx('WhatsApp'),
-                    onPressed: () => compartirTexto(
-                        context,
-                        '🗳️ *${tr('¡Falta vuestro voto!')}*\n${faltan.join(', ')}\n'
-                        '${tr('Entrad en la app y votad el último partido antes de que cierre.')}'),
+                    onPressed: () async {
+                      // 0084: enlace para votar sin cuenta (cada uno toca su nombre)
+                      String? codigo;
+                      try {
+                        codigo = await sb.rpc('enlace_votacion', params: {'p_partido': partidoId}) as String?;
+                      } catch (_) {}
+                      if (!context.mounted) return;
+                      await compartirTexto(
+                          context,
+                          '🗳️ *${tr('¡A votar el partido!')}*\n${tr('Faltan')}: ${faltan.join(', ')}\n'
+                          '${codigo == null ? tr('Entrad en la app y votad antes de que cierre.') : '${tr('Toca tu nombre y vota:')}\npachangafantasy.com/v/$codigo'}');
+                    },
                   ),
                 ),
               ]),

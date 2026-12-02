@@ -35,9 +35,17 @@
       document.getElementById('copiar').textContent = '¡Copiado!';
     });
   };
+  // 0084: el código corto de un jugador (7 caracteres) entra sin contraseña; el largo de antes pasa por «Unirse»
+  var corto = /^[A-Za-z0-9]{7}$/.test(token);
+  var web = corto ? '/app/#/entrar?c=' + encodeURIComponent(token.toUpperCase())
+                  : '/app/#/unirse?codigo=' + encodeURIComponent(token);
   document.getElementById('app').href = 'io.futbolfantasy://invite/' + encodeURIComponent(token);
-  document.getElementById('web').href = '/app/#/unirse?codigo=' + encodeURIComponent(token);
-  if (!/Android/i.test(navigator.userAgent) && token) location.replace('/app/#/unirse?codigo=' + encodeURIComponent(token));
+  document.getElementById('web').href = web;
+  if (corto) {
+    document.querySelector('h1').textContent = '¡Te esperan en la liga!';
+    document.getElementById('web').textContent = 'Entrar';
+  }
+  if (token && (corto || !/Android/i.test(navigator.userAgent))) location.replace(web);
 </script>
 </body>
 </html>

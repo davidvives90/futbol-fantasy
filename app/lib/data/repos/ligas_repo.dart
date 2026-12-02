@@ -80,7 +80,16 @@ class LigasRepo {
   static Future<List<Map<String, dynamic>>> precrearJugadores(String ligaId, List<String> nombres,
       {RangoMiembro rango = RangoMiembro.reserva}) async {
     final r = await sb.rpc('precrear_jugadores', params: {'p_liga': ligaId, 'p_nombres': nombres, 'p_rango': rango.name});
-    return List<Map<String, dynamic>>.from(r as List);
+    final filas = [for (final x in r as List) Map<String, dynamic>.from(x as Map)];
+    // 0084: el enlace que se envía es el del código corto (entra sin contraseña)
+    try {
+      final cods = {for (final c in await enlacesInvitacion(ligaId)) c['miembro_id']: c['token']};
+      for (final f in filas) {
+        final c = cods[f['miembro_id'] ?? f['id']];
+        if (c != null) f['token'] = c;
+      }
+    } catch (_) {}
+    return filas;
   }
 
   static Future<void> aprobarSolicitud(String miembroId, bool aceptar) async {
@@ -104,11 +113,20 @@ class LigasRepo {
     await sb.rpc('abandonar_liga', params: {'p_liga': ligaId});
   }
 
-  /// Enlaces personales pendientes (solo admins): filas {miembro_id, nombre, contacto, token}.
+  /// 0084: enlaces para entrar sin contraseña de los jugadores sin cuenta propia (solo admins):
+  /// filas {miembro_id, nombre, token (código corto), pendiente}.
   static Future<List<Map<String, dynamic>>> enlacesInvitacion(String ligaId) async {
-    final r = await sb.rpc('enlaces_invitacion', params: {'p_liga': ligaId});
-    return List<Map<String, dynamic>>.from(r as List);
+    final r = await sb.rpc('enlaces_acceso', params: {'p_liga': ligaId});
+    return [
+      for (final x in r as List) {...Map<String, dynamic>.from(x as Map), 'token': (x as Map)['codigo']},
+    ];
   }
+
+  /// Mi código para entrar (para guardarlo o abrirlo en otro móvil).
+  static Future<String?> miEnlace(String ligaId) async => await sb.rpc('mi_enlace_acceso', params: {'p_liga': ligaId}) as String?;
+
+  /// ¿Mi cuenta es de enlace (sin correo)?
+  static Future<bool> miCuentaEsDeEnlace() async => (await sb.rpc('mi_cuenta_enlace')) == true;
 
   static Future<String> regenerarCodigo(String ligaId) async =>
       (await sb.rpc('regenerar_codigo', params: {'p_liga': ligaId})).toString();

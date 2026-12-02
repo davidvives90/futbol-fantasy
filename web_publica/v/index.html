@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Votar el partido · Pachanga Fantasy</title>
+  <meta name="robots" content="noindex">
+  <link rel="icon" type="image/png" href="/favicon.png">
+  <link rel="stylesheet" href="/estilos.css">
+  <script>
+    // /v/<código> → votación del partido en la web (eliges tu nombre y votas)
+    var c = decodeURIComponent((location.pathname.split('/')[2] || '').trim());
+    if (c) location.replace('/app/#/votar?c=' + encodeURIComponent(c.toUpperCase()));
+  </script>
+</head>
+<body>
+<div class="heroe"><div class="contenedor" style="grid-template-columns:1fr"><div>
+  <h1>Votar el partido</h1>
+  <p>Abriendo la votación…</p>
+</div></div></div>
+</body>
+</html>

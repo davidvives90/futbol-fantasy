@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../../core/idioma.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -15,6 +16,7 @@ import '../../core/tema.dart';
 import '../../core/utils.dart';
 import '../../data/models.dart';
 import '../../data/providers.dart';
+import '../../data/repos/ligas_repo.dart';
 import '../master/master_screen.dart';
 import '../shell/home_shell.dart';
 import '../stats/ficha_screen.dart';
@@ -89,6 +91,9 @@ class PerfilCuerpo extends ConsumerWidget {
             label: Text(trf('Ver mi ficha completa en {liga}', {'liga': mi.liga.nombre})),
           ),
         ),
+
+        // 0084: quien entró con un enlace no tiene contraseña: su enlace es la forma de volver a entrar
+        if (ref.watch(_cuentaEnlaceProvider).valueOrNull == true) _MiEnlace(ligaId: mi.liga.id),
 
         seccion('Mis ligas'),
         for (final l in ligas)
@@ -376,3 +381,47 @@ final avisosHumorProvider = FutureProvider.autoDispose<bool>((ref) async {
   final m = await sb.from('perfiles').select('avisos_humor').eq('id', uid).maybeSingle();
   return (m?['avisos_humor'] ?? true) as bool;
 });
+
+final _cuentaEnlaceProvider = FutureProvider.autoDispose<bool>((ref) => LigasRepo.miCuentaEsDeEnlace());
+final _miEnlaceProvider = FutureProvider.autoDispose.family<String?, String>((ref, liga) => LigasRepo.miEnlace(liga));
+
+class _MiEnlace extends ConsumerWidget {
+  const _MiEnlace({required this.ligaId});
+  final String ligaId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final codigo = ref.watch(_miEnlaceProvider(ligaId)).valueOrNull;
+    if (codigo == null) return const SizedBox.shrink();
+    final enlace = 'pachangafantasy.com/i/$codigo';
+    final t = Theme.of(context).textTheme;
+    return Card(
+      margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            const Icon(Icons.key_outlined),
+            const SizedBox(width: 8),
+            Expanded(child: Tx('Tu enlace para entrar', style: t.titleSmall)),
+            const IconoAyuda('Has entrado sin contraseña. Guarda este enlace: con él entras en otro móvil o si cierras sesión. No lo compartas.',
+                titulo: 'Tu enlace para entrar'),
+          ]),
+          const SizedBox(height: 8),
+          SelectableText(enlace, style: t.titleMedium),
+          const SizedBox(height: 8),
+          Row(children: [
+            TextButton.icon(
+              icon: const Icon(Icons.copy, size: 18),
+              label: const Tx('Copiar'),
+              onPressed: () async {
+                await Clipboard.setData(ClipboardData(text: 'https://$enlace'));
+                if (context.mounted) mostrarOk(context, tr('Enlace copiado'));
+              },
+            ),
+          ]),
+        ]),
+      ),
+    );
+  }
+}

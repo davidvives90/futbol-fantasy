@@ -93,18 +93,12 @@ abstract final class Ayuda {
       'Jugar: 2 · Victoria: 3 · Empate: 1 · Gol: 5 · Asistencia: 3 · Cada 2 paradas clave: 1 · Penalti parado: 3 · '
           'Penalti fallado: −2 · Autogol: −2 · Nota de los compañeros: hasta 4 · MVP: 3.\n\n'
           'El administrador puede cambiar estos valores en Ajustes → Puntuación.');
+  // 0084: sin desvelar la fórmula: adivinar quién va a subir es parte del juego
   static const valorMercado = ('Valor de mercado',
-      'Todos empiezan con un valor parecido. Después de cada partido se recalcula:\n'
-          '• Rendimiento (8 últimos partidos, los recientes pesan más): 65 % sus puntos Fantasy y 35 % la nota de los '
-          'compañeros, comparados con el resto de la liga.\n'
-          '• Con pocos partidos pesa más su valor de partida; a los 3 partidos ya cuenta la mitad su rendimiento.\n'
-          '• Si muchos mánagers lo tienen, sube un poco más (demanda).\n'
-          'Como mucho cambia un 15 % por jornada.');
+      'Lo que cuesta ficharlo. Sube o baja después de cada partido según cómo juega y cuánto se ficha. '
+          'Si gana el partido, no baja. Acertar quién va a subir es parte del juego.');
   static const calidad = ('Calidad',
-      'Un único número del 1 al 100 que resume lo bueno que es el jugador en esta liga.\n'
-          '• Sale de sus últimos partidos (puntos Fantasy y nota de los compañeros), comparados con el resto.\n'
-          '• Si la liga hace valoraciones, la opinión de los compañeros también cuenta.\n'
-          '• Es lo que mueve su valor de mercado y lo que usa el generador para hacer equipos igualados.');
+      'Del 1 al 100: lo bueno que es en esta liga según sus partidos y lo que opinan sus compañeros.');
   static const fichas = ('Copias de cada jugador',
       'Cada jugador tiene 5 copias, así que hasta 5 mánagers pueden tenerlo a la vez.\n'
           '• Comprar una copia libre no se la quita a nadie.\n'

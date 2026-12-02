@@ -29,6 +29,7 @@ import '../features/liga/reglas_screen.dart';
 import '../features/onboarding/buscar_ligas_screen.dart';
 import '../features/onboarding/crear_liga_screen.dart';
 import '../features/onboarding/onboarding_screen.dart';
+import '../features/onboarding/entrar_enlace.dart';
 import '../features/onboarding/unirse_screen.dart';
 import '../features/partidos/crear_partido_screen.dart';
 import '../features/partidos/partido_detalle_screen.dart';
@@ -101,12 +102,16 @@ final routerProvider = Provider<GoRouter>((ref) {
       if (!logueado && state.matchedLocation == '/unirse' && codigo != null && codigo.isNotEmpty) {
         ref.read(invitacionPendienteProvider.notifier).state = codigo;
       }
+      // 0084: entrar o votar con un enlace no necesita sesión
+      if (state.matchedLocation == '/entrar' || state.matchedLocation == '/votar') return null;
       if (!logueado) return enLogin ? null : '/login';
       if (enLogin) return '/partidos';
       return null;
     },
     routes: [
       GoRoute(path: '/login', builder: (_, s) => SinPublicidad(child: LoginScreen(enlace: s.uri.queryParameters['enlace']))),
+      GoRoute(path: '/entrar', builder: (_, s) => EntrarEnlaceScreen(codigo: s.uri.queryParameters['c'] ?? '')),
+      GoRoute(path: '/votar', builder: (_, s) => VotarEnlaceScreen(codigo: s.uri.queryParameters['c'] ?? '')),
       GoRoute(path: '/perfil/editar', builder: (_, __) => const PerfilFormScreen()),
       GoRoute(path: '/onboarding', builder: (_, __) => const OnboardingScreen()),
       GoRoute(path: '/crear-liga', builder: (_, __) => const SinPublicidad(child: CrearLigaScreen())),

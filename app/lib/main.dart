@@ -144,7 +144,17 @@ class _FutbolFantasyAppState extends ConsumerState<FutbolFantasyApp> {
     } else if (uri.scheme == 'https' && uri.pathSegments.length >= 2 && uri.pathSegments.first == 'i') {
       token = uri.pathSegments[1];
     }
+    // 0084: enlace de votar (…/v/<código>)
+    if (uri.scheme == 'https' && uri.pathSegments.length >= 2 && uri.pathSegments.first == 'v') {
+      ref.read(routerProvider).go('/votar?c=${Uri.encodeComponent(uri.pathSegments[1])}');
+      return;
+    }
     if (token == null) return; // p. ej. la vuelta del login, que gestiona Supabase
+    // 0084: el código corto de un jugador entra directamente, sin registrarse
+    if (token.length == 7) {
+      ref.read(routerProvider).go('/entrar?c=${Uri.encodeComponent(token)}');
+      return;
+    }
 
     if (sb.auth.currentSession != null) {
       ref.read(routerProvider).go('/unirse?codigo=${Uri.encodeComponent(token)}');

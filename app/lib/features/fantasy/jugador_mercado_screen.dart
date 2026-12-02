@@ -86,13 +86,18 @@ class JugadorMercadoScreen extends ConsumerWidget {
           valoracion: fila?.rating,
         ),
         const SizedBox(height: 12),
+        // 0084: lo que importa para fichar, de un vistazo: su valor y su cláusula
+        _ValorYClausula(
+          precio: fila?.precio,
+          variacion: fila?.variacion,
+          miClausula: enPlantilla != null && enPlantilla.propia ? enPlantilla.clausula : null,
+          clausulaMinima: fila?.clausulaMinima,
+          libres: fila?.fichasLibres ?? 0,
+        ),
+        const SizedBox(height: 8),
         Wrap(spacing: 8, runSpacing: 4, children: [
           if (fila?.noHabitual ?? false) InsigniaNoHabitual(bonus: p.bonusNoHabitual),
           if (fila?.pctFichado != null) Chip(label: Text(trf('En el {n} % de plantillas', {'n': fila!.pctFichado!.round()}))),
-          if (fila != null && fila.fichasTotales > 0)
-            Chip(label: Text(trf('{l} de {t} disponibles', {'l': fila.fichasLibres, 't': fila.fichasTotales}))),
-          if (enPlantilla != null && enPlantilla.propia)
-            Chip(avatar: const Icon(Icons.gavel, size: 16), label: Text(trf('Tu cláusula {x}', {'x': millones(enPlantilla.clausula)}))),
           if (enPlantilla != null && enPlantilla.cedidaAMi) const Chip(label: Tx('Cedido a ti esta jornada')),
         ]),
         const SizedBox(height: 16),
@@ -103,27 +108,20 @@ class JugadorMercadoScreen extends ConsumerWidget {
         ),
         _Seccion(
           icono: Icons.show_chart,
-          titulo: 'Valor de mercado',
+          titulo: 'Evolución del valor',
           ayuda: Ayuda.valorMercado,
           child: historial.when(
             loading: () => const SizedBox(height: 60, child: Cargando()),
             error: (e, _) => Text(mensajeError(e)),
             data: (h) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
-                _Cifra(tr('Ahora'), millones(fila?.precio)),
-                _Cifra(tr('Último cambio'), fila?.variacion == null ? '–' : variacionM(fila!.variacion!),
-                    color: colorVariacion(context, fila?.variacion)),
                 _Cifra(tr('Desde el inicio'), h.isEmpty || fila == null ? '–' : variacionM(fila.precio - h.first.precio),
                     color: h.isEmpty || fila == null ? null : colorVariacion(context, fila.precio - h.first.precio)),
-              ]),
-              const SizedBox(height: 4),
-              Row(children: [
                 _Cifra(tr('Máximo'), h.isEmpty ? '–' : millones(h.map((x) => x.precio).reduce((a, b) => a > b ? a : b))),
                 _Cifra(tr('Mínimo'), h.isEmpty ? '–' : millones(h.map((x) => x.precio).reduce((a, b) => a < b ? a : b))),
-                const Spacer(),
               ]),
               const SizedBox(height: 12),
-              GraficoPrecios(puntos: h, alto: 180),
+              GraficoPrecios(puntos: h, alto: 160),
             ]),
           ),
         ),
@@ -506,6 +504,76 @@ class _ComprarCopias extends ConsumerWidget {
             ),
         ]);
       },
+    );
+  }
+}
+
+/// 0084: valor de mercado y cláusula, grandes y claros. La cláusula es fija: se explica en una línea.
+class _ValorYClausula extends StatelessWidget {
+  const _ValorYClausula({
+    required this.precio,
+    required this.variacion,
+    required this.miClausula,
+    required this.clausulaMinima,
+    required this.libres,
+  });
+  final double? precio, variacion, miClausula, clausulaMinima;
+  final int libres;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final cs = Theme.of(context).colorScheme;
+    // Qué cláusula enseñar: la mía si es mío; si no, la más baja para quitárselo a alguien
+    final (String titulo, double? clausula, String nota) = miClausula != null
+        ? ('Tu cláusula', miClausula, 'Lo que tendrían que pagarte para quitártelo. Es fija: solo cambia si la subes.')
+        : clausulaMinima != null
+            ? ('Cláusula más baja', clausulaMinima, 'Págala y es tuyo: su dueño lo pierde y cobra ese dinero.')
+            : ('Cláusula', null, 'Nadie lo tiene todavía.');
+    Widget bloque(String etiqueta, String cifra, {Widget? extra, Color? color}) => Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Tx(etiqueta, style: t.labelLarge?.copyWith(color: cs.onSurfaceVariant)),
+            const SizedBox(height: 2),
+            Text(cifra, style: AppTheme.tabular(t.headlineSmall)?.copyWith(fontWeight: FontWeight.w800, color: color)),
+            if (extra != null) extra,
+          ]),
+        );
+    return Card(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            bloque(
+              'Valor',
+              millones(precio),
+              extra: variacion == null || variacion == 0
+                  ? null
+                  : Text(variacionM(variacion!), style: t.labelLarge?.copyWith(color: colorVariacion(context, variacion))),
+            ),
+            const SizedBox(width: 12),
+            bloque(titulo, clausula == null ? '–' : millones(clausula), color: AppTheme.oro),
+          ]),
+          const SizedBox(height: 10),
+          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Icon(Icons.gavel, size: 16, color: cs.onSurfaceVariant),
+            const SizedBox(width: 6),
+            Expanded(child: Tx(nota, style: t.bodySmall)),
+          ]),
+          if (libres > 0) ...[
+            const SizedBox(height: 4),
+            Row(children: [
+              Icon(Icons.shopping_bag_outlined, size: 16, color: cs.onSurfaceVariant),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                    trf(libres == 1 ? 'Queda {n} copia libre a su valor' : 'Quedan {n} copias libres a su valor', {'n': libres}),
+                    style: t.bodySmall),
+              ),
+            ]),
+          ],
+        ]),
+      ),
     );
   }
 }
