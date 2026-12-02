@@ -12,7 +12,17 @@
   <meta property="og:image" content="https://www.pachangafantasy.com/logo.png">
   <link rel="icon" type="image/png" href="/favicon.png">
   <link rel="stylesheet" href="/estilos.css">
-  <script>
+    <script>
+    // Vuelta de Google o de un enlace del correo: si Supabase devuelve a la portada (su «Site URL») en vez de a /app/,
+    // se pasa todo (?code=…, #access_token=…, #error=…) a la app para que termine de iniciar sesión.
+    (function () {
+      var s = location.search || '', h = location.hash || '';
+      if (/[?&](code|error|error_code)=/.test(s) || /(access_token|error_code|error)=/.test(h)) {
+        location.replace('/app/' + s + h);
+      }
+    })();
+  </script>
+<script>
     // Enlaces antiguos a la app web (https://www.pachangafantasy.com/#/partidos/…): se abren en /app/
     if (location.hash && location.hash.indexOf('#/') === 0) location.replace('/app/' + location.hash);
   </script>

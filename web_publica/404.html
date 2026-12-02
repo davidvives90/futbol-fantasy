@@ -25,6 +25,16 @@
     </div>
   </div>
 </div>
+  <script>
+    // Vuelta de Google o de un enlace del correo: si Supabase devuelve a la portada (su «Site URL») en vez de a /app/,
+    // se pasa todo (?code=…, #access_token=…, #error=…) a la app para que termine de iniciar sesión.
+    (function () {
+      var s = location.search || '', h = location.hash || '';
+      if (/[?&](code|error|error_code)=/.test(s) || /(access_token|error_code|error)=/.test(h)) {
+        location.replace('/app/' + s + h);
+      }
+    })();
+  </script>
 <script>
   if (location.pathname.split('/')[1] !== 'i') {
     document.querySelector('.heroe .contenedor > div').innerHTML =

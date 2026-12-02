@@ -1,4 +1,3 @@
 ## Novedades
 
-- **Enlaces del correo caducados**: si alguien abre un enlace de confirmación o de cambio de contraseña que ya se usó o caducó, ya no sale «Page Not Found». Aparece la pantalla de entrar con un aviso claro y el botón «Enviar otro enlace».
-- **La web se publica sola** con cada versión nueva.
+- **Entrar con Google en la web**: tras elegir la cuenta de Google ya no se vuelve a la portada; se entra directamente en la app. Lo mismo con los enlaces de confirmación del correo.
