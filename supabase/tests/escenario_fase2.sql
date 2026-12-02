@@ -196,4 +196,30 @@ select cambiar_escala(current_setting('t.liga')::uuid, 100);
 select t_check((select saldo from fantasy_managers where liga_id = current_setting('t.liga')::uuid and miembro_id = t_m(902))
                = round(:'s0'::numeric * 2, 2), 'cambiar escala multiplica el dinero');
 reset role;
+
+-- ═════════ 0081: lo pujado queda retenido
+reset role;
+update ligas set modo_inicio = 'subasta', subasta_tipo = 'ciega', subasta_lote = 2 where id = :'lf';
+update subastas set estado = 'desierta', resuelta_en = now() where liga_id = :'lf' and estado = 'abierta';
+set role authenticated;
+select t_como(901);
+select lanzar_subasta(current_setting('t.liga')::uuid);
+reset role;
+select (array_agg(id order by id))[1] as c1, (array_agg(id order by id))[2] as c2 from subastas where liga_id = :'lf' and estado = 'abierta' \gset
+update fichas set propietario_id = null where liga_id = :'lf' and propietario_id = t_m(902)
+   and jugador_id in (select jugador_id from subastas where id in (:'c1', :'c2'));
+update subastas set precio_salida = 10, cierra_en = now() + interval '1 hour' where id in (:'c1', :'c2');
+update fantasy_managers set saldo = 100 where liga_id = :'lf' and miembro_id = t_m(902);
+set role authenticated;
+select t_como(902);
+select pujar(:'c1', 70);
+select t_check((mi_saldo_fantasy(current_setting('t.liga')::uuid) ->> 'disponible')::numeric = 30, 'quedan 30 libres');
+select t_debe_fallar(format($$select pujar(%L, 40)$$, :'c2'), 'no se puja por encima del dinero libre');
+select pujar(:'c2', 30);
+select pujar(:'c1', 60);
+select t_check((mi_saldo_fantasy(current_setting('t.liga')::uuid) ->> 'retenido')::numeric = 90, 'cambiar la puja ajusta lo retenido');
+select retirar_puja(:'c1');
+select t_check((mi_saldo_fantasy(current_setting('t.liga')::uuid) ->> 'disponible')::numeric = 70, 'retirar la puja libera el dinero');
+select pujar(:'c2', 100);
+reset role;
 \echo '══════ ESCENARIO FASE 2 COMPLETADO SIN ERRORES ══════'

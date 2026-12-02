@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../core/avatar.dart';
 import '../../core/ui.dart';
@@ -16,6 +17,10 @@ import 'fantasy_providers.dart';
 
 final subastasProvider = FutureProvider.autoDispose.family<List<Subasta>, String>(
   (ref, ligaId) => FantasyRepo.subastas(ligaId),
+);
+/// 0081: lo que queda libre para pujar (lo pujado en otras subastas abiertas está retenido)
+final miSaldoFantasyProvider = FutureProvider.autoDispose.family<({double saldo, double retenido, double disponible}), String>(
+  (ref, ligaId) => FantasyRepo.miSaldo(ligaId),
 );
 final draftProvider = FutureProvider.autoDispose.family<EstadoDraft?, String>(
   (ref, ligaId) => FantasyRepo.draft(ligaId),
@@ -55,38 +60,84 @@ class _SubastasPanelState extends ConsumerState<SubastasPanel> {
     super.dispose();
   }
 
+  void _recargar() {
+    ref.invalidate(subastasProvider(widget.mi.liga.id));
+    ref.invalidate(miSaldoFantasyProvider(widget.mi.liga.id));
+  }
+
   Future<void> _pujar(Subasta s, String nombre) async {
     final c = TextEditingController(text: s.miPuja?.toStringAsFixed(2) ?? s.minimo.toStringAsFixed(2));
-    final importe = await showDialog<double>(
+    final saldo = ref.read(miSaldoFantasyProvider(widget.mi.liga.id)).valueOrNull;
+    // Lo libre para esta subasta: lo libre de ahora más lo que ya tengo pujado en ella (se sustituye)
+    final libre = saldo == null
+        ? null
+        : saldo.disponible + ((s.ciega || s.voyGanando == true) ? (s.miPuja ?? 0) : 0);
+    // En la ciega se puede retirar siempre; en la abierta, solo si ya no vas ganando
+    final puedeRetirar = s.miPuja != null && (s.ciega || s.voyGanando != true);
+    final r = await showDialog<String>(
       context: context,
       builder: (d) => AlertDialog(
         title: Text(trf('Pujar por {n}', {'n': nombre})),
-        content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(s.ciega
-              ? tr('Subasta ciega: nadie ve las pujas de los demás. Puedes subir o bajar la tuya hasta el cierre.')
-              : trf('Subasta abierta: mínimo {m}. Si pujas en los 2 últimos minutos, se alarga 2 minutos.',
-                  {'m': millones(s.minimo)})),
-          const SizedBox(height: 12),
-          TextField(
-            controller: c,
-            autofocus: true,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'))],
-            decoration: InputDecoration(labelText: tr('Tu puja'), suffixText: 'M'),
-          ),
-        ]),
+        content: SingleChildScrollView(
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text(s.ciega
+                ? tr('Subasta ciega: nadie ve las pujas de los demás. Puedes subir, bajar o retirar la tuya hasta el cierre.')
+                : trf('Subasta abierta: mínimo {m}. Si pujas en los 2 últimos minutos, se alarga 2 minutos.',
+                    {'m': millones(s.minimo)})),
+            const SizedBox(height: 16),
+            TextField(
+              controller: c,
+              autofocus: true,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'))],
+              decoration: InputDecoration(
+                labelText: tr('Tu puja'),
+                suffixText: 'M',
+                helperText: libre == null ? null : trf('Puedes pujar hasta {x}', {'x': millones(libre)}),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                icon: const Icon(Icons.query_stats, size: 18),
+                label: const Tx('Ver estadísticas del jugador'),
+                onPressed: () => Navigator.pop(d, 'ficha'),
+              ),
+            ),
+            if (puedeRetirar)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  style: TextButton.styleFrom(foregroundColor: Theme.of(d).colorScheme.error),
+                  icon: const Icon(Icons.undo, size: 18),
+                  label: const Tx('Retirar mi puja'),
+                  onPressed: () => Navigator.pop(d, 'retirar'),
+                ),
+              ),
+          ]),
+        ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(d), child: const Tx('Cancelar')),
-          FilledButton(
-            onPressed: () => Navigator.pop(d, double.tryParse(c.text.trim().replaceAll(',', '.'))),
-            child: const Tx('Pujar'),
-          ),
+          FilledButton(onPressed: () => Navigator.pop(d, 'pujar'), child: const Tx('Pujar')),
         ],
       ),
     );
-    if (importe == null || !mounted) return;
-    final ok = await ejecutar(context, () => FantasyRepo.pujar(s.id, importe), ok: tr('Puja enviada'));
-    if (ok) ref.invalidate(subastasProvider(widget.mi.liga.id));
+    final importe = double.tryParse(c.text.trim().replaceAll(',', '.'));
+    c.dispose();
+    if (r == null || !mounted) return;
+    if (r == 'ficha') {
+      context.push('/ficha/${s.jugadorId}');
+      return;
+    }
+    if (r == 'retirar') {
+      if (await ejecutar(context, () => FantasyRepo.retirarPuja(s.id), ok: tr('Puja retirada: el dinero vuelve a estar libre'))) {
+        _recargar();
+      }
+      return;
+    }
+    if (importe == null) return;
+    if (await ejecutar(context, () => FantasyRepo.pujar(s.id, importe), ok: tr('Puja enviada'))) _recargar();
   }
 
   @override
@@ -109,7 +160,7 @@ class _SubastasPanelState extends ConsumerState<SubastasPanel> {
             IconButton(
               tooltip: tr('Actualizar'),
               icon: const Icon(Icons.refresh),
-              onPressed: () => ref.invalidate(subastasProvider(ligaId)),
+              onPressed: _recargar,
             ),
           ]),
           Text(
@@ -122,6 +173,23 @@ class _SubastasPanelState extends ConsumerState<SubastasPanel> {
                     })
                   : tr('Jugadores que sus mánagers han puesto a la venta. Gana la puja más alta que se pueda pagar.'),
               style: t.bodySmall),
+          // 0081: cuánto queda libre para pujar
+          if (ref.watch(miSaldoFantasyProvider(ligaId)).valueOrNull case final sal?)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Row(children: [
+                const Icon(Icons.account_balance_wallet_outlined, size: 18),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    sal.retenido > 0
+                        ? trf('Libre para pujar: {l} · {r} retenidos en tus pujas', {'l': millones(sal.disponible), 'r': millones(sal.retenido)})
+                        : trf('Libre para pujar: {l}', {'l': millones(sal.disponible)}),
+                    style: t.bodyMedium,
+                  ),
+                ),
+              ]),
+            ),
           if (widget.mi.soyAdmin && p.modoInicio == 'subasta')
             Align(
               alignment: Alignment.centerLeft,
@@ -145,6 +213,8 @@ class _SubastasPanelState extends ConsumerState<SubastasPanel> {
                 for (final s in l)
                   ListTile(
                     contentPadding: EdgeInsets.zero,
+                    // Tocar al jugador abre su ficha en la liga (estadísticas, gráficas, historial)
+                    onTap: () => context.push('/ficha/${s.jugadorId}'),
                     leading: AvatarMiembro(miembros[s.jugadorId], radio: 18),
                     title: Text('${miembros[s.jugadorId]?.nombre ?? '…'} · #${s.numero}'),
                     subtitle: Text(s.abierta
@@ -170,7 +240,7 @@ class _SubastasPanelState extends ConsumerState<SubastasPanel> {
                                 onPressed: () async {
                                   final ok = await ejecutar(context, () => FantasyRepo.cancelarSubasta(s.id),
                                       ok: tr('Subasta cancelada'));
-                                  if (ok) ref.invalidate(subastasProvider(ligaId));
+                                  if (ok) _recargar();
                                 },
                                 child: const Tx('Cancelar'))
                             : const Icon(Icons.hourglass_top))

@@ -68,7 +68,14 @@ class JugadorMercadoScreen extends ConsumerWidget {
     }
 
     return Scaffold(
-      appBar: AppBar(title: Text(miembro?.nombre ?? 'Jugador')),
+      appBar: AppBar(title: Text(miembro?.nombre ?? 'Jugador'), actions: [
+        // Sus estadísticas en la liga (gráficas, partidos, notas)
+        IconButton(
+          tooltip: tr('Ver estadísticas del jugador'),
+          icon: const Icon(Icons.query_stats),
+          onPressed: () => context.push('/ficha/$miembroId'),
+        ),
+      ]),
       body: ListView(padding: const EdgeInsets.all(16), children: [
         // Carta del jugador: media, foto, rango, posición, valor y números clave
         CartaJugador(

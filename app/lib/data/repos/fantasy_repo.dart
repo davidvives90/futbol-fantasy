@@ -86,6 +86,13 @@ class FantasyRepo {
   static Future<void> cancelarSubasta(String subastaId) => sb.rpc('cancelar_mi_subasta', params: {'p_subasta': subastaId});
   static Future<void> retirarPuja(String subastaId) => sb.rpc('retirar_puja', params: {'p_subasta': subastaId});
 
+  /// 0081: mi dinero del Fantasy: total, retenido en pujas y libre para pujar.
+  static Future<({double saldo, double retenido, double disponible})> miSaldo(String ligaId) async {
+    final r = Map<String, dynamic>.from(await sb.rpc('mi_saldo_fantasy', params: {'p_liga': ligaId}) as Map);
+    double n(String k) => double.tryParse('${r[k]}') ?? 0;
+    return (saldo: n('saldo'), retenido: n('retenido'), disponible: n('disponible'));
+  }
+
   static Future<int> lanzarSubasta(String ligaId) async =>
       toInt(await sb.rpc('lanzar_subasta', params: {'p_liga': ligaId}));
 
