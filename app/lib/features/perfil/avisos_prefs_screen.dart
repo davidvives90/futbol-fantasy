@@ -14,6 +14,11 @@ class AvisosPrefsScreen extends StatefulWidget {
   State<AvisosPrefsScreen> createState() => _AvisosPrefsScreenState();
 }
 
+/// 0089: los logros no avisan si no los activas tú.
+String avisoPorDefecto(String categoria) => categoria == 'logros' ? 'no' : 'push';
+
+const categoriasAvisos = _categorias;
+
 const _categorias = <(String, IconData, String, String)>[
   ('convocatoria', Icons.how_to_reg_outlined, 'Convocatorias y equipos', 'Nuevo partido, recordatorios, entras, cancelado'),
   ('partido', Icons.how_to_vote_outlined, 'Después del partido', 'Votar, puntos y resultados'),
@@ -80,11 +85,11 @@ class _AvisosPrefsScreenState extends State<AvisosPrefsScreen> {
                       ButtonSegment(value: 'resumen', label: Text(tr('Resumen'))),
                       ButtonSegment(value: 'no', label: Text(tr('No'))),
                     ],
-                    selected: {_prefs![id] ?? 'push'},
+                    selected: {_prefs![id] ?? avisoPorDefecto(id)},
                     onSelectionChanged: (v) => setState(() => _prefs![id] = v.first),
                   ),
                 ),
-                if (id == 'convocatoria' && (_prefs![id] ?? 'push') != 'push')
+                if (id == 'convocatoria' && (_prefs![id] ?? avisoPorDefecto(id)) != 'push')
                   Padding(
                     padding: const EdgeInsets.fromLTRB(72, 0, 16, 12),
                     child: Tx('Ojo: podrías enterarte tarde de un partido.', style: t.bodySmall),

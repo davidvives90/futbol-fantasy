@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import '../perfil/avisos_prefs_screen.dart' show categoriasAvisos;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show AuthState;
 import 'package:share_plus/share_plus.dart';
@@ -101,6 +102,8 @@ class _PantallaConsentimientoState extends State<PantallaConsentimiento> {
   bool _acepto = false;
   bool _errores = true;
   bool _enviando = false;
+  // 0089: al registrarse, cada uno elige sus avisos. Convocatorias y pagos, activados; el resto, no.
+  final _avisos = {for (final c in categoriasAvisos) c.$1: c.$1 == 'convocatoria' || c.$1 == 'pagos'};
 
   Future<void> _aceptar() async {
     setState(() => _enviando = true);
@@ -112,6 +115,16 @@ class _PantallaConsentimientoState extends State<PantallaConsentimiento> {
         'p_plataforma': _plataforma,
       });
       Errores.activo = _errores;
+      if (widget.consentimiento.aceptadoEn == null) {
+        final uid = sb.auth.currentUser?.id;
+        if (uid != null) {
+          try {
+            await sb.from('perfiles').update({
+              'avisos_prefs': {for (final e in _avisos.entries) e.key: e.value ? 'push' : 'no'},
+            }).eq('id', uid);
+          } catch (_) {/* se puede cambiar luego en Perfil › Avisos */}
+        }
+      }
       widget.onAceptado();
     } catch (e) {
       if (mounted) {
@@ -162,6 +175,21 @@ class _PantallaConsentimientoState extends State<PantallaConsentimiento> {
                 label: const Tx('Leer la política completa'),
                 onPressed: () => launchUrl(Uri.parse(widget.consentimiento.url), mode: LaunchMode.externalApplication),
               ),
+              if (!nueva) ...[
+                const Divider(height: 32),
+                Tx('¿Qué avisos quieres recibir?', style: t.titleMedium),
+                const SizedBox(height: 4),
+                Tx('Puedes cambiarlo cuando quieras en Perfil › Avisos.', style: t.bodySmall),
+                for (final (id, icono, titulo, sub) in categoriasAvisos)
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    secondary: Icon(icono),
+                    value: _avisos[id] ?? false,
+                    onChanged: (v) => setState(() => _avisos[id] = v),
+                    title: Tx(titulo),
+                    subtitle: Tx(sub),
+                  ),
+              ],
               const Divider(height: 32),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
