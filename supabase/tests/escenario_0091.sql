@@ -44,3 +44,15 @@ select poner_tarjetas(:'pt', :'sb', 0, false);
 select t_check(sanciones_liga(:'lg') ->> :'sb' is null, 'sin tarjetas, sin sanción');
 reset role;
 select 'escenario_0092 OK';
+-- 0093 · Un móvil y un navegador por cuenta
+select set_config('request.jwt.claim.sub', :'adm', false);
+set role authenticated;
+select t_check(registrar_actividad('movil-uno-1234', 'android', 'Móvil 1') = 'ok', 'primer móvil');
+select t_check(registrar_actividad('web-uno-12345', 'web', 'Chrome') = 'ok', 'y la web a la vez');
+select t_check(registrar_actividad('movil-dos-1234', 'android', 'Móvil 2') = 'ok', 'segundo móvil');
+select t_check(registrar_actividad('movil-uno-1234', 'android', 'Móvil 1') = 'cerrada', 'el primero queda cerrado');
+select t_check(registrar_actividad('web-uno-12345', 'web', 'Chrome') = 'ok', 'la web sigue');
+select t_check(dispositivo_entrar('movil-uno-1234', 'android', 'Móvil 1') = 'ok', 'al volver a entrar, vuelve a ser el activo');
+select t_check(registrar_actividad('movil-dos-1234', 'android', 'Móvil 2') = 'cerrada', 'y el otro se cierra');
+reset role;
+select 'escenario_0093 OK';

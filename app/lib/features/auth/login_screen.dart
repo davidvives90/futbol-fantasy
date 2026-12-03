@@ -1,5 +1,6 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import '../../core/actividad.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/errores.dart';
@@ -228,6 +229,18 @@ class _LoginScreenState extends State<LoginScreen> {
                   const SizedBox(height: 12),
                   Tx('Convocatorias, caja y liga Fantasy con tus amigos', textAlign: TextAlign.center, style: t.bodyMedium),
                   const SizedBox(height: 24),
+                  // 0093: la cuenta se abrió en otro móvil u otro navegador y esta sesión se cerró
+                  if (Actividad.cerradaEnOtroSitio) ...[
+                    Card(
+                      color: Theme.of(context).colorScheme.secondaryContainer,
+                      child: const ListTile(
+                        leading: Icon(Icons.devices_other),
+                        title: Tx('Tu cuenta se ha abierto en otro dispositivo'),
+                        subtitle: Tx('Por seguridad, cada cuenta puede estar abierta en un móvil y un navegador. Vuelve a entrar para usarla aquí.'),
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                  ],
                   if (widget.enlace != null) ...[
                     _AvisoEnlace(caducado: widget.enlace == 'caducado', onReenviar: _enviando ? null : _reenviarConfirmacion),
                     const SizedBox(height: 20),

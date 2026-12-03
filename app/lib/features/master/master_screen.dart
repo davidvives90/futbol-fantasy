@@ -368,8 +368,10 @@ class _UsuariosState extends ConsumerState<_Usuarios> {
                   title: Text(u['nombre'] as String? ?? '(sin perfil)'),
                   subtitle: Text('${u['email'] ?? ''}\n'
                       'Último uso ${_haceTiempo(u['ultimo_acceso'])} · ${u['dias_activo_30'] ?? 0} días activo (30 d) · alta ${_fecha(u['creado_en'])}\n'
-                      '${((u['ligas'] as List?) ?? const []).map((l) => '${l['liga']} (${l['rol']}, ${l['estado']})').join(' · ')}'),
+                      '${((u['ligas'] as List?) ?? const []).map((l) => '${l['liga']} (${l['rol']}, ${l['estado']})').join(' · ')}'
+                      '${_usoPlataformas(u)}'),
                   isThreeLine: true,
+                  onTap: ((u['dispositivos'] as List?) ?? const []).isEmpty ? null : () => _verDispositivos(context, u),
                 ),
               ),
           ]);
@@ -909,8 +911,64 @@ class _Activos extends ConsumerWidget {
             ]),
           ),
           Text('Cada barra es un día (últimos 30). Se cuenta desde la versión 0.9.87.', style: t.bodySmall),
+          // 0093: app y web por separado
+          if (a['plataformas'] is Map) ...[
+            const SizedBox(height: 12),
+            Text('App y web (últimos 7 días)', style: t.titleSmall),
+            const SizedBox(height: 6),
+            Builder(builder: (_) {
+              final sem = Map<String, dynamic>.from(((a['plataformas'] as Map)['semana'] as Map?) ?? const {});
+              final hoyP = Map<String, dynamic>.from(((a['plataformas'] as Map)['hoy'] as Map?) ?? const {});
+              return Row(children: [
+                dato('${sem['android'] ?? 0}', 'App Android\n(hoy ${hoyP['android'] ?? 0})'),
+                dato('${sem['ios'] ?? 0}', 'App iPhone\n(hoy ${hoyP['ios'] ?? 0})'),
+                dato('${sem['web'] ?? 0}', 'Web\n(hoy ${hoyP['web'] ?? 0})'),
+              ]);
+            }),
+            if ((a['varios_dispositivos'] as num? ?? 0) > 0)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text('${a['varios_dispositivos']} cuentas usadas en más de 2 dispositivos en 30 días', style: t.bodySmall),
+              ),
+            Text('Se distingue app y web desde la versión 0.9.101.', style: t.bodySmall),
+          ],
         ]),
       ),
     );
   }
 }
+
+
+/// 0093: «App 12 d · Web 3 d · 2 dispositivos» (días con uso en los últimos 30).
+String _usoPlataformas(Map<String, dynamic> u) {
+  final p = Map<String, dynamic>.from((u['plataformas_30'] as Map?) ?? const {});
+  final disp = ((u['dispositivos'] as List?) ?? const []).length;
+  final partes = [
+    if (p['android'] != null) 'Android ${p['android']} d',
+    if (p['ios'] != null) 'iPhone ${p['ios']} d',
+    if (p['web'] != null) 'Web ${p['web']} d',
+    if (disp > 0) '$disp dispositivo${disp == 1 ? '' : 's'}',
+  ];
+  return partes.isEmpty ? '' : '\n${partes.join(' · ')}';
+}
+
+void _verDispositivos(BuildContext context, Map<String, dynamic> u) => showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (c) => SafeArea(
+        child: ListView(shrinkWrap: true, children: [
+          ListTile(title: Text('Dispositivos de ${u['nombre'] ?? u['email'] ?? ''}')),
+          for (final d in (u['dispositivos'] as List).cast<Map>())
+            ListTile(
+              leading: Icon(d['tipo'] == 'web' ? Icons.computer : Icons.smartphone,
+                  color: d['activo'] == true ? Theme.of(c).colorScheme.primary : Theme.of(c).colorScheme.outline),
+              title: Text('${d['nombre'] ?? d['plataforma']}'),
+              subtitle: Text('${d['activo'] == true ? 'Abierta' : 'Cerrada (se abrió en otro)'} · último uso ${_haceTiempo(d['ultima_vez'])}'),
+            ),
+          const Padding(
+            padding: EdgeInsets.fromLTRB(16, 0, 16, 16),
+            child: Text('Cada cuenta puede estar abierta en 1 móvil y 1 navegador a la vez.'),
+          ),
+        ]),
+      ),
+    );
