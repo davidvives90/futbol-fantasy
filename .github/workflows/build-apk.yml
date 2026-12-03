@@ -72,6 +72,9 @@ jobs:
           # Contactos: se usa el selector del sistema; el permiso solo se pide si el móvil no da acceso al contacto elegido
           grep -q READ_CONTACTS "$m" || sed -i 's|<application|<uses-permission android:name="android.permission.READ_CONTACTS"/>\n    <application|' "$m"
           grep -n "READ_CONTACTS" "$m"
+          # Calendario: escribir los partidos en el calendario del móvil (Google Calendar incluido)
+          grep -q WRITE_CALENDAR "$m" || sed -i 's|<application|<uses-permission android:name="android.permission.READ_CALENDAR"/>\n    <uses-permission android:name="android.permission.WRITE_CALENDAR"/>\n    <application|' "$m"
+          grep -n "CALENDAR" "$m"
           # AdMob: ID de la app (el de prueba de Google mientras no haya cuenta). Sin él la app se cierra al abrir.
           ADMOB_APP_ID="${{ vars.ADMOB_APP_ID || 'ca-app-pub-3940256099942544~3347511713' }}"
           grep -q "gms.ads.APPLICATION_ID" "$m" || sed -i "s|</application>|    <meta-data android:name=\"com.google.android.gms.ads.APPLICATION_ID\" android:value=\"$ADMOB_APP_ID\"/>\n    </application>|" "$m"

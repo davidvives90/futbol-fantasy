@@ -151,6 +151,7 @@ class _PartidosScreenState extends ConsumerState<PartidosScreen> {
                   ),
               ],
               const SizedBox(height: 8),
+              if (unaLiga) _SincronizarCalendario(liga: mi.liga, partidos: lista),
               if (unaLiga)
               Center(
                 child: TextButton.icon(
@@ -721,4 +722,25 @@ class _SelectorLigaInicio extends ConsumerWidget {
       ]),
     );
   }
+}
+
+
+/// Si la persona activó «Guardar en el calendario del móvil», lo actualiza al ver la lista (una vez por sesión).
+class _SincronizarCalendario extends StatefulWidget {
+  const _SincronizarCalendario({required this.liga, required this.partidos});
+  final Liga liga;
+  final List<Partido> partidos;
+  @override
+  State<_SincronizarCalendario> createState() => _SincronizarCalendarioState();
+}
+
+class _SincronizarCalendarioState extends State<_SincronizarCalendario> {
+  @override
+  void initState() {
+    super.initState();
+    CalendarioMovil.sincronizar(widget.liga, widget.partidos);
+  }
+
+  @override
+  Widget build(BuildContext context) => const SizedBox.shrink();
 }
