@@ -131,11 +131,20 @@ class CajaRepo {
   static Future<void> borrarObjetivo(String objetivoId) => sb.rpc('bote_borrar_objetivo', params: {'p_objetivo': objetivoId});
 
   /// Importe positivo = aportación; negativo = gasto.
-  static Future<void> moverBote(String ligaId, double importe, String concepto) =>
-      sb.rpc('bote_aportar', params: {'p_liga': ligaId, 'p_importe': importe, 'p_concepto': concepto});
+  static Future<void> moverBote(String ligaId, double importe, String concepto, {bool permitirNegativo = false}) =>
+      sb.rpc('bote_aportar', params: {
+        'p_liga': ligaId,
+        'p_importe': importe,
+        'p_concepto': concepto,
+        if (permitirNegativo) 'p_permitir_negativo': true,
+      });
 
-  static Future<void> conseguirObjetivo(String objetivoId, double gastado) =>
-      sb.rpc('bote_conseguir', params: {'p_objetivo': objetivoId, 'p_gastado': gastado});
+  static Future<void> conseguirObjetivo(String objetivoId, double gastado, {bool permitirNegativo = false}) =>
+      sb.rpc('bote_conseguir', params: {
+        'p_objetivo': objetivoId,
+        'p_gastado': gastado,
+        if (permitirNegativo) 'p_permitir_negativo': true,
+      });
 
   static Future<Map<String, dynamic>> cobrarCuotaMensual(String ligaId) async =>
       Map<String, dynamic>.from(await sb.rpc('cobrar_cuota_mensual', params: {'p_liga': ligaId}) as Map);
@@ -149,9 +158,20 @@ class CajaRepo {
   static Future<Map<String, dynamic>> mes(String ligaId, DateTime mes) async =>
       Map<String, dynamic>.from(await sb.rpc('caja_mes', params: {'p_liga': ligaId, 'p_mes': fechaSql(mes)}) as Map);
 
-  static Future<void> configMes(String ligaId, DateTime mes, {required String reparto, double? costeReal, String? nota}) =>
-      sb.rpc('caja_config_mes',
-          params: {'p_liga': ligaId, 'p_mes': fechaSql(mes), 'p_reparto': reparto, 'p_coste_real': costeReal, 'p_nota': nota});
+  static Future<void> configMes(String ligaId, DateTime mes,
+          {required String reparto, double? costeReal, String? nota, bool? cubrirFaltante}) =>
+      sb.rpc('caja_config_mes', params: {
+        'p_liga': ligaId,
+        'p_mes': fechaSql(mes),
+        'p_reparto': reparto,
+        'p_coste_real': costeReal,
+        'p_nota': nota,
+        if (cubrirFaltante != null) 'p_cubrir_faltante': cubrirFaltante,
+      });
+
+  /// 0087: reparto habitual de la liga (el de los meses «Como siempre»).
+  static Future<void> repartoLiga(String ligaId, String reparto) =>
+      sb.rpc('caja_reparto_liga', params: {'p_liga': ligaId, 'p_reparto': reparto});
 
   static Future<void> asistencia(String ligaId, String partido, String miembroId, bool presente) => sb.rpc('caja_asistencia',
       params: {'p_liga': ligaId, 'p_partido': partido, 'p_miembro': miembroId, 'p_presente': presente});
@@ -186,6 +206,10 @@ class CajaRepo {
   static Future<void> ajuste(String ligaId, DateTime mes, String miembroId, double? importe) => sb.rpc('caja_ajuste',
       params: {'p_liga': ligaId, 'p_mes': fechaSql(mes), 'p_miembro': miembroId, 'p_importe': importe});
 
-  static Future<Map<String, dynamic>> aplicarMes(String ligaId, DateTime mes) async =>
-      Map<String, dynamic>.from(await sb.rpc('caja_aplicar_mes', params: {'p_liga': ligaId, 'p_mes': fechaSql(mes)}) as Map);
+  static Future<Map<String, dynamic>> aplicarMes(String ligaId, DateTime mes, {bool permitirNegativo = false}) async =>
+      Map<String, dynamic>.from(await sb.rpc('caja_aplicar_mes', params: {
+        'p_liga': ligaId,
+        'p_mes': fechaSql(mes),
+        if (permitirNegativo) 'p_permitir_negativo': true,
+      }) as Map);
 }

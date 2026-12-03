@@ -30,6 +30,7 @@ update mercado_jugador set precio = least(precio * 1.12, (select precio_max from
  where liga_id = :'lp' and miembro_id = :'gan';
 select precio as antes from mercado_jugador where liga_id = :'lp' and miembro_id = :'gan' \gset
 delete from historial_precios where liga_id = :'lp' and partido_id = :'pp';
+select set_config('request.jwt.claim.sub', '', false);
 select recalcular_precios(:'lp', :'pp');
 select t_check((select precio from mercado_jugador where liga_id = :'lp' and miembro_id = :'gan') >= :'antes'::numeric,
                'quien gana el partido no baja de precio');

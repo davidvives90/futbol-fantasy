@@ -24,13 +24,15 @@ select t_check((select (x ->> 'total')::numeric from jsonb_array_elements(:'r'::
 select caja_extra(:'lg', '2023-03-01', 'Balón', 30, 'jugadores') as ex \gset
 -- Y el total de m3 puesto a mano
 select caja_ajuste(:'lg', '2023-03-20', :'m3', 5, 'Le invitamos');
+-- (0087) Aquí se prueba que lo perdonado lo pone el bote: sin repartir lo que falta entre los fijos
+select caja_config_mes(:'lg', '2023-03-01', 'normal', null, null, false);
 select caja_mes(:'lg', '2023-03-01') as r \gset
 select t_check((select (x ->> 'total')::numeric from jsonb_array_elements(:'r'::jsonb -> 'jugadores') x where x ->> 'miembro_id' = :'m1') = 30, 'Pista + balón');
 select t_check((select (x ->> 'total')::numeric from jsonb_array_elements(:'r'::jsonb -> 'jugadores') x where x ->> 'miembro_id' = :'m3') = 5, 'Total a mano');
 select t_check((:'r'::jsonb ->> 'pendiente')::numeric > 0, 'Hay cambios sin pasar a las cuentas');
 
 -- Aplicar
-select caja_aplicar_mes(:'lg', '2023-03-01');
+select caja_aplicar_mes(:'lg', '2023-03-01', true);
 reset role;
 select t_check((select count(*) from movimientos where liga_id = :'lg' and mes_caja = '2023-03-01') = 3, 'Un apunte por jugador');
 select t_check((select importe from movimientos where liga_id = :'lg' and mes_caja = '2023-03-01' and miembro_id = :'m1') = -30, 'A m1 se le apuntan 30');
@@ -40,7 +42,7 @@ select t_check((select importe from bote_movimientos where liga_id = :'lg' and m
 -- Volver a aplicar no duplica
 select set_config('request.jwt.claim.sub', :'adm', false);
 set role authenticated;
-select caja_aplicar_mes(:'lg', '2023-03-01');
+select caja_aplicar_mes(:'lg', '2023-03-01', true);
 select caja_mes(:'lg', '2023-03-01') as r \gset
 select t_check((:'r'::jsonb ->> 'pendiente')::numeric = 0, 'Tras aplicar, nada pendiente');
 reset role;

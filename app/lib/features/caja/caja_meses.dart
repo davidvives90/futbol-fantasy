@@ -40,10 +40,15 @@ double? _leerEuros(String s) {
   return double.tryParse(t);
 }
 
+/// 0087: formas de repartir la pista del mes (título, explicación). {t} = tarifa de reservas e invitados.
 const _textosReparto = {
-  'normal': 'Como siempre',
-  'iguales': 'A partes iguales',
-  'partidos': 'Según partidos',
+  'fijos_iguales': ('Invitados pagan su tarifa; el resto, entre los fijos a partes iguales',
+      'Reservas e invitados pagan {t} por partido. Lo que falte hasta el coste se divide a partes iguales entre todos los fijos, jueguen lo que jueguen.'),
+  'fijos_partidos': ('Invitados pagan su tarifa; el resto, entre los fijos según partidos',
+      'Reservas e invitados pagan {t} por partido. Lo que falte se divide entre los fijos según los partidos que ha jugado cada uno.'),
+  'iguales': ('Todos a partes iguales', 'El coste del mes entre todos los que han jugado, a partes iguales.'),
+  'partidos': ('Todos según partidos', 'El coste del mes según los partidos que ha jugado cada uno, fijos o no.'),
+  'normal': ('Con las reglas de cobro de Ajustes', 'Como esté configurado el cobro en Ajustes de la liga.'),
 };
 
 const _textosExtra = {
@@ -251,7 +256,10 @@ class _HojaMesScreenState extends ConsumerState<HojaMesScreen> {
     );
     if (!ok || !mounted) return;
     setState(() => _aplicando = true);
-    await _hacer(() => CajaRepo.aplicarMes(_liga, _mes), ok: 'Cuentas del mes al día');
+    if (await ejecutarConBote(context, (permitir) => CajaRepo.aplicarMes(_liga, _mes, permitirNegativo: permitir),
+        ok: 'Cuentas del mes al día')) {
+      _recargar();
+    }
     if (mounted) setState(() => _aplicando = false);
   }
 
@@ -399,27 +407,56 @@ class _HojaMesScreenState extends ConsumerState<HojaMesScreen> {
   // ───────── Configuración del mes
 
   Widget _seccionMes(Map<String, dynamic> d) {
-    final reparto = d['reparto'] as String? ?? 'normal';
+    final actual = d['reparto'] as String? ?? 'normal';
+    final deLaLiga = d['reparto_liga'] as String? ?? 'normal';
     final costeReal = d['coste_real'] == null ? null : _n(d['coste_real']);
+    final cubrir = d['cubrir_faltante'] != false;
+    final tarifa = euros(_n(widget.mi.liga.precioInvitado));
     final t = Theme.of(context).textTheme;
+    final cs = Theme.of(context).colorScheme;
+    Future<void> elegir(String r) => _hacer(() => CajaRepo.configMes(_liga, _mes, reparto: r, costeReal: costeReal));
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      const TituloSeccion('Este mes', opciones: [
-        ('Como siempre', 'Se reparte con las reglas de la liga (Ajustes de pagos).'),
-        ('A partes iguales', 'El coste del mes entre todos los que han jugado, a partes iguales, jueguen lo que jueguen.'),
-        ('Según partidos', 'El coste del mes según los partidos que ha jugado cada uno.'),
-        ('Coste real', 'Lo que ha cobrado de verdad el campo este mes (la factura). Sustituye a lo estimado y se reparte igual.'),
+      const TituloSeccion('Cómo se reparte este mes', opciones: [
+        ('Reparto', 'Elige cómo se divide el coste de la pista. «Usar siempre» lo deja como el reparto habitual de la liga.'),
+        ('Si falta dinero', 'Si con lo que paga cada uno no llega para la pista (por ejemplo, porque has puesto un importe a mano), lo que falta se reparte entre los fijos. Así el bote no queda en negativo.'),
+        ('Coste real', 'Lo que ha cobrado de verdad el campo este mes (la factura). Sustituye a lo estimado.'),
       ]),
       const SizedBox(height: 8),
-      Tx('Reparto de la pista', style: t.titleSmall),
-      const SizedBox(height: 8),
-      Wrap(spacing: 8, runSpacing: 8, children: [
-        for (final e in _textosReparto.entries)
-          ChoiceChip(
-            label: Tx(e.value),
-            selected: reparto == e.key,
-            onSelected: (_) => _hacer(() => CajaRepo.configMes(_liga, _mes, reparto: e.key, costeReal: costeReal)),
-          ),
-      ]),
+      Card(
+        margin: EdgeInsets.zero,
+        child: Column(children: [
+          for (final e in _textosReparto.entries)
+            ListTile(
+              leading: Icon(actual == e.key ? Icons.radio_button_checked : Icons.radio_button_unchecked,
+                  color: actual == e.key ? cs.primary : cs.onSurfaceVariant),
+              title: Tx(e.value.$1),
+              subtitle: actual == e.key ? Text(trf(e.value.$2, {'t': tarifa})) : null,
+              trailing: e.key == deLaLiga ? Chip(label: const Tx('Habitual'), visualDensity: VisualDensity.compact) : null,
+              onTap: actual == e.key ? null : () => elegir(e.key),
+            ),
+        ]),
+      ),
+      if (actual != deLaLiga) ...[
+        const SizedBox(height: 8),
+        BotonSecundario(
+          texto: 'Usar siempre este reparto',
+          icono: Icons.push_pin_outlined,
+          onPressed: () => _hacer(() => CajaRepo.repartoLiga(_liga, actual), ok: 'Reparto habitual guardado'),
+        ),
+      ],
+      const SizedBox(height: 12),
+      _Explicacion(d: d),
+      const SizedBox(height: 12),
+      Card(
+        margin: EdgeInsets.zero,
+        child: SwitchListTile(
+          value: cubrir,
+          title: const Tx('Si falta dinero, repartirlo entre los fijos'),
+          subtitle: Tx(cubrir ? 'El bote no se queda en negativo' : 'Lo que falte lo pone el bote (pedirá confirmación)',
+              style: t.bodySmall),
+          onChanged: (v) => _hacer(() => CajaRepo.configMes(_liga, _mes, reparto: actual, costeReal: costeReal, cubrirFaltante: v)),
+        ),
+      ),
       const SizedBox(height: 12),
       Card(
         margin: EdgeInsets.zero,
@@ -430,7 +467,7 @@ class _HojaMesScreenState extends ConsumerState<HojaMesScreen> {
               : trf('Coste real: {e}', {'e': euros(costeReal)})),
           subtitle: Tx(costeReal == null ? 'Toca para apuntar la factura real' : 'Toca para cambiarlo'),
           trailing: const Icon(Icons.edit_outlined),
-          onTap: () => _editarCosteReal(reparto, costeReal, _n(d['coste_estimado'])),
+          onTap: () => _editarCosteReal(actual, costeReal, _n(d['coste_estimado'])),
         ),
       ),
     ]);
@@ -613,6 +650,9 @@ class _HojaMesScreenState extends ConsumerState<HojaMesScreen> {
 
   String _desglose(Map<String, dynamic> j) {
     final partes = <String>[_plural(j['partidos'] as int? ?? 0, '{n} partido', '{n} partidos')];
+    final inv = j['invitado_en'] as int? ?? 0;
+    if (inv > 0) partes.add(_plural(inv, '{n} como invitado', '{n} como invitado'));
+    if (_n(j['reajuste']).abs() >= 0.01) partes.add(trf('+{e} de lo que faltaba', {'e': euros(_n(j['reajuste']))}));
     if (_n(j['extras']) > 0) partes.add(trf('especial {e}', {'e': euros(_n(j['extras']))}));
     if (_n(j['multas']) > 0) partes.add(trf('multas {e}', {'e': euros(_n(j['multas']))}));
     return partes.join(' · ');
@@ -633,6 +673,7 @@ class _HojaMesScreenState extends ConsumerState<HojaMesScreen> {
         content: SingleChildScrollView(
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             fila('Pista', _n(j['pista'])),
+            if (_n(j['reajuste']).abs() >= 0.01) fila('Parte de lo que faltaba', _n(j['reajuste'])),
             if (_n(j['extras']) > 0) fila('Recaudaciones especiales', _n(j['extras'])),
             if (_n(j['multas']) > 0) fila('Multas', _n(j['multas'])),
             const Divider(),
@@ -748,4 +789,50 @@ class _Aviso extends StatelessWidget {
         const SizedBox(width: 8),
         Expanded(child: Text(texto, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: color))),
       ]);
+}
+
+
+/// 0087: cómo sale lo de cada uno, en dos o tres frases con números.
+class _Explicacion extends StatelessWidget {
+  const _Explicacion({required this.d});
+  final Map<String, dynamic> d;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final cs = Theme.of(context).colorScheme;
+    final e = Map<String, dynamic>.from(d['explicacion'] as Map? ?? const {});
+    final reparto = d['reparto'] as String? ?? 'normal';
+    final coste = _n(d['coste']);
+    final lineas = <String>[trf('Coste de la pista: {e}', {'e': euros(coste)})];
+    final invN = e['invitados_partidos'] as int? ?? 0;
+    if (invN > 0) {
+      lineas.add(trf('Reservas e invitados: {n} × {t} = {x}',
+          {'n': '$invN', 't': euros(_n(e['tarifa'])), 'x': euros(_n(e['invitados_total']))}));
+    }
+    final fijos = e['fijos'] as int? ?? 0;
+    if (reparto == 'fijos_iguales' && fijos > 0) {
+      lineas.add(trf('El resto, {r}, entre {n} fijos: {c} cada uno',
+          {'r': euros(_n(e['resto'])), 'n': '$fijos', 'c': euros(_n(e['resto']) / fijos)}));
+    } else if (reparto == 'fijos_partidos' || (reparto == 'normal' && d['modo'] == 'factura_mensual')) {
+      lineas.add(trf('El resto, {r}, entre los fijos según los partidos jugados', {'r': euros(_n(e['resto']))}));
+    }
+    final falta = _n(d['faltante_repartido']);
+    if (falta >= 0.01) lineas.add(trf('Faltaban {e}: se reparten entre los fijos', {'e': euros(falta)}));
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(color: cs.surfaceContainerHighest, borderRadius: BorderRadius.circular(12)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        for (final l in lineas)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 2),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Icon(Icons.arrow_right, size: 18, color: cs.onSurfaceVariant),
+              const SizedBox(width: 4),
+              Expanded(child: Text(l, style: t.bodyMedium)),
+            ]),
+          ),
+      ]),
+    );
+  }
 }

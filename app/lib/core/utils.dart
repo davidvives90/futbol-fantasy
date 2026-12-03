@@ -62,6 +62,7 @@ String mensajeError(Object e) {
   }
   if (e is PostgrestException) {
     final m = e.message.toLowerCase();
+    if (e.message.startsWith('BOTE_NEGATIVO')) return 'El bote quedaría en negativo';
     if (e.code == 'PGRST301' || m.contains('jwt')) return 'Tu sesión ha caducado. Cierra sesión y vuelve a entrar.';
     if (m.contains('row-level security') || m.contains('permission denied')) {
       return 'No tienes permiso para hacer esto. Si crees que es un error, habla con el admin de la liga.';
@@ -91,6 +92,33 @@ void mostrarOk(BuildContext context, String texto) {
   ScaffoldMessenger.of(context)
     ..clearSnackBars()
     ..showSnackBar(SnackBar(content: Text(tr(texto)), duration: const Duration(milliseconds: 2500)));
+}
+
+/// 0087: para acciones que pueden dejar el bote en negativo. Primero se intenta sin permitirlo; si el bote quedaría
+/// en negativo, se pregunta al admin y solo con su confirmación expresa se repite permitiéndolo.
+Future<bool> ejecutarConBote(BuildContext context, Future<void> Function(bool permitirNegativo) accion, {String? ok}) async {
+  try {
+    await accion(false);
+    if (ok != null && context.mounted) mostrarOk(context, ok);
+    return true;
+  } catch (e) {
+    final m = RegExp(r'BOTE_NEGATIVO:(-?[0-9.]+)').firstMatch('$e');
+    if (m == null) {
+      if (context.mounted) mostrarError(context, e);
+      return false;
+    }
+    if (!context.mounted) return false;
+    final saldo = double.tryParse(m.group(1)!) ?? 0;
+    final si = await confirmar(
+      context,
+      'El bote quedaría en negativo',
+      trf('El bote se quedaría en {x}. ¿Seguro que quieres dejarlo en negativo?', {'x': euros(saldo)}),
+      accion: 'Dejarlo en negativo',
+      tipo: TipoConfirmacion.peligro,
+    );
+    if (!si || !context.mounted) return false;
+    return ejecutar(context, () => accion(true), ok: ok);
+  }
 }
 
 /// Ejecuta una acción mostrando el error si falla. Devuelve true si fue bien.

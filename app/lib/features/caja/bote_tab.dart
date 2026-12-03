@@ -110,7 +110,8 @@ class BoteTab extends ConsumerWidget {
       mostrarError(context, 'Escribe un importe');
       return;
     }
-    await ejecutar(context, () => CajaRepo.moverBote(mi.liga.id, entra ? v : -v, con), ok: 'Apuntado en el bote');
+    await ejecutarConBote(context, (permitir) => CajaRepo.moverBote(mi.liga.id, entra ? v : -v, con, permitirNegativo: permitir),
+        ok: 'Apuntado en el bote');
     ref.invalidate(boteProvider(mi.liga.id));
   }
 
@@ -138,7 +139,8 @@ class BoteTab extends ConsumerWidget {
     final v = double.tryParse(gastado.text.trim().replaceAll(',', '.'));
     gastado.dispose();
     if (ok != true || v == null || v <= 0 || !context.mounted) return;
-    await ejecutar(context, () => CajaRepo.conseguirObjetivo(o['id'] as String, v), ok: '¡Comprado!');
+    await ejecutarConBote(context, (permitir) => CajaRepo.conseguirObjetivo(o['id'] as String, v, permitirNegativo: permitir),
+        ok: '¡Comprado!');
     ref.invalidate(boteProvider(mi.liga.id));
   }
 
