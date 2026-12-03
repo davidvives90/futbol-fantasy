@@ -3,18 +3,40 @@ import 'dart:ui' show FontFeature;
 import 'package:flutter/material.dart';
 
 import '../data/models.dart';
+import 'idioma.dart';
+import 'theme.dart';
 
 /// Avatar único de la app: foto del jugador o, si no tiene, su inicial sobre un color estable
 /// (siempre el mismo para la misma persona, para reconocerla de un vistazo).
-/// [anillo] dibuja un borde (color de equipo, selección, MVP…).
+/// 0092: lo que se ve en la esquina de abajo a la derecha del avatar.
+enum EstadoAvatar { va, duda, noVa, lesionado }
+
+/// [anillo] dibuja un borde (color de equipo, selección, MVP…). Esquinas (0092): arriba a la derecha el dorsal,
+/// abajo a la derecha si va / duda / no va / lesionado, y abajo a la izquierda las tarjetas o la sanción.
 class AvatarMiembro extends StatelessWidget {
-  const AvatarMiembro(this.miembro, {super.key, this.radio = 20, this.anillo, this.dorsal = false});
+  const AvatarMiembro(this.miembro,
+      {super.key,
+      this.radio = 20,
+      this.anillo,
+      this.dorsal = false,
+      this.estado,
+      this.amarillas = 0,
+      this.roja = false,
+      this.sancion = 0});
   final Miembro? miembro;
   final double radio;
   final Color? anillo;
 
-  /// Muestra el dorsal (0053) en una esquina, si el jugador lo tiene.
+  /// Muestra el dorsal (0053) arriba a la derecha, si el jugador lo tiene.
   final bool dorsal;
+
+  /// 0092: abajo a la derecha, si va, duda, no va o está lesionado.
+  final EstadoAvatar? estado;
+
+  /// 0092: abajo a la izquierda, sus tarjetas en el partido o los partidos de sanción que le quedan.
+  final int amarillas;
+  final bool roja;
+  final int sancion;
 
   static const _tonos = [
     (Color(0xFFDCEBE4), Color(0xFF0A3A2D)),
@@ -24,6 +46,9 @@ class AvatarMiembro extends StatelessWidget {
     (Color(0xFFE9E3F3), Color(0xFF433068)),
     (Color(0xFFE0EEF0), Color(0xFF1C4C55)),
   ];
+
+  static const _amarilla = Color(0xFFF9C80E);
+  static const _roja = Color(0xFFD32F2F);
 
   @override
   Widget build(BuildContext context) {
@@ -53,30 +78,94 @@ class AvatarMiembro extends StatelessWidget {
             decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: anillo!, width: 2)),
             child: avatar,
           );
-    final n = miembro?.perfil?.dorsal;
-    if (!dorsal || n == null) return base;
+    final n = dorsal ? miembro?.perfil?.dorsal : null;
+    final hayTarjetas = amarillas > 0 || roja || sancion > 0;
+    if (n == null && estado == null && !hayTarjetas) return base;
     final cs = Theme.of(context).colorScheme;
-    return Stack(clipBehavior: Clip.none, children: [
-      base,
-      Positioned(
-        right: -4,
-        bottom: -2,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+    final col = AppColores.of(context);
+    final mini = (radio * 0.5).clamp(9, 16).toDouble();
+
+    Widget tarjeta(Color c, {String? texto}) => Container(
+          width: mini * 0.75,
+          height: mini,
+          alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: cs.inverseSurface,
-            borderRadius: BorderRadius.circular(6),
-            border: Border.all(color: cs.surface, width: 1.5),
+            color: c,
+            borderRadius: BorderRadius.circular(2),
+            border: Border.all(color: cs.surface, width: 1),
           ),
-          child: Text('$n',
-              style: TextStyle(
-                  fontSize: (radio * 0.5).clamp(9, 16).toDouble(),
-                  fontWeight: FontWeight.w800,
-                  color: cs.onInverseSurface,
-                  fontFeatures: const [FontFeature.tabularFigures()])),
-        ),
-      ),
-    ]);
+          child: texto == null
+              ? null
+              : Text(texto, style: TextStyle(fontSize: mini * 0.6, fontWeight: FontWeight.w900, color: Colors.white, height: 1)),
+        );
+
+    final (IconData, Color)? simbolo = switch (estado) {
+      EstadoAvatar.va => (Icons.check_circle, col.exito),
+      EstadoAvatar.duda => (Icons.help, col.aviso),
+      EstadoAvatar.noVa => (Icons.cancel, cs.error),
+      EstadoAvatar.lesionado => (Icons.local_hospital, cs.error),
+      null => null,
+    };
+
+    return Semantics(
+      label: [
+        nombre,
+        if (n != null) trf('dorsal {n}', {'n': n}),
+        if (estado != null)
+          tr(switch (estado!) {
+            EstadoAvatar.va => 'va',
+            EstadoAvatar.duda => 'duda',
+            EstadoAvatar.noVa => 'no va',
+            EstadoAvatar.lesionado => 'lesionado',
+          }),
+        if (sancion > 0) trf('sancionado {n} partidos', {'n': sancion}),
+      ].join(', '),
+      child: Stack(clipBehavior: Clip.none, children: [
+        base,
+        if (n != null)
+          Positioned(
+            right: -4,
+            top: -2,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+              decoration: BoxDecoration(
+                color: cs.inverseSurface,
+                borderRadius: BorderRadius.circular(6),
+                border: Border.all(color: cs.surface, width: 1.5),
+              ),
+              child: Text('$n',
+                  style: TextStyle(
+                      fontSize: mini,
+                      fontWeight: FontWeight.w800,
+                      color: cs.onInverseSurface,
+                      fontFeatures: const [FontFeature.tabularFigures()])),
+            ),
+          ),
+        if (simbolo != null)
+          Positioned(
+            right: -3,
+            bottom: -3,
+            child: Container(
+              decoration: BoxDecoration(color: cs.surface, shape: BoxShape.circle),
+              child: Icon(simbolo.$1, size: mini + 3, color: simbolo.$2),
+            ),
+          ),
+        if (hayTarjetas)
+          Positioned(
+            left: -3,
+            bottom: -3,
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              if (sancion > 0)
+                tarjeta(_roja, texto: '$sancion')
+              else ...[
+                if (amarillas >= 1) tarjeta(_amarilla),
+                if (amarillas >= 2) ...[const SizedBox(width: 1), tarjeta(_amarilla)],
+                if (roja) ...[const SizedBox(width: 1), tarjeta(_roja)],
+              ],
+            ]),
+          ),
+      ]),
+    );
   }
 }
 

@@ -52,6 +52,31 @@ class _AjustesLigaScreenState extends ConsumerState<AjustesLigaScreen> {
     }
   }
 
+  /// 0092: cuántos partidos de sanción supone una roja.
+  Future<void> _sancionRoja(MiLiga mi) async {
+    final n = await showDialog<int>(
+      context: context,
+      builder: (c) => SimpleDialog(
+        title: const Tx('Partidos de sanción por roja'),
+        children: [
+          for (final x in const [0, 1, 2, 3])
+            SimpleDialogOption(
+              onPressed: () => Navigator.pop(c, x),
+              child: Row(children: [
+                Icon(x == mi.liga.sancionRoja ? Icons.radio_button_checked : Icons.radio_button_unchecked, size: 20),
+                const SizedBox(width: 12),
+                Text(x == 0 ? tr('Sin sanción') : trf(x == 1 ? '{n} partido' : '{n} partidos', {'n': x})),
+              ]),
+            ),
+        ],
+      ),
+    );
+    if (n == null || n == mi.liga.sancionRoja || !mounted) return;
+    if (await ejecutar(context, () => LigasRepo.actualizarLiga(mi.liga.id, {'sancion_roja': n}), ok: 'Guardado')) {
+      refrescarLigas(ref);
+    }
+  }
+
   /// 0088: los expulsados no salen en la lista de jugadores; aquí se pueden readmitir.
   Future<void> _expulsados(MiLiga mi) async {
     final lista = ref.read(miembrosPorIdProvider(mi.liga.id)).values.where((m) => m.estado == EstadoMiembro.expulsado).toList()
@@ -457,6 +482,27 @@ class _AjustesLigaScreenState extends ConsumerState<AjustesLigaScreen> {
             campo: 'revelar_equipos',
             ligaId: mi.liga.id,
           ),
+          // 0092: tarjetas y sanciones (modo avanzado)
+          if (mi.liga.esAvanzada || _verTodo) ...[
+            _Interruptor(
+              icono: Icons.style_outlined,
+              titulo: 'Tarjetas y sanciones',
+              activo: mi.liga.tarjetasActivas,
+              on: 'Se apuntan amarillas y rojas en cada partido; dos amarillas son roja',
+              off: 'Sin tarjetas',
+              campo: 'tarjetas_activas',
+              ligaId: mi.liga.id,
+            ),
+            if (mi.liga.tarjetasActivas)
+              Opcion(
+                icono: Icons.gavel_outlined,
+                titulo: 'Sanción por roja',
+                texto: mi.liga.sancionRoja == 0
+                    ? 'Sin sanción'
+                    : trf(mi.liga.sancionRoja == 1 ? '{n} partido' : '{n} partidos', {'n': mi.liga.sancionRoja}),
+                onTap: () => _sancionRoja(mi),
+              ),
+          ],
           opcion(Icons.emoji_events_outlined, 'Votación tras el partido',
               mi.liga.votaPodio ? 'Podio Top 3 (1.º, 2.º y 3.º)' : 'Notas a cada compañero', '/liga/reglas'),
           if (mi.liga.fantasyActivo)

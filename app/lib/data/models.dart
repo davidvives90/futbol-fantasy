@@ -160,6 +160,8 @@ class Liga {
     this.campoLat,
     this.campoLon,
     this.revelarEquipos = true,
+    this.tarjetasActivas = false,
+    this.sancionRoja = 1,
     this.sinPublicidad = false,
     this.pistaImporte,
     this.pistaPeriodo = 'partido',
@@ -334,6 +336,9 @@ class Liga {
   /// 0071: coordenadas del campo (para el tiempo), revelar equipos con suspense y liga sin anuncios.
   final double? campoLat, campoLon;
   final bool revelarEquipos, sinPublicidad;
+  /// 0092: tarjetas y sanciones (opción avanzada): partidos de sanción por cada roja.
+  final bool tarjetasActivas;
+  final int sancionRoja;
 
   /// 0074: lo que cobra el campo (por partido o al mes) y el suplemento de luz por partido.
   final double? pistaImporte, luzImporte;
@@ -384,6 +389,8 @@ class Liga {
       campoLat: toDouble(m['campo_lat']),
       campoLon: toDouble(m['campo_lon']),
       revelarEquipos: (m['revelar_equipos'] as bool?) ?? true,
+      tarjetasActivas: (m['tarjetas_activas'] as bool?) ?? false,
+      sancionRoja: (m['sancion_roja'] as num?)?.toInt() ?? 1,
       sinPublicidad: (m['sin_publicidad'] as bool?) ?? false,
       pistaImporte: toDouble(m['pista_importe']),
       pistaPeriodo: (m['pista_periodo'] as String?) ?? 'partido',

@@ -293,6 +293,12 @@ class _Seccion extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     if (lista.isEmpty) return const SizedBox.shrink();
+    final deBaja = {
+      for (final a in ref.watch(bajasLigaProvider(mi.liga.id)).valueOrNull ?? const <Ausencia>[])
+        if (a.cubre(partido.fechaHora)) a.miembroId
+    };
+    final sanciones =
+        mi.liga.tarjetasActivas ? (ref.watch(sancionesProvider(mi.liga.id)).valueOrNull ?? const <String, int>{}) : const <String, int>{};
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Padding(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
@@ -315,7 +321,21 @@ class _Seccion extends ConsumerWidget {
                   : null,
             ),
             const SizedBox(width: 6),
-            AvatarMiembro(miembros[ins.miembroId], radio: 16),
+            // 0092: dorsal arriba a la derecha, si va / duda / no va / lesionado abajo a la derecha y la sanción abajo a la izquierda
+            AvatarMiembro(
+              miembros[ins.miembroId],
+              radio: 18,
+              dorsal: true,
+              estado: deBaja.contains(ins.miembroId)
+                  ? EstadoAvatar.lesionado
+                  : switch (ins.estado) {
+                      EstadoInscripcion.confirmado => EstadoAvatar.va,
+                      EstadoInscripcion.duda => EstadoAvatar.duda,
+                      EstadoInscripcion.baja => EstadoAvatar.noVa,
+                      _ => null,
+                    },
+              sancion: mi.liga.tarjetasActivas ? (sanciones[ins.miembroId] ?? 0) : 0,
+            ),
           ]),
           selected: ins.miembroId == mi.yo.id,
           title: Row(children: [

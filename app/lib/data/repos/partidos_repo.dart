@@ -194,4 +194,8 @@ class PartidosRepo {
   /// 0069: el admin insiste a los que no han respondido (aviso con botones «Voy / No voy»). Devuelve a cuántos.
   static Future<int> insistirConvocatoria(String partidoId) async =>
       ((await sb.rpc('insistir_convocatoria', params: {'p_partido': partidoId})) as num?)?.toInt() ?? 0;
+
+  /// 0092: tarjetas de un jugador en un partido (dos amarillas = roja).
+  static Future<void> ponerTarjetas(String partidoId, String miembroId, int amarillas, bool roja) =>
+      sb.rpc('poner_tarjetas', params: {'p_partido': partidoId, 'p_miembro': miembroId, 'p_amarillas': amarillas, 'p_roja': roja});
 }

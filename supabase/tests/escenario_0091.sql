@@ -28,3 +28,19 @@ select sustituto_baja(:'au', null);
 reset role;
 select t_check(not actua_de_fijo(:'sb', now() + interval '3 days'), 'quitar el sustituto');
 select 'escenario_0091 OK';
+-- 0092 · Tarjetas: doble amarilla = roja y sanción
+reset role;
+select p.id as pt from partidos p where p.liga_id = :'lg' order by p.fecha_hora limit 1 \gset
+update ligas set tarjetas_activas = true, sancion_roja = 10 where id = :'lg';
+select set_config('request.jwt.claim.sub', :'adm', false);
+set role authenticated;
+select poner_tarjetas(:'pt', :'sb', 2, false);
+reset role;
+select t_check((select roja from partido_tarjetas where partido_id = :'pt' and miembro_id = :'sb'), 'doble amarilla es roja');
+select set_config('request.jwt.claim.sub', :'adm', false);
+set role authenticated;
+select t_check(coalesce((sanciones_liga(:'lg') ->> :'sb')::int, 0) > 0 or (select count(*) from partidos q, partidos p where p.id = :'pt' and q.liga_id = :'lg' and q.fecha_hora > p.fecha_hora and q.estado in ('jugado','post_partido','en_revision','cerrado')) >= 10, 'queda sancionado');
+select poner_tarjetas(:'pt', :'sb', 0, false);
+select t_check(sanciones_liga(:'lg') ->> :'sb' is null, 'sin tarjetas, sin sanción');
+reset role;
+select 'escenario_0092 OK';

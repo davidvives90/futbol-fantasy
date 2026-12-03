@@ -59,6 +59,22 @@ final convocatoriaProvider = StreamProvider.autoDispose.family<List<Inscripcion>
   (ref, partidoId) => PartidosRepo.convocatoriaStream(partidoId),
 );
 
+/// 0092: sancionados de la liga → partidos que les quedan.
+final sancionesProvider = FutureProvider.autoDispose.family<Map<String, int>, String>((ref, ligaId) async {
+  final r = await sb.rpc('sanciones_liga', params: {'p_liga': ligaId});
+  return {for (final e in Map<String, dynamic>.from((r as Map?) ?? const {}).entries) e.key: (e.value as num).toInt()};
+});
+
+/// 0092: tarjetas de un partido → (amarillas, roja) por jugador.
+final tarjetasPartidoProvider =
+    FutureProvider.autoDispose.family<Map<String, ({int amarillas, bool roja})>, String>((ref, partidoId) async {
+  final rows = await sb.from('partido_tarjetas').select('miembro_id, amarillas, roja').eq('partido_id', partidoId);
+  return {
+    for (final r in rows)
+      r['miembro_id'] as String: (amarillas: (r['amarillas'] as num).toInt(), roja: r['roja'] as bool),
+  };
+});
+
 /// Convocatoria para tarjetas de listas (Partidos, agenda de Inicio): una consulta, sin canal de tiempo real.
 final convocatoriaResumenProvider = FutureProvider.autoDispose.family<List<Inscripcion>, String>(
   (ref, partidoId) => PartidosRepo.convocatoria(partidoId),

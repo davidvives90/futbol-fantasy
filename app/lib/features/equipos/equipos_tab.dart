@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import '../../core/avatar.dart';
 import 'package:flutter/services.dart';
 import '../../core/compartir.dart';
 import '../../core/idioma.dart';
@@ -235,6 +236,7 @@ class _EquiposTabState extends ConsumerState<EquiposTab> {
 
     String nombre(String id) => miembros[id]?.nombre ?? '…';
     final cs = Theme.of(context).colorScheme;
+    final conTarjetas = liga.tarjetasActivas && !widget.partido.estado.antesDeJugar;
     return ListView(padding: const EdgeInsets.all(16), children: [
       // Capitanes (ligas con capitanes): quiénes son y, para el admin, sortearlos o elegirlos
       if (liga.conCapitanes)
@@ -435,6 +437,10 @@ class _EquiposTabState extends ConsumerState<EquiposTab> {
             jugadores: mostrar[e],
             numEquipos: mostrar.length,
             onMover: editable && _equipos != null ? _mover : null,
+            miembros: miembros,
+            // 0092: tarjetas del partido (cuando ya se ha jugado y la liga las usa)
+            tarjetas: conTarjetas ? (ref.watch(tarjetasPartidoProvider(widget.partido.id)).valueOrNull ?? const {}) : null,
+            onTarjetas: conTarjetas && widget.mi.soyAdmin ? (j) => _ponerTarjetas(j) : null,
           ),
         if (editable && _equipos != null && _pool == null) ...[
           const SizedBox(height: 8),
@@ -460,6 +466,63 @@ class _EquiposTabState extends ConsumerState<EquiposTab> {
           ),
       ],
     ]);
+  }
+}
+
+/// 0092: el admin apunta las tarjetas de un jugador en este partido.
+extension _Tarjetas on _EquiposTabState {
+  Future<void> _ponerTarjetas(JugadorBalanceo j) async {
+    final actual = ref.read(tarjetasPartidoProvider(widget.partido.id)).valueOrNull?[j.id];
+    var am = actual?.amarillas ?? 0;
+    var roja = actual?.roja ?? false;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => StatefulBuilder(
+        builder: (c, set) => AlertDialog(
+          title: Text(trf('Tarjetas de {n}', {'n': j.nombre})),
+          content: Column(mainAxisSize: MainAxisSize.min, children: [
+            Row(children: [
+              const Icon(Icons.crop_portrait, color: Color(0xFFF9C80E)),
+              const SizedBox(width: 8),
+              Expanded(child: Tx('Amarillas')),
+              SegmentedButton<int>(
+                showSelectedIcon: false,
+                segments: const [
+                  ButtonSegment(value: 0, label: Text('0')),
+                  ButtonSegment(value: 1, label: Text('1')),
+                  ButtonSegment(value: 2, label: Text('2')),
+                ],
+                selected: {am},
+                onSelectionChanged: (v) => set(() {
+                  am = v.first;
+                  if (am == 2) roja = true;
+                }),
+              ),
+            ]),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              secondary: const Icon(Icons.crop_portrait, color: Color(0xFFD32F2F)),
+              title: const Tx('Roja'),
+              subtitle: am == 2 ? const Tx('Dos amarillas son roja') : null,
+              value: roja,
+              onChanged: am == 2 ? null : (v) => set(() => roja = v),
+            ),
+            if (roja && widget.mi.liga.sancionRoja > 0)
+              Text(trf(widget.mi.liga.sancionRoja == 1 ? 'Sancionado {n} partido' : 'Sancionado {n} partidos',
+                  {'n': widget.mi.liga.sancionRoja})),
+          ]),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(c, false), child: const Tx('Cancelar')),
+            FilledButton(onPressed: () => Navigator.pop(c, true), child: const Tx('Guardar')),
+          ],
+        ),
+      ),
+    );
+    if (ok != true || !mounted) return;
+    if (await ejecutar(context, () => PartidosRepo.ponerTarjetas(widget.partido.id, j.id, am, roja), ok: 'Guardado')) {
+      ref.invalidate(tarjetasPartidoProvider(widget.partido.id));
+      ref.invalidate(sancionesProvider(widget.mi.liga.id));
+    }
   }
 }
 
@@ -560,10 +623,21 @@ class _BarraEquilibrio extends StatelessWidget {
 }
 
 class _TarjetaEquipo extends StatelessWidget {
-  const _TarjetaEquipo({required this.numero, required this.jugadores, required this.numEquipos, this.onMover});
+  const _TarjetaEquipo({
+    required this.numero,
+    required this.jugadores,
+    required this.numEquipos,
+    this.onMover,
+    this.miembros = const {},
+    this.tarjetas,
+    this.onTarjetas,
+  });
   final int numero, numEquipos;
   final List<JugadorBalanceo> jugadores;
   final void Function(JugadorBalanceo, int destino)? onMover;
+  final Map<String, Miembro> miembros;
+  final Map<String, ({int amarillas, bool roja})>? tarjetas;
+  final void Function(JugadorBalanceo)? onTarjetas;
 
   @override
   Widget build(BuildContext context) {
@@ -585,9 +659,23 @@ class _TarjetaEquipo extends StatelessWidget {
           for (final j in ordenados)
             ListTile(
               dense: true,
-              leading: Icon(Icons.person, color: colorTexto),
+              leading: miembros[j.id] == null
+                  ? Icon(Icons.person, color: colorTexto)
+                  : AvatarMiembro(
+                      miembros[j.id],
+                      radio: 16,
+                      dorsal: true,
+                      amarillas: tarjetas?[j.id]?.amarillas ?? 0,
+                      roja: tarjetas?[j.id]?.roja ?? false,
+                    ),
               title: Text(j.nombre),
-              trailing: Text(j.rating.toStringAsFixed(0)),
+              trailing: onTarjetas == null
+                  ? Text(j.rating.toStringAsFixed(0))
+                  : IconButton(
+                      tooltip: tr('Tarjetas'),
+                      icon: const Icon(Icons.style_outlined),
+                      onPressed: () => onTarjetas!(j),
+                    ),
               onTap: onMover == null
                   ? null
                   : () async {
