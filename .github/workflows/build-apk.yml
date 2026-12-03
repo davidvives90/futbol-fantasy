@@ -293,19 +293,6 @@ jobs:
           touch ../sitio/.nojekyll
           find ../sitio -maxdepth 2 | sort | head -40
 
-      # Desactivado: la web se publica en Cloudflare. Solo se vuelve a usar Netlify si el dueño lo pide expresamente
-      # (variable del repositorio PUBLICAR_NETLIFY = si).
-      - name: Publicar en Netlify (solo con PUBLICAR_NETLIFY = si)
-        if: ${{ vars.PUBLICAR_NETLIFY == 'si' }}
-        env:
-          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
-          NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
-        run: |
-          if [ -z "$NETLIFY_AUTH_TOKEN" ] || [ -z "$NETLIFY_SITE_ID" ]; then
-            echo "Sin secretos de Netlify: descarga el sitio de la rama gh-pages y arrástralo a Netlify"; exit 0
-          fi
-          npx --yes netlify-cli@17 deploy --prod --dir ../sitio --site "$NETLIFY_SITE_ID" --message "Versión ${{ github.run_number }}"
-
       - name: Publicar en Cloudflare Pages (si existen los secretos CLOUDFLARE_API_TOKEN y CLOUDFLARE_ACCOUNT_ID)
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
