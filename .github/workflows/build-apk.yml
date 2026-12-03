@@ -290,7 +290,10 @@ jobs:
           touch ../sitio/.nojekyll
           find ../sitio -maxdepth 2 | sort | head -40
 
-      - name: Publicar en Netlify (si existen los secretos NETLIFY_AUTH_TOKEN y NETLIFY_SITE_ID)
+      # Desactivado: la web se publica en Cloudflare. Solo se vuelve a usar Netlify si el dueño lo pide expresamente
+      # (variable del repositorio PUBLICAR_NETLIFY = si).
+      - name: Publicar en Netlify (solo con PUBLICAR_NETLIFY = si)
+        if: ${{ vars.PUBLICAR_NETLIFY == 'si' }}
         env:
           NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
           NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
