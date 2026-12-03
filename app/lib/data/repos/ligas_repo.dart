@@ -109,6 +109,11 @@ class LigasRepo {
     await sb.rpc('expulsar', params: {'p_miembro': miembroId});
   }
 
+  /// 0088: vuelve a la liga con su ficha, su historial y sus cuentas.
+  static Future<void> readmitir(String miembroId) async {
+    await sb.rpc('readmitir', params: {'p_miembro': miembroId});
+  }
+
   static Future<void> abandonar(String ligaId) async {
     await sb.rpc('abandonar_liga', params: {'p_liga': ligaId});
   }

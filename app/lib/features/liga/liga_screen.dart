@@ -451,7 +451,8 @@ class _Miembros extends ConsumerWidget {
           context,
           'Expulsar a ${m.nombre}',
           'Perderá el acceso a la liga y no podrá volver con el código. '
-              'Sus inscripciones a próximos partidos se cancelarán. Su historial y sus deudas se conservan.',
+              'Sus inscripciones a próximos partidos se cancelarán. Su historial y sus deudas se conservan, '
+              'y puedes readmitirlo cuando quieras desde Ajustes › Jugadores expulsados.',
           accion: 'Expulsar',
           tipo: TipoConfirmacion.peligro,
         )) {
@@ -498,7 +499,6 @@ class _Miembros extends ConsumerWidget {
         if (a.esAdmin != b.esAdmin) return a.esAdmin ? -1 : 1;
         return a.nombre.toLowerCase().compareTo(b.nombre.toLowerCase());
       });
-    final expulsados = miembros.where((m) => m.estado == EstadoMiembro.expulsado).toList();
     final deBaja = {
       for (final a in ref.watch(bajasLigaProvider(mi.liga.id)).valueOrNull ?? const <Ausencia>[])
         if (a.actual) a.miembroId
@@ -596,11 +596,6 @@ class _Miembros extends ConsumerWidget {
                   ],
                 )
               : null,
-        ),
-      if (mi.soyAdmin && expulsados.isNotEmpty)
-        ExpansionTile(
-          title: Text('Expulsados (${expulsados.length})'),
-          children: [for (final m in expulsados) ListTile(dense: true, title: Text(m.nombre))],
         ),
     ]);
   }

@@ -52,6 +52,33 @@ class _AjustesLigaScreenState extends ConsumerState<AjustesLigaScreen> {
     }
   }
 
+  /// 0088: los expulsados no salen en la lista de jugadores; aquí se pueden readmitir.
+  Future<void> _expulsados(MiLiga mi) async {
+    final lista = ref.read(miembrosPorIdProvider(mi.liga.id)).values.where((m) => m.estado == EstadoMiembro.expulsado).toList()
+      ..sort((a, b) => a.nombre.compareTo(b.nombre));
+    final m = await showModalBottomSheet<Miembro>(
+      context: context,
+      showDragHandle: true,
+      builder: (c) => SafeArea(
+        child: ListView(shrinkWrap: true, children: [
+          const ListTile(
+            title: Tx('Jugadores expulsados'),
+            subtitle: Tx('Al readmitirlo vuelve con su ficha, su historial y sus cuentas.'),
+          ),
+          for (final x in lista)
+            ListTile(
+              title: Text(x.nombre),
+              trailing: TextButton(onPressed: () => Navigator.pop(c, x), child: const Tx('Readmitir')),
+            ),
+        ]),
+      ),
+    );
+    if (m == null || !mounted) return;
+    if (await ejecutar(context, () => LigasRepo.readmitir(m.id), ok: trf('{n} vuelve a la liga', {'n': m.nombre}))) {
+      ref.invalidate(miembrosProvider(mi.liga.id));
+    }
+  }
+
   /// 0053: une la ficha creada a mano (sin cuenta, con su historial) con la cuenta real del jugador.
   Future<void> _unirFichas(MiLiga mi) async {
     final todos = ref.read(miembrosPorIdProvider(mi.liga.id)).values.toList()..sort((a, b) => a.nombre.compareTo(b.nombre));
@@ -478,6 +505,13 @@ class _AjustesLigaScreenState extends ConsumerState<AjustesLigaScreen> {
           ]),
         ],
         grupo('Otros'),
+        if (ref.watch(miembrosPorIdProvider(mi.liga.id)).values.any((m) => m.estado == EstadoMiembro.expulsado))
+          Opcion(
+            icono: Icons.person_off_outlined,
+            titulo: 'Jugadores expulsados',
+            texto: 'Readmitir a alguien con su ficha e historial',
+            onTap: () => _expulsados(mi),
+          ),
         Opcion(
           icono: Icons.table_view_outlined,
           titulo: 'Exportar a Excel',
