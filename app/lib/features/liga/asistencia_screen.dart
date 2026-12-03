@@ -307,8 +307,9 @@ class _DetalleBajas extends ConsumerWidget {
 
 /// Registrar una baja temporal. Un jugador, la suya; el admin, la de cualquiera.
 Future<void> registrarBaja(BuildContext context, WidgetRef ref, MiLiga mi, {String? miembroId}) async {
+  // También los que aún no tienen cuenta (pre-creados): se les puede dar de baja igual
   final todos = (ref.read(miembrosProvider(mi.liga.id)).valueOrNull ?? const <Miembro>[])
-      .where((m) => m.estado == EstadoMiembro.activo)
+      .where((m) => m.estado == EstadoMiembro.activo || m.estado == EstadoMiembro.pendiente_registro)
       .toList()
     ..sort((a, b) => a.nombre.compareTo(b.nombre));
   var quien = miembroId ?? mi.yo.id;
@@ -403,7 +404,7 @@ Future<void> registrarBaja(BuildContext context, WidgetRef ref, MiLiga mi, {Stri
     ref.invalidate(historialAsistenciaProvider(mi.liga.id));
     ref.invalidate(ausenciasMiembroProvider(quien));
     // 0091: si es un fijo, el admin elige quién ocupa su plaza mientras tanto
-    final fijo = todos.where((m) => m.id == quien).firstOrNull;
+    final fijo = ref.read(miembrosPorIdProvider(mi.liga.id))[quien];
     if (mi.soyAdmin && ausenciaId != null && fijo != null && fijo.rango == RangoMiembro.fijo && context.mounted) {
       await elegirSustituto(context, ref, mi, ausenciaId!, fijo);
     }
@@ -436,7 +437,7 @@ Future<void> elegirSustituto(BuildContext context, WidgetRef ref, MiLiga mi, Str
             ListTile(
               leading: Icon(m.id == actual ? Icons.radio_button_checked : Icons.radio_button_unchecked),
               title: Text(m.nombre),
-              subtitle: Text(m.rango.etiqueta),
+              subtitle: Text([m.rango.etiqueta, if (!m.registrado) tr('sin cuenta en la app')].join(' · ')),
               onTap: () => Navigator.pop(c, m.id),
             ),
           ListTile(

@@ -206,6 +206,7 @@ class SelectorIdioma extends ConsumerWidget {
 
 /// Traducciones (orden: català, galego, euskara, English, Deutsch, italiano, Nederlands, français).
 const _textos = <String, List<String>>{
+  'sin cuenta en la app': ['sense compte a l\'app', 'sen conta na app', 'aplikazioan konturik gabe', 'no account in the app', 'ohne Konto in der App', 'senza account nell\'app', 'zonder account in de app', 'sans compte dans l\'app'],
   'dorsal {n}': ['dorsal {n}', 'dorsal {n}', '{n} dortsala', 'number {n}', 'Rückennummer {n}', 'numero {n}', 'rugnummer {n}', 'numéro {n}'],
   'sancionado {n} partidos': ['sancionat {n} partits', 'sancionado {n} partidos', '{n} partidako zigorra', 'suspended {n} matches', '{n} Spiele gesperrt', 'squalificato {n} partite', '{n} wedstrijden geschorst', 'suspendu {n} matchs'],
   'lesionado': ['lesionat', 'lesionado', 'lesionatua', 'injured', 'verletzt', 'infortunato', 'geblesseerd', 'blessé'],
