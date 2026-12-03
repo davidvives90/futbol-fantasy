@@ -1,5 +1,27 @@
 ## Novedades
 
-- **Eliminar una liga**: en Ajustes de la liga, abajo del todo, «Eliminar la liga». Antes de borrarla ves qué se pierde (jugadores, partidos, caja, Fantasy y lo pendiente de cobrar), puedes descargar los datos en Excel y tienes que escribir el nombre de la liga para confirmar. Solo los administradores pueden hacerlo y no se puede deshacer.
-- **Contactos**: al invitar desde la agenda se usa el selector del móvil, que solo comparte el contacto que tocas. Si tu móvil no lo permite, ahora te pide el permiso de contactos en ese momento y, si algo falla, te dice el motivo.
-- **Caja**: el reparto del mes se redondea una sola vez; quien juega los mismos partidos paga lo mismo.
+- **Calendario**: «Guardar en el calendario del móvil» mete los partidos directamente en tu Google Calendar (u otro calendario del móvil) y los mantiene al día cada vez que abres la app.
+- **Caja**:
+  - Nuevo reparto: reservas e invitados pagan su tarifa por partido y el resto se divide entre los fijos, a partes iguales o según partidos. Se puede dejar como reparto habitual de la liga.
+  - Cada mes explica en números cómo sale lo de cada uno.
+  - Si falta dinero (por ejemplo, por importes puestos a mano), se reparte entre los fijos.
+  - El bote ya no se queda en negativo sin que un administrador lo confirme.
+  - Los partidos que añades en la caja cuentan en la asistencia.
+- **Avatar del jugador**: el dorsal arriba a la derecha; abajo a la derecha si va, duda, no va o está lesionado; abajo a la izquierda sus tarjetas o su sanción.
+- **Tarjetas y sanciones** (opción avanzada de la liga): amarillas y rojas en cada partido; dos amarillas son roja y una roja deja sancionado los partidos que elijas.
+- **Fijo lesionado**: al darle de baja eliges quién ocupa su plaza de fijo mientras dure. Nunca puede haber más fijos que plazas.
+- **Equipos**:
+  - Si la lista no está cerrada, hay que confirmar expresamente antes de hacerlos («seréis 9 en lugar de 10»).
+  - Botones ordenados y del mismo tamaño.
+  - El pronóstico empieza sencillo y añade datos a partir de 5 y de 10 partidos.
+- **Fantasy**:
+  - En las subastas se ve si ya tienes a ese jugador.
+  - Puedes retirar tu jugador de la subasta cuando quieras.
+  - «Tu jugador» es más simple, con la explicación en el «?».
+  - La calidad solo se ve si la liga la activa.
+  - La plantilla muestra el valor y la cláusula (con candado).
+  - Las barras de puntos van con el color de la liga.
+  - Clasificación general o por jornada.
+- **Expulsados**: ya no salen en la lista; se pueden readmitir desde Ajustes.
+- **Avisos**: los logros ya no avisan por defecto. Al registrarte eliges qué avisos quieres (convocatoria y pagos, activados).
+- **Seguridad**: cada cuenta puede estar abierta en un móvil y un navegador a la vez.
