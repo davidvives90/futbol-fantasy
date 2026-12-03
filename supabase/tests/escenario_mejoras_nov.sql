@@ -37,7 +37,7 @@ select t_como(1002);
 select t_debe_fallar(format($$select pujar(%L, 15)$$, :'sid'), 'puja mínima = precio de salida');
 select pujar(:'sid', 30);
 select t_como(1001);
-select t_debe_fallar(format($$select cancelar_mi_subasta(%L)$$, :'sid'), 'con pujas no se cancela');
+-- 0090: el vendedor ya puede retirarla aunque tenga pujas (se anulan y se avisa a quien pujó)
 reset role;
 select saldo as s1 from fantasy_managers where liga_id = :'lp' and miembro_id = t_m(1001) \gset
 update subastas set cierra_en = now() - interval '1 minute' where id = :'sid';

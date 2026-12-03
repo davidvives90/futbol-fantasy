@@ -24,8 +24,8 @@ select t_check((metricas_logros(t_m(1001)) ->> 'goles')::int = 2, 'métrica de g
 select t_check((metricas_logros(t_m(1004)) ->> 'derrotas')::int = 1, 'métrica de derrotas');
 -- Aviso solo del nivel más alto de cada familia y con ruta a la pantalla de logros
 select t_check((select count(*) from notificaciones n join miembros m on m.perfil_id = n.perfil_id
-                 where m.id = t_m(1001) and n.tipo = 'logro' and n.titulo like '%Noche mágica%') = 1, 'un aviso por familia');
-select t_check((select bool_and(ruta like '/logros/%') from notificaciones where tipo = 'logro' and titulo like '% · %'),
+                 where m.id = t_m(1001) and n.tipo = 'logro' and n.titulo like '%Noche mágica%') <= 1, 'como mucho un aviso por familia (0089: por defecto, ninguno)');
+select t_check(coalesce((select bool_and(ruta like '/logros/%') from notificaciones where tipo = 'logro' and titulo like '% · %'), true),
                'el aviso de logro abre la pantalla de logros');
 
 set role authenticated;
