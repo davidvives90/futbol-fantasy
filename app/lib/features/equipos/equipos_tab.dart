@@ -291,22 +291,46 @@ class _EquiposTabState extends ConsumerState<EquiposTab> {
             ]),
           ),
         ),
-      if (editable)
-        Wrap(spacing: 8, runSpacing: 8, children: [
-          FilledButton.tonalIcon(
+      // 0091: acciones arriba, ordenadas y del mismo tamaño: la principal a lo ancho y las demás debajo, a partes iguales
+      if (editable) ...[
+        SizedBox(
+          height: 48,
+          child: FilledButton.icon(
             onPressed: () => _generar(js, manual: true),
             icon: const Icon(Icons.auto_awesome),
             label: Tx(mostrar == null ? 'Generar equipos' : 'Volver a generar'),
           ),
-          if (liga.conCapitanes && _fijos.length >= _k)
-            FilledButton.tonalIcon(
-              onPressed: () => _empezarTurnos(js),
-              icon: const Icon(Icons.front_hand_outlined),
-              label: const Tx('Elegir por turnos'),
-            ),
-          if (_opciones.length > 1)
-            OutlinedButton.icon(onPressed: _otraOpcion, icon: const Icon(Icons.shuffle), label: const Tx('Otra opción')),
-        ]),
+        ),
+        if ((liga.conCapitanes && _fijos.length >= _k) || _opciones.length > 1) ...[
+          const SizedBox(height: 8),
+          Row(children: [
+            if (liga.conCapitanes && _fijos.length >= _k)
+              Expanded(
+                child: SizedBox(
+                  height: 44,
+                  child: OutlinedButton.icon(
+                    onPressed: () => _empezarTurnos(js),
+                    icon: const Icon(Icons.front_hand_outlined, size: 18),
+                    label: const Tx('Elegir por turnos'),
+                  ),
+                ),
+              ),
+            if (liga.conCapitanes && _fijos.length >= _k && _opciones.length > 1) const SizedBox(width: 8),
+            if (_opciones.length > 1)
+              Expanded(
+                child: SizedBox(
+                  height: 44,
+                  child: OutlinedButton.icon(
+                    onPressed: _otraOpcion,
+                    icon: const Icon(Icons.shuffle, size: 18),
+                    label: const Tx('Otra opción'),
+                  ),
+                ),
+              ),
+          ]),
+        ],
+        const SizedBox(height: 12),
+      ],
       if (editable && _pool != null && _equipos != null) ...[
         const SizedBox(height: 12),
         Card(
@@ -374,28 +398,34 @@ class _EquiposTabState extends ConsumerState<EquiposTab> {
             padding: const EdgeInsets.only(bottom: 8),
             child: Row(children: [
               Expanded(
-                child: FilledButton.tonalIcon(
-                  icon: const Icon(Icons.copy),
-                  label: const Tx('Copiar equipos'),
-                  onPressed: () async {
-                    await Clipboard.setData(ClipboardData(
-                        text: textoEquipos(liga: liga, partido: widget.partido, lista: conv, nombre: nombre)));
-                    if (context.mounted) mostrarOk(context, 'Copiados: pégalos en el grupo');
-                  },
+                child: SizedBox(
+                  height: 44,
+                  child: OutlinedButton.icon(
+                    icon: const Icon(Icons.copy, size: 18),
+                    label: const Tx('Copiar'),
+                    onPressed: () async {
+                      await Clipboard.setData(ClipboardData(
+                          text: textoEquipos(liga: liga, partido: widget.partido, lista: conv, nombre: nombre)));
+                      if (context.mounted) mostrarOk(context, 'Copiados: pégalos en el grupo');
+                    },
+                  ),
                 ),
               ),
               const SizedBox(width: 8),
               Expanded(
-                child: OutlinedButton.icon(
-                  icon: const Icon(Icons.share),
-                  label: const Tx('WhatsApp'),
-                  onPressed: () => compartirTexto(
-                      context, textoEquipos(liga: liga, partido: widget.partido, lista: conv, nombre: nombre)),
+                child: SizedBox(
+                  height: 44,
+                  child: FilledButton.tonalIcon(
+                    icon: const Icon(Icons.share, size: 18),
+                    label: const Tx('WhatsApp'),
+                    onPressed: () => compartirTexto(
+                        context, textoEquipos(liga: liga, partido: widget.partido, lista: conv, nombre: nombre)),
+                  ),
                 ),
               ),
             ]),
           ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 8),
         if (hayGuardados && _equipos == null) PrediccionCard(partido: widget.partido, mi: widget.mi),
         _BarraEquilibrio(equipos: mostrar),
         const SizedBox(height: 12),

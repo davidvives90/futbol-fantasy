@@ -53,6 +53,9 @@ class AsistenciaScreen extends ConsumerWidget {
         data: (h) {
           final partidos = [for (final p in (h['partidos'] as List)) DateTime.parse((p as Map)['fecha'] as String).toLocal()];
           final filas = [for (final x in (h['miembros'] as List)) Map<String, dynamic>.from(x as Map)];
+          final sustitutos = {
+            for (final a in ref.watch(bajasLigaProvider(mi.liga.id)).valueOrNull ?? const <Ausencia>[]) a.id: a.sustitutoId,
+          };
           final bajas = [
             for (final f in filas)
               if (f['baja'] != null) (miembroId: f['miembro_id'] as String, a: Ausencia(Map<String, dynamic>.from(f['baja'] as Map))),
@@ -66,7 +69,25 @@ class AsistenciaScreen extends ConsumerWidget {
                   ListTile(
                     leading: AvatarMiembro(miembros[b.miembroId], radio: 18),
                     title: Text(miembros[b.miembroId]?.nombre ?? '…'),
-                    subtitle: Text([textoBaja(b.a), if (!b.a.actual) tr('próximamente'), if (b.a.nota != null) b.a.nota!].join(' · ')),
+                    subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text([textoBaja(b.a), if (!b.a.actual) tr('próximamente'), if (b.a.nota != null) b.a.nota!].join(' · ')),
+                      // 0091: quién ocupa su plaza de fijo
+                      if (miembros[b.miembroId]?.rango == RangoMiembro.fijo)
+                        Builder(builder: (_) {
+                          final sus = sustitutos[b.a.id];
+                          final txt = sus == null
+                              ? tr('Su plaza de fijo está libre')
+                              : trf('Ocupa su plaza: {n}', {'n': miembros[sus]?.nombre ?? '…'});
+                          return mi.soyAdmin
+                              ? TextButton.icon(
+                                  style: TextButton.styleFrom(padding: EdgeInsets.zero, visualDensity: VisualDensity.compact),
+                                  icon: const Icon(Icons.swap_horiz, size: 18),
+                                  label: Text(txt),
+                                  onPressed: () => elegirSustituto(context, ref, mi, b.a.id, miembros[b.miembroId]!, actual: sus),
+                                )
+                              : Text(txt);
+                        }),
+                    ]),
                     trailing: (mi.soyAdmin || b.miembroId == mi.yo.id) && b.a.actual
                         ? TextButton(
                             onPressed: () async {
@@ -296,6 +317,7 @@ Future<void> registrarBaja(BuildContext context, WidgetRef ref, MiLiga mi, {Stri
   DateTime? hasta = desde.add(const Duration(days: 30));
   var motivo = 'lesion';
   final nota = TextEditingController();
+  String? ausenciaId;
   final ok = await showModalBottomSheet<bool>(
     context: context,
     isScrollControlled: true,
@@ -363,7 +385,7 @@ Future<void> registrarBaja(BuildContext context, WidgetRef ref, MiLiga mi, {Stri
                 onPressed: () async {
                   final r = await ejecutar(
                     ctx,
-                    () => ReglamentoRepo.registrarAusencia(quien, desde, hasta, motivo, nota.text.trim()),
+                    () async => ausenciaId = await ReglamentoRepo.registrarAusencia(quien, desde, hasta, motivo, nota.text.trim()),
                     ok: 'Baja registrada',
                   );
                   if (r && ctx.mounted) Navigator.pop(ctx, true);
@@ -380,5 +402,57 @@ Future<void> registrarBaja(BuildContext context, WidgetRef ref, MiLiga mi, {Stri
     ref.invalidate(bajasLigaProvider(mi.liga.id));
     ref.invalidate(historialAsistenciaProvider(mi.liga.id));
     ref.invalidate(ausenciasMiembroProvider(quien));
+    // 0091: si es un fijo, el admin elige quién ocupa su plaza mientras tanto
+    final fijo = todos.where((m) => m.id == quien).firstOrNull;
+    if (mi.soyAdmin && ausenciaId != null && fijo != null && fijo.rango == RangoMiembro.fijo && context.mounted) {
+      await elegirSustituto(context, ref, mi, ausenciaId!, fijo);
+    }
+  }
+}
+
+/// 0091: quién ocupa la plaza de fijo de [fijo] mientras está de baja (para que nunca haya más fijos que plazas).
+Future<void> elegirSustituto(BuildContext context, WidgetRef ref, MiLiga mi, String ausenciaId, Miembro fijo,
+    {String? actual}) async {
+  final candidatos = (ref.read(miembrosProvider(mi.liga.id)).valueOrNull ?? const <Miembro>[])
+      .where((m) =>
+          (m.estado == EstadoMiembro.activo || m.estado == EstadoMiembro.pendiente_registro) &&
+          m.rango != RangoMiembro.fijo &&
+          m.id != fijo.id)
+      .toList()
+    ..sort((a, b) => a.nombre.compareTo(b.nombre));
+  final r = await showModalBottomSheet<String>(
+    context: context,
+    showDragHandle: true,
+    isScrollControlled: true,
+    builder: (c) => SafeArea(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxHeight: MediaQuery.of(c).size.height * 0.8),
+        child: ListView(shrinkWrap: true, children: [
+          ListTile(
+            title: Text(trf('¿Quién ocupa la plaza de {n}?', {'n': fijo.nombre})),
+            subtitle: const Tx('Mientras dure la baja se apunta solo a los partidos como fijo. Al volver, deja la plaza.'),
+          ),
+          for (final m in candidatos)
+            ListTile(
+              leading: Icon(m.id == actual ? Icons.radio_button_checked : Icons.radio_button_unchecked),
+              title: Text(m.nombre),
+              subtitle: Text(m.rango.etiqueta),
+              onTap: () => Navigator.pop(c, m.id),
+            ),
+          ListTile(
+            leading: const Icon(Icons.block),
+            title: const Tx('Nadie (queda una plaza libre)'),
+            onTap: () => Navigator.pop(c, ''),
+          ),
+        ]),
+      ),
+    ),
+  );
+  if (r == null || !context.mounted) return;
+  final ok = await ejecutar(context, () => ReglamentoRepo.sustitutoBaja(ausenciaId, r.isEmpty ? null : r),
+      ok: r.isEmpty ? 'Plaza de fijo libre' : 'Plaza de fijo cubierta');
+  if (ok) {
+    ref.invalidate(bajasLigaProvider(mi.liga.id));
+    ref.invalidate(historialAsistenciaProvider(mi.liga.id));
   }
 }

@@ -128,8 +128,16 @@ class _FasesPartidoState extends State<FasesPartido> {
     };
   }
 
-  void _ir(FasePartido f) {
+  void _ir(FasePartido f) async {
     if (!_disponible(f)) return;
+    // 0091: no se pasa a hacer equipos con la lista sin cerrar salvo que el admin lo confirme expresamente
+    if (f == FasePartido.equipos &&
+        widget.mi.soyAdmin &&
+        (p.estado == EstadoPartido.abierto || p.estado == EstadoPartido.completo) &&
+        !await confirmarListaIncompleta(context, p)) {
+      return;
+    }
+    if (!mounted) return;
     HapticFeedback.selectionClick();
     if (f != faseActual(p.estado)) Analitica.evento('fase_pasada');
     setState(() {
@@ -507,4 +515,47 @@ class _SiguientePaso extends ConsumerWidget {
       ),
     );
   }
+}
+
+
+/// 0091: antes de hacer equipos, todos tienen que haber confirmado y la lista estar completa. Si no, el admin
+/// tiene que confirmarlo expresamente («seréis 9 en lugar de 10»). Devuelve true si se puede seguir.
+Future<bool> confirmarListaIncompleta(BuildContext context, Partido p) async {
+  final conv = ProviderScope.containerOf(context, listen: false).read(convocatoriaProvider(p.id)).valueOrNull;
+  if (conv == null) return true;
+  final confirmados = conv.where((i) => i.estado == EstadoInscripcion.confirmado).length;
+  final pendientes = conv.where((i) => i.estado == EstadoInscripcion.pendiente).length;
+  final duda = conv.where((i) => i.estado == EstadoInscripcion.duda).length;
+  if (confirmados >= p.plazas && pendientes == 0 && duda == 0) return true;
+  final ocupan = conv.where((i) => i.estado.ocupaPlaza).length;
+  final partes = [
+    trf('{c} confirmados de {p} plazas', {'c': confirmados, 'p': p.plazas}),
+    if (pendientes > 0) trf('{n} sin contestar', {'n': pendientes}),
+    if (duda > 0) trf('{n} en duda', {'n': duda}),
+  ];
+  final r = await showDialog<bool>(
+    context: context,
+    barrierDismissible: false,
+    builder: (c) => AlertDialog(
+      icon: const Icon(Icons.warning_amber_rounded),
+      title: const Tx('La lista no está cerrada'),
+      content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(partes.join(' · ')),
+        const SizedBox(height: 12),
+        Text(
+            ocupan < p.plazas
+                ? trf('Si haces los equipos ahora, seréis {c} en lugar de {p}.', {'c': ocupan, 'p': p.plazas})
+                : tr('Hay jugadores sin confirmar: si alguno al final no viene, habrá que rehacer los equipos.'),
+            style: Theme.of(c).textTheme.titleSmall),
+      ]),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(c, false), child: const Tx('Esperar')),
+        FilledButton(
+          onPressed: () => Navigator.pop(c, true),
+          child: Text(ocupan < p.plazas ? trf('Hacer equipos con {c}', {'c': ocupan}) : tr('Hacer equipos igualmente')),
+        ),
+      ],
+    ),
+  );
+  return r == true;
 }

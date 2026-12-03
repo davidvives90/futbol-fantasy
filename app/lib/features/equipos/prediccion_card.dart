@@ -51,7 +51,11 @@ class PrediccionCard extends ConsumerWidget {
     final miembros = ref.watch(miembrosPorIdProvider(mi.liga.id));
     final t = Theme.of(context).textTheme;
     final cs = Theme.of(context).colorScheme;
-    final fiabilidad = pred['fiabilidad'] as String? ?? 'baja';
+    // 0091: la información se va ampliando con los partidos jugados, para que sea fiable:
+    // hasta 5, solo el resultado estimado; desde 5, las probabilidades; desde 10, goles esperados y el más peligroso.
+    final base = (pred['partidos_base'] as num?)?.toInt() ?? 0;
+    final conProbabilidades = base >= 5;
+    final conXg = base >= 10;
 
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
@@ -61,84 +65,95 @@ class PrediccionCard extends ConsumerWidget {
           Row(children: [
             Icon(Icons.insights, color: cs.primary),
             const SizedBox(width: 8),
-            Expanded(child: Text(tr('Pronóstico del partido'), style: t.titleMedium)),
-            Text('fiabilidad $fiabilidad', style: t.labelSmall?.copyWith(color: cs.onSurfaceVariant)),
-            const InfoBoton(ayudaXg),
+            Expanded(child: Text(tr('Resultado estimado'), style: t.titleMedium)),
+            if (conXg) const InfoBoton(ayudaXg),
           ]),
           for (final e in encuentros) ...[
             const SizedBox(height: 8),
             Row(children: [
               Expanded(child: EtiquetaEquipo((e['local'] as num).toInt())),
-              Text('${(e['xg_local'] as num).toStringAsFixed(1)}  –  ${(e['xg_visitante'] as num).toStringAsFixed(1)}',
-                  style: t.headlineSmall),
+              Text(_marcador(e), style: t.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
               Expanded(
                 child: Align(alignment: Alignment.centerRight, child: EtiquetaEquipo((e['visitante'] as num).toInt())),
               ),
             ]),
-            Center(child: Text('goles esperados · marcador más probable ${e['marcador_probable']}', style: t.bodySmall)),
-            const SizedBox(height: 8),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(6),
-              child: SizedBox(
-                height: 22,
-                child: Row(children: [
-                  for (final (clave, color, etiqueta) in [
-                    ('prob_local', colorEquipo(context, (e['local'] as num).toInt()), 'Gana'),
-                    ('prob_empate', cs.surfaceContainerHighest, 'Empate'),
-                    ('prob_visitante', colorEquipo(context, (e['visitante'] as num).toInt()), 'Gana'),
-                  ])
-                    if ((e[clave] as num) > 0)
-                      Expanded(
-                        flex: (e[clave] as num).toInt(),
-                        child: Container(
-                          color: color,
-                          alignment: Alignment.center,
-                          child: (e[clave] as num) >= 12
-                              ? Text('${e[clave]} %',
-                                  style: TextStyle(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w700,
-                                      color: color.computeLuminance() > 0.5 ? Colors.black87 : Colors.white))
-                              : null,
-                        ),
-                      ),
-                ]),
+            if (conXg)
+              Center(
+                child: Text(
+                  trf('Goles esperados: {a} – {b}', {
+                    'a': (e['xg_local'] as num).toStringAsFixed(1),
+                    'b': (e['xg_visitante'] as num).toStringAsFixed(1),
+                  }),
+                  style: t.bodySmall?.copyWith(color: cs.onSurfaceVariant),
+                ),
               ),
-            ),
-            const SizedBox(height: 4),
-            Row(children: [
-              Text('Gana ${nombreEquipo(context, (e['local'] as num).toInt())}', style: t.labelSmall),
-              const Spacer(),
-              Tx('Empate', style: t.labelSmall),
-              const Spacer(),
-              Text('Gana ${nombreEquipo(context, (e['visitante'] as num).toInt())}', style: t.labelSmall),
-            ]),
-            Builder(builder: (context) {
-              final jugadores = ((e['jugadores'] as List?) ?? const []).cast<Map>().toList()
-                ..sort((a, b) => (b['xg'] as num).compareTo(a['xg'] as num));
-              final top = jugadores.take(3).toList();
-              final goleador = top.isEmpty ? null : miembros[top.first['miembro_id']]?.nombre;
-              return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const SizedBox(height: 10),
-                Text(_resumen(context, e, goleador), style: t.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
-                if (top.isNotEmpty) ...[
-                  const SizedBox(height: 6),
-                  Wrap(spacing: 6, runSpacing: 6, children: [
-                    for (final j in top)
-                      Chip(
-                        avatar: PuntoEquipo((j['equipo'] as num).toInt()),
-                        label: Text('${miembros[j['miembro_id']]?.nombre ?? '…'} · ${(j['xg'] as num).toStringAsFixed(2)} xG'),
-                        visualDensity: VisualDensity.compact,
-                      ),
+            if (conProbabilidades) ...[
+              const SizedBox(height: 10),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(6),
+                child: SizedBox(
+                  height: 22,
+                  child: Row(children: [
+                    for (final (clave, color) in [
+                      ('prob_local', colorEquipo(context, (e['local'] as num).toInt())),
+                      ('prob_empate', cs.surfaceContainerHighest),
+                      ('prob_visitante', colorEquipo(context, (e['visitante'] as num).toInt())),
+                    ])
+                      if ((e[clave] as num) > 0)
+                        Expanded(
+                          flex: (e[clave] as num).toInt(),
+                          child: Container(
+                            color: color,
+                            alignment: Alignment.center,
+                            child: (e[clave] as num) >= 12
+                                ? Text('${e[clave]} %',
+                                    style: TextStyle(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w700,
+                                        color: color.computeLuminance() > 0.5 ? Colors.black87 : Colors.white))
+                                : null,
+                          ),
+                        ),
                   ]),
-                ],
-              ]);
-            }),
+                ),
+              ),
+              const SizedBox(height: 4),
+              Row(children: [
+                Text(trf('Gana {e}', {'e': nombreEquipo(context, (e['local'] as num).toInt())}), style: t.labelSmall),
+                const Spacer(),
+                Tx('Empate', style: t.labelSmall),
+                const Spacer(),
+                Text(trf('Gana {e}', {'e': nombreEquipo(context, (e['visitante'] as num).toInt())}), style: t.labelSmall),
+              ]),
+            ],
+            if (conXg)
+              Builder(builder: (context) {
+                final jugadores = ((e['jugadores'] as List?) ?? const []).cast<Map>().toList()
+                  ..sort((a, b) => (b['xg'] as num).compareTo(a['xg'] as num));
+                final goleador = jugadores.isEmpty ? null : miembros[jugadores.first['miembro_id']]?.nombre;
+                return Padding(
+                  padding: const EdgeInsets.only(top: 10),
+                  child: Text(_resumen(context, e, goleador), style: t.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
+                );
+              }),
           ],
-          const SizedBox(height: 6),
-          Text('Basado en ${pred['partidos_base']} partidos de la liga.', style: t.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
+          const SizedBox(height: 8),
+          Text(
+            conXg
+                ? trf('Basado en {n} partidos de la liga.', {'n': base})
+                : trf('Con {n} partidos jugados es solo una idea: a partir de {m} verás más datos.',
+                    {'n': base, 'm': conProbabilidades ? 10 : 5}),
+            style: t.bodySmall?.copyWith(color: cs.onSurfaceVariant),
+          ),
         ]),
       ),
     );
+  }
+
+  /// «2 – 1» a partir del marcador más probable.
+  String _marcador(Map e) {
+    final m = '${e['marcador_probable'] ?? ''}';
+    final partes = m.split(RegExp(r'\s*[-–]\s*'));
+    return partes.length == 2 ? '${partes[0]}  –  ${partes[1]}' : m;
   }
 }

@@ -89,6 +89,8 @@ class Ausencia {
   String get motivo => (m['motivo'] ?? 'otro') as String;
   String? get nota => m['nota'] as String?;
   String get miembroId => m['miembro_id'] as String;
+  /// 0091: quién ocupa su plaza de fijo mientras dure la baja.
+  String? get sustitutoId => m['sustituto_id'] as String?;
 
   /// ¿La baja cubre el día [d]?
   bool cubre(DateTime d) {
@@ -195,14 +197,18 @@ class ReglamentoRepo {
   static String _fecha(DateTime d) =>
       '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
-  static Future<void> registrarAusencia(String miembroId, DateTime desde, DateTime? hasta, String motivo, String? nota) =>
-      sb.rpc('registrar_ausencia', params: {
+  static Future<String?> registrarAusencia(String miembroId, DateTime desde, DateTime? hasta, String motivo, String? nota) async =>
+      await sb.rpc('registrar_ausencia', params: {
         'p_miembro': miembroId,
         'p_desde': _fecha(desde),
         'p_hasta': hasta == null ? null : _fecha(hasta),
         'p_motivo': motivo,
         'p_nota': nota,
-      });
+      }) as String?;
+
+  /// 0091: quién ocupa la plaza de fijo de un jugador de baja (null = nadie).
+  static Future<void> sustitutoBaja(String ausenciaId, String? sustitutoId) =>
+      sb.rpc('sustituto_baja', params: {'p_ausencia': ausenciaId, 'p_sustituto': sustitutoId});
 
   /// Bajas en curso o por venir de toda la liga.
   static Future<List<Ausencia>> bajasLiga(String ligaId) async {
