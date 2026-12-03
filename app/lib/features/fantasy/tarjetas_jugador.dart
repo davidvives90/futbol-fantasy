@@ -90,7 +90,8 @@ class MiniUltimos extends StatelessWidget {
               width: 14,
               height: i < lista.length ? math.max(3, alto * (lista[i].total.clamp(0, tope) / tope)) : 3,
               decoration: BoxDecoration(
-                color: i < lista.length ? colorPuntos(context, lista[i].total) : cs.outlineVariant,
+                // 0090: el color de la liga (no el del nivel de la carta)
+                color: i < lista.length ? cs.primary : cs.outlineVariant,
                 borderRadius: BorderRadius.circular(3),
               ),
             ),
@@ -113,9 +114,12 @@ class TarjetaJugadorLista extends StatelessWidget {
     this.extra,
     this.insignia,
     this.onTap,
+    this.clausula,
   });
   final Miembro? miembro;
   final double? precio, variacion;
+  /// 0090: en la plantilla, la cláusula (con candado) debajo del valor de mercado.
+  final double? clausula;
   final ResumenFantasy? resumen;
   final bool mio;
   final String? extra;
@@ -185,7 +189,14 @@ class TarjetaJugadorLista extends StatelessWidget {
               PuntosTotales(r == null || r.partidos == 0 ? null : r.total),
               const SizedBox(height: 4),
               Text(millones(precio), style: t.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
-              VariacionTexto(variacion),
+              if (clausula != null)
+                Row(mainAxisSize: MainAxisSize.min, children: [
+                  Icon(Icons.lock, size: 13, color: cs.onSurfaceVariant),
+                  const SizedBox(width: 2),
+                  Text(millones(clausula), style: t.labelMedium?.copyWith(color: cs.onSurfaceVariant, fontWeight: FontWeight.w700)),
+                ])
+              else
+                VariacionTexto(variacion),
             ]),
           ]),
         ),
@@ -424,7 +435,7 @@ class UltimasPuntuaciones extends StatelessWidget {
                   Container(
                     height: math.max(4, 98 * (u.total.clamp(0, tope) / tope)),
                     decoration: BoxDecoration(
-                      color: colorPuntos(context, u.total),
+                      color: cs.primary,
                       borderRadius: const BorderRadius.vertical(top: Radius.circular(6)),
                     ),
                   ),

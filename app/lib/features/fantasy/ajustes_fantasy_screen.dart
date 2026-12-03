@@ -46,6 +46,7 @@ class _AjustesFantasyScreenState extends ConsumerState<AjustesFantasyScreen> {
 
   bool? _bonusRoles;
   bool _cesiones = false;
+  bool _verCalidad = false;
   bool _multActivo = true;
   final _mult = TextEditingController(text: '1,5');
 
@@ -67,6 +68,7 @@ class _AjustesFantasyScreenState extends ConsumerState<AjustesFantasyScreen> {
     };
     _bonusRoles = p.bonusRoles;
     _cesiones = p.cesionesActivas;
+    _verCalidad = p.verCalidad;
     _multActivo = p.bonusNoHabitual > 1;
     _mult.text = (p.bonusNoHabitual > 1 ? p.bonusNoHabitual : 1.5).toString().replaceAll('.', ',');
     for (final (clave, _, _) in _campos) {
@@ -105,6 +107,7 @@ class _AjustesFantasyScreenState extends ConsumerState<AjustesFantasyScreen> {
       'partidos_min_rendimiento': _num('partidos_min_rendimiento')!.round(),
       'bonus_roles': _bonusRoles ?? true,
       'cesiones_activas': _cesiones,
+      'fantasy_ver_calidad': _verCalidad,
     };
     setState(() => _guardando = true);
     final ok = await ejecutar(context, () => LigasRepo.actualizarLiga(mi.liga.id, datos), ok: 'Parámetros guardados');
@@ -280,6 +283,13 @@ class _AjustesFantasyScreenState extends ConsumerState<AjustesFantasyScreen> {
               subtitle: const Tx('Prestar un jugador una jornada a cambio de dinero'),
               value: _cesiones,
               onChanged: (v) => setState(() => _cesiones = v),
+            ),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Tx('Mostrar la calidad de cada jugador'),
+              subtitle: const Tx('Una nota del 1 al 100 en su ficha del Fantasy'),
+              value: _verCalidad,
+              onChanged: (v) => setState(() => _verCalidad = v),
             ),
             const SizedBox(height: 8),
         Form(

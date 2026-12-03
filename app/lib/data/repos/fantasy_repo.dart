@@ -326,6 +326,32 @@ class FantasyRepo {
     return lista;
   }
 
+  /// 0090: jornadas ya puntuadas (la más reciente primero), para la clasificación por jornada.
+  static Future<List<({String partidoId, DateTime fecha})>> jornadas(String ligaId) async {
+    final rows = await sb
+        .from('v_jornada_managers')
+        .select('partido_id, fecha_hora')
+        .eq('liga_id', ligaId)
+        .order('fecha_hora', ascending: false);
+    final vistos = <String>{};
+    return [
+      for (final r in rows)
+        if (vistos.add(r['partido_id'] as String))
+          (partidoId: r['partido_id'] as String, fecha: DateTime.parse(r['fecha_hora'] as String).toLocal()),
+    ];
+  }
+
+  /// 0090: clasificación de una jornada: puntos de cada mánager en ese partido.
+  static Future<List<({String managerId, double puntos})>> clasificacionJornada(String ligaId, String partidoId) async {
+    final rows = await sb
+        .from('v_jornada_managers')
+        .select('manager_id, puntos')
+        .eq('liga_id', ligaId)
+        .eq('partido_id', partidoId)
+        .order('puntos', ascending: false);
+    return [for (final r in rows) (managerId: r['manager_id'] as String, puntos: toDouble(r['puntos']) ?? 0)];
+  }
+
   // ---- Encuesta inicial -----------------------------------------------------
 
   /// Encuestas abiertas de la liga (general y mini-encuestas).

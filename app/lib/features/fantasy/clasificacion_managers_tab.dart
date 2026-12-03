@@ -12,17 +12,101 @@ import 'fantasy_providers.dart';
 import 'widgets_fantasy.dart';
 import '../../core/guias.dart';
 
-/// Clasificación de mánagers (v_clasificacion_managers).
-class ClasificacionManagersTab extends ConsumerWidget {
+final _jornadasProvider = FutureProvider.autoDispose.family<List<({String partidoId, DateTime fecha})>, String>(
+  (ref, ligaId) => FantasyRepo.jornadas(ligaId),
+);
+final _clasJornadaProvider = FutureProvider.autoDispose
+    .family<List<({String managerId, double puntos})>, (String, String)>((ref, k) => FantasyRepo.clasificacionJornada(k.$1, k.$2));
+
+String _pts(double p) => p.toStringAsFixed(p % 1 == 0 ? 0 : 1);
+
+/// Clasificación de mánagers: la general (v_clasificacion_managers) o la de una jornada concreta.
+class ClasificacionManagersTab extends ConsumerStatefulWidget {
   const ClasificacionManagersTab({super.key, required this.mi});
   final MiLiga mi;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final clas = ref.watch(clasificacionManagersProvider(mi.liga.id));
+  ConsumerState<ClasificacionManagersTab> createState() => _ClasificacionManagersTabState();
+}
+
+class _ClasificacionManagersTabState extends ConsumerState<ClasificacionManagersTab> {
+  bool _porJornada = false;
+  String? _partido;
+
+  MiLiga get mi => widget.mi;
+
+  void _detalle(String managerId) => showModalBottomSheet(
+        context: context,
+        isScrollControlled: true,
+        showDragHandle: true,
+        builder: (_) => _DetalleManager(mi: mi, managerId: managerId),
+      );
+
+  @override
+  Widget build(BuildContext context) {
     final miembros = ref.watch(miembrosPorIdProvider(mi.liga.id));
     final t = Theme.of(context).textTheme;
+    final jornadas = ref.watch(_jornadasProvider(mi.liga.id)).valueOrNull ?? const [];
+    final partido = _partido ?? (jornadas.isEmpty ? null : jornadas.first.partidoId);
 
+    final selector = Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        SegmentedButton<bool>(
+          segments: [
+            ButtonSegment(value: false, label: Text(tr('General')), icon: const Icon(Icons.emoji_events_outlined)),
+            ButtonSegment(value: true, label: Text(tr('Por jornada')), icon: const Icon(Icons.event_outlined)),
+          ],
+          selected: {_porJornada},
+          onSelectionChanged: (v) => setState(() => _porJornada = v.first),
+        ),
+        if (_porJornada && jornadas.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          DropdownButtonFormField<String>(
+            initialValue: partido,
+            decoration: InputDecoration(labelText: tr('Jornada'), border: const OutlineInputBorder(), isDense: true),
+            items: [
+              for (final (i, j) in jornadas.indexed)
+                DropdownMenuItem(
+                  value: j.partidoId,
+                  child: Text('${tr('Jornada')} ${jornadas.length - i} · ${fechaCorta(j.fecha)}'),
+                ),
+            ],
+            onChanged: (v) => setState(() => _partido = v),
+          ),
+        ],
+      ]),
+    );
+
+    if (_porJornada) {
+      if (partido == null) {
+        return ListView(children: [
+          selector,
+          const Vacio('Aún no se ha puntuado ninguna jornada.', icono: Icons.event_outlined),
+        ]);
+      }
+      final v = ref.watch(_clasJornadaProvider((mi.liga.id, partido)));
+      return v.when(
+        loading: () => ListView(children: [selector, const SizedBox(height: 120, child: Cargando())]),
+        error: (e, _) => ErrorVista(e, onRetry: () => ref.invalidate(_clasJornadaProvider((mi.liga.id, partido)))),
+        data: (lista) => RefreshIndicator(
+          onRefresh: () => ref.refresh(_clasJornadaProvider((mi.liga.id, partido)).future),
+          child: ListView(padding: const EdgeInsets.only(bottom: 96), children: [
+            selector,
+            for (final (i, c) in lista.indexed)
+              ListTile(
+                selected: c.managerId == mi.yo.id,
+                leading: CircleAvatar(child: Text('${i + 1}')),
+                title: Text(miembros[c.managerId]?.nombre ?? '…'),
+                trailing: Text(_pts(c.puntos), style: t.titleLarge),
+                onTap: () => _detalle(c.managerId),
+              ),
+          ]),
+        ),
+      );
+    }
+
+    final clas = ref.watch(clasificacionManagersProvider(mi.liga.id));
     return clas.when(
       loading: () => const Cargando(),
       error: (e, _) => ErrorVista(e, onRetry: () => ref.invalidate(clasificacionManagersProvider(mi.liga.id))),
@@ -32,14 +116,15 @@ class ClasificacionManagersTab extends ConsumerWidget {
           onRefresh: () => ref.refresh(clasificacionManagersProvider(mi.liga.id).future),
           child: ListView.builder(
             padding: const EdgeInsets.only(bottom: 96),
-            itemCount: lista.length + 1,
+            itemCount: lista.length + 2,
             itemBuilder: (_, i0) {
               // 0063: consejo la primera vez
               if (i0 == 0) {
                 return const ConsejoUnaVez(
                     'fantasy_clasificacion', 'La tabla de mánagers: puntos de la temporada y lo que vale cada equipo.');
               }
-              final i = i0 - 1;
+              if (i0 == 1) return selector;
+              final i = i0 - 2;
               final c = lista[i];
               final m = miembros[c.managerId];
               final yo = c.managerId == mi.yo.id;
@@ -48,16 +133,11 @@ class ClasificacionManagersTab extends ConsumerWidget {
                 leading: CircleAvatar(child: Text('${c.posicion ?? i + 1}')),
                 title: Text(m?.nombre ?? '…'),
                 subtitle: Text([
-                  if (c.puntosUltima != null) 'última jornada ${c.puntosUltima!.toStringAsFixed(0)}',
-                  if (c.valorPlantilla != null) 'plantilla ${millones(c.valorPlantilla)}',
+                  if (c.puntosUltima != null) trf('última jornada {p}', {'p': c.puntosUltima!.toStringAsFixed(0)}),
+                  if (c.valorPlantilla != null) trf('plantilla {x}', {'x': millones(c.valorPlantilla)}),
                 ].join(' · ')),
-                trailing: Text(c.puntos.toStringAsFixed(c.puntos % 1 == 0 ? 0 : 1), style: t.titleLarge),
-                onTap: () => showModalBottomSheet(
-                  context: context,
-                  isScrollControlled: true,
-                  showDragHandle: true,
-                  builder: (_) => _DetalleManager(mi: mi, managerId: c.managerId),
-                ),
+                trailing: Text(_pts(c.puntos), style: t.titleLarge),
+                onTap: () => _detalle(c.managerId),
               );
             },
           ),

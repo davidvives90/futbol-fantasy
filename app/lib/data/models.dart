@@ -454,6 +454,7 @@ class ParamsFantasy {
     this.horasCaducidadOferta = 48,
     this.partidosMinRendimiento = 3,
     this.cesionesActivas = false,
+    this.verCalidad = false,
     this.valorBase = 50,
     this.presupuestoFijo,
     this.presupuestoInicial,
@@ -530,6 +531,8 @@ class ParamsFantasy {
 
   /// Cesiones de jugadores entre mánagers (0039): opcional, desactivadas por defecto.
   final bool cesionesActivas;
+  /// 0090: la sección «Calidad» de la ficha solo se ve si la liga la activa.
+  final bool verCalidad;
 
   /// Coste de subir una cláusula de [actual] a [nueva] (bajarla es gratis).
   double costeSubida(double actual, double nueva) => nueva > actual ? (nueva - actual) * costeSubidaClausula : 0;
@@ -561,6 +564,7 @@ class ParamsFantasy {
         horasCaducidadOferta: toInt(m['horas_caducidad_oferta'], 48),
         partidosMinRendimiento: toInt(m['partidos_min_rendimiento'], 3),
         cesionesActivas: (m['cesiones_activas'] ?? false) as bool,
+        verCalidad: (m['fantasy_ver_calidad'] ?? false) as bool,
         valorBase: toDouble(m['valor_base']) ?? 50,
         presupuestoFijo: toDouble(m['presupuesto_fijo']),
         presupuestoInicial: toDouble(m['presupuesto_inicial']),
@@ -593,6 +597,7 @@ class ParamsFantasy {
         'comision_venta': comisionVenta,
         'bonus_roles': bonusRoles,
         'cesiones_activas': cesionesActivas,
+        'fantasy_ver_calidad': verCalidad,
         'coste_subida_clausula': costeSubidaClausula,
         'proteccion_jornadas': proteccionJornadas,
         'proteccion_dias': proteccionDias,

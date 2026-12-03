@@ -208,6 +208,12 @@ class _SubastasPanelState extends ConsumerState<SubastasPanel> {
             data: (todas) {
               // 0063: las subastas cerradas desaparecen (su resultado queda en Actividad)
               final l = todas.where((s) => s.abierta).toList();
+              // Los jugadores que ya tienes (otra copia): no se pueden volver a fichar
+              final mios = {
+                for (final j in ref.watch(miPlantillaProvider((ligaId: ligaId, miembroId: widget.mi.yo.id))).valueOrNull ??
+                    const <JugadorPlantilla>[])
+                  j.jugadorId,
+              };
               if (l.isEmpty) return Padding(padding: const EdgeInsets.all(8), child: Tx('Ahora no hay subastas abiertas.', style: t.bodySmall));
               return Column(children: [
                 for (final s in l)
@@ -216,7 +222,13 @@ class _SubastasPanelState extends ConsumerState<SubastasPanel> {
                     // Tocar al jugador abre su ficha en la liga (estadísticas, gráficas, historial)
                     onTap: () => context.push('/ficha/${s.jugadorId}'),
                     leading: AvatarMiembro(miembros[s.jugadorId], radio: 18),
-                    title: Text('${miembros[s.jugadorId]?.nombre ?? '…'} · #${s.numero}'),
+                    title: Row(children: [
+                      Flexible(child: Text('${miembros[s.jugadorId]?.nombre ?? '…'} · #${s.numero}', overflow: TextOverflow.ellipsis)),
+                      if (mios.contains(s.jugadorId) && s.vendedorId != widget.mi.yo.id) ...[
+                        const SizedBox(width: 6),
+                        const _YaLoTienes(),
+                      ],
+                    ]),
                     subtitle: Text(s.abierta
                         ? [
                             if (s.vendedorId != null)
@@ -235,18 +247,27 @@ class _SubastasPanelState extends ConsumerState<SubastasPanel> {
                             ? trf('Para {g} por {x}', {'g': miembros[s.ganadorId]?.nombre ?? '…', 'x': millones(s.importe)})
                             : tr('Desierta: nadie pujó (o nadie podía pagarlo)')),
                     trailing: s.abierta && s.vendedorId == widget.mi.yo.id
-                        ? (s.numPujas == 0
-                            ? TextButton(
-                                onPressed: () async {
-                                  final ok = await ejecutar(context, () => FantasyRepo.cancelarSubasta(s.id),
-                                      ok: tr('Subasta cancelada'));
-                                  if (ok) _recargar();
-                                },
-                                child: const Tx('Cancelar'))
-                            : const Icon(Icons.hourglass_top))
+                        ? TextButton(
+                            onPressed: () async {
+                              // 0090: se puede retirar siempre; con pujas, se anulan
+                              if (s.numPujas > 0 &&
+                                  !await confirmar(
+                                    context,
+                                    'Retirar de la subasta',
+                                    trf('Hay {p} pujas: se anulan y el dinero vuelve a quien pujó.', {'p': s.numPujas}),
+                                    accion: 'Retirar',
+                                  )) {
+                                return;
+                              }
+                              if (!context.mounted) return;
+                              final ok = await ejecutar(context, () => FantasyRepo.cancelarSubasta(s.id),
+                                  ok: tr('Retirado de la subasta'));
+                              if (ok) _recargar();
+                            },
+                            child: const Tx('Retirar'))
                         : s.abierta
                         ? FilledButton.tonal(
-                            onPressed: !s.ciega && s.voyGanando == true
+                            onPressed: (!s.ciega && s.voyGanando == true) || mios.contains(s.jugadorId)
                                 ? null
                                 : () => _pujar(s, miembros[s.jugadorId]?.nombre ?? ''),
                             child: Text(s.miPuja == null ? tr('Pujar') : tr('Cambiar')),
@@ -384,6 +405,26 @@ class DraftPanel extends ConsumerWidget {
           ),
         );
       },
+    );
+  }
+}
+
+
+/// Etiqueta «Ya lo tienes»: otra copia del mismo jugador ya está en tu plantilla.
+class _YaLoTienes extends StatelessWidget {
+  const _YaLoTienes();
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      decoration: BoxDecoration(color: cs.secondaryContainer, borderRadius: BorderRadius.circular(6)),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        Icon(Icons.check, size: 12, color: cs.onSecondaryContainer),
+        const SizedBox(width: 2),
+        Tx('Ya lo tienes', style: Theme.of(context).textTheme.labelSmall?.copyWith(color: cs.onSecondaryContainer)),
+      ]),
     );
   }
 }

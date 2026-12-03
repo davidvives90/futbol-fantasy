@@ -127,6 +127,7 @@ class JugadorMercadoScreen extends ConsumerWidget {
         ),
         // Un único indicador de calidad (1–100): mezcla el rendimiento en los partidos y, si la hay,
         // la opinión de los compañeros. Es el mismo número que mueve el valor de mercado.
+        if (p.verCalidad)
         _Seccion(
           icono: Icons.workspace_premium_outlined,
           titulo: 'Calidad',

@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/idioma.dart';
+import '../../core/theme.dart';
 import '../../core/utils.dart';
 import '../../data/models.dart';
 import '../../data/models_fantasy.dart';
@@ -89,7 +90,18 @@ class AccionesMiJugador extends ConsumerWidget {
     }
 
     Future<void> cancelarSubasta(Subasta s) async {
-      final ok = await ejecutar(context, () => FantasyRepo.cancelarSubasta(s.id), ok: tr('Subasta cancelada'));
+      // Se puede retirar siempre; si ya hay pujas, se anulan (avisando a quien pujó)
+      if (s.numPujas > 0 &&
+          !await confirmar(
+            context,
+            trf('Retirar a {n} de la subasta', {'n': nombre}),
+            trf('Hay {p} pujas: se anulan y el dinero vuelve a quien pujó. {n} sigue siendo tuyo.', {'p': s.numPujas, 'n': nombre}),
+            accion: 'Retirar',
+          )) {
+        return;
+      }
+      if (!context.mounted) return;
+      final ok = await ejecutar(context, () => FantasyRepo.cancelarSubasta(s.id), ok: tr('Retirado de la subasta'));
       if (ok) refrescar();
     }
 
@@ -112,106 +124,139 @@ class AccionesMiJugador extends ConsumerWidget {
       if (ok) refrescar();
     }
 
+    // Cada fila: qué es, su dato principal grande y un botón del mismo tamaño en todas
     Widget accion({
       required IconData icono,
       required String titulo,
-      required String texto,
+      required String valor,
+      required String boton,
       required VoidCallback? onPressed,
-      String? boton,
       bool peligro = false,
+      bool candado = false,
     }) {
       final cs = Theme.of(context).colorScheme;
-      return Card(
-        margin: const EdgeInsets.only(bottom: 8),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
-          child: Row(children: [
-            Icon(icono, color: peligro ? cs.error : cs.primary),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(titulo, style: t.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
-                Text(texto, style: t.bodySmall),
+      final estilo = peligro ? AppButtons.peligro(context) : null;
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        child: Row(children: [
+          Icon(icono, color: peligro ? cs.error : cs.primary),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(titulo, style: t.labelMedium?.copyWith(color: cs.onSurfaceVariant)),
+              Row(children: [
+                if (candado) ...[Icon(Icons.lock, size: 16, color: cs.onSurface), const SizedBox(width: 4)],
+                Flexible(child: Text(valor, style: t.titleMedium?.copyWith(fontWeight: FontWeight.w700), overflow: TextOverflow.ellipsis)),
               ]),
-            ),
-            const SizedBox(width: 8),
-            peligro
-                ? OutlinedButton(onPressed: onPressed, child: Text(boton ?? titulo))
-                : FilledButton.tonal(onPressed: onPressed, child: Text(boton ?? titulo)),
-          ]),
-        ),
+            ]),
+          ),
+          const SizedBox(width: 8),
+          SizedBox(
+            width: 140,
+            height: 44,
+            child: peligro
+                ? OutlinedButton(style: estilo, onPressed: onPressed, child: Text(boton, textAlign: TextAlign.center))
+                : FilledButton.tonal(onPressed: onPressed, child: Text(boton, textAlign: TextAlign.center)),
+          ),
+        ]),
       );
     }
 
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Text(tr('Tu jugador'), style: t.titleMedium),
-      const SizedBox(height: 4),
-      if (motivoCerrado != null)
-        Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(motivoCerrado, style: t.bodySmall)),
-      if (j.cedidaAOtro)
-        Padding(padding: const EdgeInsets.only(bottom: 8), child: Tx('Está cedido esta jornada: vuelve después del partido.', style: t.bodySmall)),
-      // 1. Cláusula
-      accion(
-        icono: Icons.shield_outlined,
-        titulo: tr('Subir cláusula'),
-        texto: trf('Ahora {x}. Cuanto más alta, más le cuesta a otro llevárselo. Pagas el {c} % de la subida.', {
-          'x': millones(j.clausula ?? j.precio),
-          'c': (p.costeSubidaClausula * 100).toStringAsFixed(0),
-        }),
-        boton: tr('Subir'),
-        onPressed: !abierto || j.cedidaAOtro ? null : subirClausula,
+    void ayuda() => showDialog<void>(
+          context: context,
+          builder: (c) => AlertDialog(
+            title: const Tx('Tu jugador'),
+            content: SingleChildScrollView(
+              child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                for (final (a, b) in [
+                  ('Cláusula', trf('Lo que tiene que pagar otro mánager para llevárselo sin preguntarte. Se fija al comprarlo y solo puede subir. Al subirla pagas el {c} % de la subida.',
+                      {'c': (p.costeSubidaClausula * 100).toStringAsFixed(0)})),
+                  ('Vender', trf('Vuelve al mercado al momento y cobras su valor menos un {c} % de comisión.',
+                      {'c': (p.comisionVenta * 100).toStringAsFixed(0)})),
+                  ('Subasta', tr('Tú fijas el precio de salida y se lo lleva la puja más alta. Si nadie puja, sigue siendo tuyo. Puedes retirarlo cuando quieras.')),
+                  if (p.cesionesActivas)
+                    ('Cesión', tr('Otro mánager lo alinea en el próximo partido y te paga un % de su valor. Después vuelve contigo.')),
+                  ('Mercado cerrado', tr('Mientras se calculan los puntos de un partido no se puede comprar ni vender.')),
+                ]) ...[
+                  Tx(a, style: t.titleSmall),
+                  const SizedBox(height: 2),
+                  Text(b, style: t.bodyMedium),
+                  const SizedBox(height: 12),
+                ],
+              ]),
+            ),
+            actions: [TextButton(onPressed: () => Navigator.pop(c), child: const Tx('Entendido'))],
+          ),
+        );
+
+    return Card(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 8, 12, 8),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Row(children: [
+            Expanded(child: Tx('Tu jugador', style: t.titleMedium)),
+            IconButton(tooltip: tr('Cómo funciona'), icon: const Icon(Icons.help_outline), onPressed: ayuda),
+          ]),
+          if (motivoCerrado != null) Tx('Mercado cerrado hasta que se calculen los puntos', style: t.bodySmall),
+          if (j.cedidaAOtro) Tx('Cedido esta jornada', style: t.bodySmall),
+          accion(
+            icono: Icons.shield_outlined,
+            titulo: tr('Cláusula'),
+            valor: millones(j.clausula ?? j.precio),
+            candado: true,
+            boton: tr('Subir cláusula'),
+            onPressed: !abierto || j.cedidaAOtro ? null : subirClausula,
+          ),
+          const Divider(height: 1),
+          accion(
+            icono: Icons.sell_outlined,
+            titulo: tr('Vender ya'),
+            valor: trf('Recibes {x}', {'x': millones(p.precioVenta(j.precio))}),
+            boton: tr('Vender'),
+            peligro: true,
+            onPressed: !abierto || ocupada ? null : venderYa,
+          ),
+          const Divider(height: 1),
+          if (subasta == null)
+            accion(
+              icono: Icons.gavel,
+              titulo: tr('Subasta'),
+              valor: tr('No está en subasta'),
+              boton: tr('Subastar'),
+              onPressed: !abierto || ocupada ? null : subastar,
+            )
+          else
+            accion(
+              icono: Icons.gavel,
+              titulo: trf('En subasta · {n} pujas', {'n': subasta.numPujas}),
+              valor: subasta.mejor != null
+                  ? trf('Mejor puja {x}', {'x': millones(subasta.mejor)})
+                  : trf('Salida {x}', {'x': millones(subasta.precioSalida)}),
+              boton: tr('Retirar'),
+              onPressed: () => cancelarSubasta(subasta),
+            ),
+          if (p.cesionesActivas) ...[
+            const Divider(height: 1),
+            j.enCesionOfrecida
+                ? accion(
+                    icono: Icons.swap_horiz,
+                    titulo: tr('Cesión'),
+                    valor: tr('Ofrecido'),
+                    boton: tr('Retirar'),
+                    onPressed: retirarCesion,
+                  )
+                : accion(
+                    icono: Icons.swap_horiz,
+                    titulo: tr('Cesión'),
+                    valor: proximo == null ? tr('Sin partido convocado') : tr('Una jornada'),
+                    boton: tr('Ceder'),
+                    onPressed: j.cedidaAOtro || subasta != null || proximo == null ? null : ceder,
+                  ),
+          ],
+        ]),
       ),
-      // 2. Vender ya
-      accion(
-        icono: Icons.sell_outlined,
-        titulo: tr('Vender ya al mercado'),
-        texto: trf('Cobras {x} al momento (precio menos comisión).', {'x': millones(p.precioVenta(j.precio))}),
-        boton: tr('Vender'),
-        peligro: true,
-        onPressed: !abierto || ocupada ? null : venderYa,
-      ),
-      // 3. Subasta
-      if (subasta == null)
-        accion(
-          icono: Icons.gavel,
-          titulo: tr('Poner en subasta'),
-          texto: tr('Tú fijas el precio de salida y se lo lleva la puja más alta. Si nadie puja, sigue siendo tuyo.'),
-          boton: tr('Subastar'),
-          onPressed: !abierto || ocupada ? null : subastar,
-        )
-      else
-        accion(
-          icono: Icons.gavel,
-          titulo: tr('En subasta'),
-          texto: [
-            trf('Salida {x}', {'x': millones(subasta.precioSalida)}),
-            trf('{n} pujas', {'n': subasta.numPujas}),
-            if (subasta.mejor != null) trf('mejor {x}', {'x': millones(subasta.mejor)}),
-            trf('cierra {f}', {'f': fechaHora(subasta.cierraEn)}),
-          ].join(' · '),
-          boton: tr('Cancelar'),
-          onPressed: subasta.numPujas == 0 ? () => cancelarSubasta(subasta) : null,
-        ),
-      // 4. Cesión
-      if (p.cesionesActivas)
-        j.enCesionOfrecida
-            ? accion(
-                icono: Icons.swap_horiz,
-                titulo: tr('Ofrecido en cesión'),
-                texto: tr('Otro mánager puede aceptarlo para el próximo partido.'),
-                boton: tr('Retirar'),
-                onPressed: retirarCesion,
-              )
-            : accion(
-                icono: Icons.swap_horiz,
-                titulo: tr('Ceder una jornada'),
-                texto: proximo == null
-                    ? tr('Cuando haya un partido convocado podrás cederlo para esa jornada.')
-                    : tr('Otro mánager lo alinea en el próximo partido y te paga un % de su valor. Luego vuelve contigo.'),
-                boton: tr('Ceder'),
-                onPressed: j.cedidaAOtro || subasta != null || proximo == null ? null : ceder,
-              ),
-    ]);
+    );
   }
 }
 

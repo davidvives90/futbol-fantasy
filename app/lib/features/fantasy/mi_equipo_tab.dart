@@ -128,16 +128,14 @@ class MiEquipoTab extends ConsumerWidget {
           TarjetaJugadorLista(
             miembro: miembros[j.jugadorId],
             precio: j.precio,
-            variacion: j.variacion,
+            clausula: j.clausula ?? j.precio,
             resumen: resumen[j.jugadorId],
             insignia: j.noHabitual ? InsigniaNoHabitual(bonus: params.bonusNoHabitual, corta: true) : null,
             extra: [
-              trf('Cláusula {x}', {'x': millones(j.clausula)}),
-              trf('{v} desde la compra', {'v': variacionM(j.plusvalia)}),
               if (j.protegida) tr('protegida'),
               if (j.cedidaAOtro) tr('cedida esta jornada'),
               if (j.enCesionOfrecida) tr('ofrecida en cesión'),
-            ].join(' · '),
+            ].join(' · ').ifEmptyNull,
             onTap: () => context.push('/fantasy/jugador/${j.jugadorId}'),
           ),
         if (recibida.isNotEmpty) ...[
@@ -181,3 +179,8 @@ class _Cifra extends StatelessWidget {
       ]);
 }
 
+
+
+extension on String {
+  String? get ifEmptyNull => isEmpty ? null : this;
+}
