@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'marca_liga_screen.dart' show LogoLiga;
 import '../../core/idioma.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -146,6 +147,7 @@ class _MiLiga extends ConsumerWidget {
   }
 }
 
+/// Cabecera de la liga: quién es, dónde se juega y cuánto cuesta. Lo demás (reglamento, normas…) va debajo.
 class _Datos extends StatelessWidget {
   const _Datos({required this.mi});
   final MiLiga mi;
@@ -153,40 +155,56 @@ class _Datos extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = mi.liga;
+    final t = Theme.of(context).textTheme;
+    final cs = Theme.of(context).colorScheme;
+    final lugar = [if (l.campoNombre != null) l.campoNombre!, if (l.ciudad != null) l.ciudad!].join(' · ');
+    final precio = [
+      if (l.precioEstimado != null) trf('{x} por jugador', {'x': euros(l.precioEstimado)}),
+      if ((l.precioInvitado ?? 0) > 0) trf('invitados {x}', {'x': euros(l.precioInvitado)}),
+    ].join(' · ');
+    Widget fila(IconData icono, String texto, {VoidCallback? onTap, IconData? accion}) => ListTile(
+          dense: true,
+          visualDensity: VisualDensity.compact,
+          contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+          leading: Icon(icono, size: 22, color: cs.primary),
+          title: Text(texto, style: t.bodyLarge),
+          trailing: accion == null ? null : Icon(accion, size: 20, color: cs.onSurfaceVariant),
+          onTap: onTap,
+        );
     return Card(
-      margin: const EdgeInsets.all(16),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(l.nombre, style: Theme.of(context).textTheme.headlineSmall),
-          if (l.descripcion != null) Padding(padding: const EdgeInsets.only(top: 4), child: Text(l.descripcion!)),
-          const SizedBox(height: 12),
-          Wrap(spacing: 8, runSpacing: 8, children: [
-            Chip(avatar: const Icon(Icons.sports_soccer, size: 18), label: Text(l.formato)),
-            Chip(avatar: const Icon(Icons.groups, size: 18), label: Text('${l.plazas} plazas')),
-            if (l.precioEstimado != null)
-              Chip(avatar: const Icon(Icons.euro, size: 18), label: Text('~${euros(l.precioEstimado)}/jugador')),
-            Chip(
-              avatar: Icon(nivelesLiga.firstWhere((n) => n.$1 == l.nivel, orElse: () => nivelesLiga.last).$2, size: 18),
-              label: Text(trf('Modo {n}', {'n': tr(nombreCortoNivel(l.nivel)).toLowerCase()})),
+      margin: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+      clipBehavior: Clip.antiAlias,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+          child: Row(children: [
+            LogoLiga(l, tamano: 52),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(l.nombre, style: t.titleLarge?.copyWith(fontWeight: FontWeight.w700), maxLines: 2, overflow: TextOverflow.ellipsis),
+                const SizedBox(height: 2),
+                Text(trf('Fútbol {n} · {p} plazas', {'n': l.jugadoresPorEquipo, 'p': l.plazas}),
+                    style: t.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),
+              ]),
             ),
           ]),
-          const SizedBox(height: 8),
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.place_outlined),
-            title: Text(l.campoNombre ?? 'Campo sin indicar'),
-            subtitle: l.ciudad == null ? null : Text(l.ciudad!),
-            trailing: l.campoMapsUrl == null
-                ? null
-                : IconButton(
-                    tooltip: tr('Abrir en Google Maps'),
-                    icon: const Icon(Icons.map),
-                    onPressed: () => abrirUrl(context, l.campoMapsUrl),
-                  ),
+        ),
+        if (l.descripcion != null && l.descripcion!.trim().isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+            child: Text(l.descripcion!, style: t.bodyMedium, maxLines: 3, overflow: TextOverflow.ellipsis),
           ),
-        ]),
-      ),
+        const Divider(height: 1),
+        fila(
+          Icons.place_outlined,
+          lugar.isEmpty ? tr('Campo sin indicar') : lugar,
+          accion: l.campoMapsUrl == null ? null : Icons.directions_outlined,
+          onTap: l.campoMapsUrl == null ? null : () => abrirUrl(context, l.campoMapsUrl),
+        ),
+        if (precio.isNotEmpty) fila(Icons.euro, precio),
+        const SizedBox(height: 4),
+      ]),
     );
   }
 }
