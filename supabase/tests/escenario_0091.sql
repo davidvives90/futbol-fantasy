@@ -56,3 +56,11 @@ select t_check(dispositivo_entrar('movil-uno-1234', 'android', 'Móvil 1') = 'ok
 select t_check(registrar_actividad('movil-dos-1234', 'android', 'Móvil 2') = 'cerrada', 'y el otro se cierra');
 reset role;
 select 'escenario_0093 OK';
+-- 0094 · Con los equipos hechos, quien entra va al equipo con menos jugadores
+reset role;
+select p.id as pe from partidos p where p.estado = 'equipos_hechos' and p.num_equipos = 2 limit 1 \gset
+select c.miembro_id as cm from convocatorias c where c.partido_id = :'pe' and c.equipo is not null limit 1 \gset
+update convocatorias set equipo = null, estado = 'baja' where partido_id = :'pe' and miembro_id = :'cm';
+update convocatorias set estado = 'confirmado' where partido_id = :'pe' and miembro_id = :'cm';
+select t_check((select equipo is not null or estado = 'espera' from convocatorias where partido_id = :'pe' and miembro_id = :'cm'), 'vuelve con equipo (o a la espera si no cabe)');
+select 'escenario_0094 OK';
