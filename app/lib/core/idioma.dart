@@ -206,6 +206,10 @@ class SelectorIdioma extends ConsumerWidget {
 
 /// Traducciones (orden: català, galego, euskara, English, Deutsch, italiano, Nederlands, français).
 const _textos = <String, List<String>>{
+  'Campo sin indicar': ['Camp sense indicar', 'Campo sen indicar', 'Zelaia adierazi gabe', 'Pitch not set', 'Platz nicht angegeben', 'Campo non indicato', 'Veld niet opgegeven', 'Terrain non indiqué'],
+  '{x} por jugador': ['{x} per jugador', '{x} por xogador', '{x} jokalariko', '{x} per player', '{x} pro Spieler', '{x} a giocatore', '{x} per speler', '{x} par joueur'],
+  'invitados {x}': ['convidats {x}', 'convidados {x}', 'gonbidatuak {x}', 'guests {x}', 'Gäste {x}', 'ospiti {x}', 'gasten {x}', 'invités {x}'],
+  'Fútbol {n} · {p} plazas': ['Futbol {n} · {p} places', 'Fútbol {n} · {p} prazas', '{n}ko futbola · {p} plaza', '{n}-a-side · {p} spots', '{n}er-Fußball · {p} Plätze', 'Calcio a {n} · {p} posti', '{n} tegen {n} · {p} plekken', 'Foot à {n} · {p} places'],
   'sin cuenta en la app': ['sense compte a l\'app', 'sen conta na app', 'aplikazioan konturik gabe', 'no account in the app', 'ohne Konto in der App', 'senza account nell\'app', 'zonder account in de app', 'sans compte dans l\'app'],
   'dorsal {n}': ['dorsal {n}', 'dorsal {n}', '{n} dortsala', 'number {n}', 'Rückennummer {n}', 'numero {n}', 'rugnummer {n}', 'numéro {n}'],
   'sancionado {n} partidos': ['sancionat {n} partits', 'sancionado {n} partidos', '{n} partidako zigorra', 'suspended {n} matches', '{n} Spiele gesperrt', 'squalificato {n} partite', '{n} wedstrijden geschorst', 'suspendu {n} matchs'],

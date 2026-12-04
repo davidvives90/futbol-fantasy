@@ -6,17 +6,24 @@
   <title>Borrar tu cuenta · Pachanga Fantasy</title>
   <link rel="icon" type="image/png" href="/favicon.png">
   <link rel="stylesheet" href="/estilos.css">
+  <script src="/i18n.js"></script>
 </head>
 <body>
 <header class="barra">
   <div class="contenedor">
-    <img src="/logo.png" alt="Logo de Pachanga Fantasy">
-    <a class="marca" href="/">Pachanga Fantasy</a>
-    <nav><a href="/">Inicio</a><a href="/privacidad">Privacidad</a></nav>
+    <a class="marca" href="/"><img src="/logo.png" alt="">Pachanga Fantasy</a>
+    <nav>
+      <a href="/#que-hace" data-t="nav_funciones">Qué hace</a>
+      <a href="/#como" data-t="nav_como">Cómo funciona</a>
+    </nav>
+    <label class="selector-idioma"><svg class="ic-peq" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></svg><select id="idioma" aria-label="Idioma / Language"></select></label>
+    <a class="boton rojo peq" href="/app/" data-t="entrar">Entrar</a>
   </div>
 </header>
 <main class="legal">
 <div class="contenedor">
+<p id="nota-idioma" class="nota-idioma" hidden></p>
+<div data-bloque="es">
 <h1>Cómo borrar tu cuenta de Pachanga Fantasy</h1>
 <h2>Desde la app (inmediato)</h2>
 <ol>
@@ -33,7 +40,34 @@
 <li>Las copias de seguridad cifradas que aún te incluyan se eliminan solas en un máximo de 30 días.</li>
 </ul>
 </div>
+<div data-bloque="en" hidden>
+<h1>How to delete your Pachanga Fantasy account</h1>
+<h2>From the app (immediate)</h2>
+<ol>
+<li>Open the app or <a href="/app/">www.pachangafantasy.com/app</a>.</li>
+<li>Go to <strong>Profile › Privacy and data › Delete my account and my data</strong>.</li>
+<li>Confirm. The account is deleted right away.</li>
+</ol>
+<h2>Without opening the app</h2>
+<p>Email <a href="mailto:davidvives90@gmail.com?subject=Delete%20my%20Pachanga%20Fantasy%20account">davidvives90@gmail.com</a> from the address you signed up with, with the subject "Delete my account". We delete it within 30 days and confirm it to you.</p>
+<h2>What is deleted and what is kept</h2>
+<ul>
+<li><strong>Deleted:</strong> your account, email, password, profile, photo, notifications and consents, and Google sign-in if you used it.</li>
+<li><strong>Kept anonymously:</strong> your results in matches already played, which appear as "Former player" so other people's leaderboards are not altered.</li>
+<li>Encrypted backups that still include you are deleted automatically within 30 days.</li>
+</ul>
+
+</div>
+</div>
 </main>
-<footer><div class="contenedor"><span>© 2026 Pachanga Fantasy</span><a href="/privacidad">Política de privacidad</a><a href="/condiciones">Condiciones del servicio</a></div></footer>
+<footer>
+  <div class="contenedor">
+    <span>© 2026 Pachanga Fantasy</span>
+    <a href="/privacidad" data-t="pie_priv">Política de privacidad</a>
+    <a href="/condiciones" data-t="pie_cond">Condiciones del servicio</a>
+    <a href="/borrar-cuenta" data-t="pie_borrar">Borrar tu cuenta</a>
+    <a href="mailto:davidvives90@gmail.com" data-t="pie_contacto">Contacto</a>
+  </div>
+</footer>
 </body>
 </html>

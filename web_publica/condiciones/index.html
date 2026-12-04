@@ -4,20 +4,26 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Condiciones del servicio · Pachanga Fantasy</title>
-  <meta name="description" content="Condiciones de uso de la aplicación Pachanga Fantasy.">
   <link rel="icon" type="image/png" href="/favicon.png">
   <link rel="stylesheet" href="/estilos.css">
+  <script src="/i18n.js"></script>
 </head>
 <body>
 <header class="barra">
   <div class="contenedor">
-    <img src="/logo.png" alt="Logo de Pachanga Fantasy">
-    <a class="marca" href="/">Pachanga Fantasy</a>
-    <nav><a href="/">Inicio</a><a href="/privacidad">Privacidad</a><a href="/app/">Entrar</a></nav>
+    <a class="marca" href="/"><img src="/logo.png" alt="">Pachanga Fantasy</a>
+    <nav>
+      <a href="/#que-hace" data-t="nav_funciones">Qué hace</a>
+      <a href="/#como" data-t="nav_como">Cómo funciona</a>
+    </nav>
+    <label class="selector-idioma"><svg class="ic-peq" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></svg><select id="idioma" aria-label="Idioma / Language"></select></label>
+    <a class="boton rojo peq" href="/app/" data-t="entrar">Entrar</a>
   </div>
 </header>
 <main class="legal">
 <div class="contenedor">
+<p id="nota-idioma" class="nota-idioma" hidden></p>
+<div data-bloque="es">
 <h1>Condiciones del servicio de Pachanga Fantasy</h1>
 <p><small class="fecha">Última actualización: 26 de noviembre de 2026</small></p>
 
@@ -69,13 +75,69 @@
 <h2>11. Ley aplicable</h2>
 <p>Estas condiciones se rigen por la ley española. Para cualquier conflicto serán competentes los juzgados y tribunales del domicilio del usuario consumidor.</p>
 </div>
+<div data-bloque="en" hidden>
+<h1>Pachanga Fantasy terms of service</h1>
+<p><small class="fecha">Last updated: 26 November 2026</small></p>
+
+<h2>1. Who we are and what the service is</h2>
+<p>Pachanga Fantasy ("the app") is a free service offered by David Vives (contact: <a href="mailto:davidvives90@gmail.com">davidvives90@gmail.com</a>) to organise amateur football matches among groups of friends and play a private Fantasy league with their results. It is offered as an Android app and as a web version at <a href="https://www.pachangafantasy.com/app/">www.pachangafantasy.com/app</a>.</p>
+<p>By creating an account or using the app you accept these terms and the <a href="/privacidad">privacy policy</a>. If you do not agree, do not use the app.</p>
+
+<h2>2. Age and account</h2>
+<ul>
+<li>You must be at least 14, or have your parents' or guardians' consent if you are a minor.</li>
+<li>You are responsible for keeping your password safe and for what is done with your account. Let us know if you think someone is using it without permission.</li>
+<li>Your profile data must be truthful and must not impersonate another person.</li>
+</ul>
+
+<h2>3. Leagues and admins</h2>
+<p>Each league is created and run by its admin, who decides who joins, the rules, the payments and the game options. We do not organise the matches or intervene in agreements between league members, including pitch payments, which happen outside the app.</p>
+
+<h2>4. Fantasy game, fictional money and prediction pool</h2>
+<ul>
+<li>Money, points and prizes in the Fantasy game and the prediction pool are <strong>fictional</strong>: they have no economic value, cannot be bought for the pool and cannot be exchanged for money, goods or services.</li>
+<li>The app offers no real-money betting. The pool is a pastime among friends with points or game money, only available if the league admin enables it and all members are over 18.</li>
+<li>We may adjust the game's rules, prices and calculations to keep it balanced.</li>
+</ul>
+
+<h2>5. Purchases and advertising</h2>
+<p>The app is free and shows ads. It may offer optional purchases (for example, removing ads). Their terms, price and payment method will be shown before buying and processed through Google Play where applicable.</p>
+
+<h2>6. Acceptable use</h2>
+<p>You may not:</p>
+<ul>
+<li>Post offensive, discriminatory or illegal content, or content that infringes other people's rights (names, photos, invoices or comments).</li>
+<li>Use the app to harass other players.</li>
+<li>Try to access data from leagues you don't belong to, interfere with the service or use it in an automated way without permission.</li>
+</ul>
+<p>We may suspend or delete accounts or leagues that break these rules.</p>
+
+<h2>7. Content you upload</h2>
+<p>You keep ownership of what you upload (photos, invoices, texts). You authorise us to store it and show it to members of your leagues solely to provide the service.</p>
+
+<h2>8. Availability and liability</h2>
+<p>The app is provided "as is", with no guarantee that it will always be available or error-free. We make backups, but are not liable for data loss due to causes beyond our control. We are not responsible for matches, injuries, payments or agreements between league members. None of the above limits your statutory consumer rights.</p>
+
+<h2>9. Leaving</h2>
+<p>You can stop using the app and delete your account whenever you like from Profile › Privacy and data › Delete my account, or by following the steps on <a href="/borrar-cuenta">this page</a>.</p>
+
+<h2>10. Changes</h2>
+<p>We may modify these terms. If the change is significant, we will let you know in the app before it applies.</p>
+
+<h2>11. Governing law</h2>
+<p>These terms are governed by Spanish law. Any dispute will be heard by the courts of the consumer user's place of residence.</p>
+<p><em>The Spanish version of these terms prevails in case of discrepancy.</em></p>
+
+</div>
+</div>
 </main>
 <footer>
   <div class="contenedor">
     <span>© 2026 Pachanga Fantasy</span>
-    <a href="/">Inicio</a>
-    <a href="/privacidad">Política de privacidad</a>
-    <a href="/borrar-cuenta">Borrar tu cuenta</a>
+    <a href="/privacidad" data-t="pie_priv">Política de privacidad</a>
+    <a href="/condiciones" data-t="pie_cond">Condiciones del servicio</a>
+    <a href="/borrar-cuenta" data-t="pie_borrar">Borrar tu cuenta</a>
+    <a href="mailto:davidvives90@gmail.com" data-t="pie_contacto">Contacto</a>
   </div>
 </footer>
 </body>

@@ -7,19 +7,26 @@
   <meta name="description" content="Qué datos trata Pachanga Fantasy, para qué, con quién se comparten y cómo ejercer tus derechos.">
   <link rel="icon" type="image/png" href="/favicon.png">
   <link rel="stylesheet" href="/estilos.css">
+  <script src="/i18n.js"></script>
 </head>
 <body>
 <header class="barra">
   <div class="contenedor">
-    <img src="/logo.png" alt="Logo de Pachanga Fantasy">
-    <a class="marca" href="/">Pachanga Fantasy</a>
-    <nav><a href="/">Inicio</a><a href="/condiciones">Condiciones</a><a href="/app/">Entrar</a></nav>
+    <a class="marca" href="/"><img src="/logo.png" alt="">Pachanga Fantasy</a>
+    <nav>
+      <a href="/#que-hace" data-t="nav_funciones">Qué hace</a>
+      <a href="/#como" data-t="nav_como">Cómo funciona</a>
+    </nav>
+    <label class="selector-idioma"><svg class="ic-peq" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></svg><select id="idioma" aria-label="Idioma / Language"></select></label>
+    <a class="boton rojo peq" href="/app/" data-t="entrar">Entrar</a>
   </div>
 </header>
 <main class="legal">
 <div class="contenedor">
+<p id="nota-idioma" class="nota-idioma" hidden></p>
+<div data-bloque="es">
 <h1>Política de privacidad de Pachanga Fantasy</h1>
-<p><small class="fecha">Última actualización: 26 de noviembre de 2026 · versión 2026-11-26</small></p>
+<p><small class="fecha">Última actualización: 4 de diciembre de 2026 · versión 2026-11-26</small></p>
 
 <p>Esta política explica qué datos personales trata la aplicación <strong>Pachanga Fantasy</strong> (app para Android, versión web en <a href="https://www.pachangafantasy.com/app/">www.pachangafantasy.com/app</a> y esta página web), para qué los usamos, con quién los compartimos, cuánto tiempo los guardamos y cómo puedes ejercer tus derechos. Está redactada conforme al Reglamento General de Protección de Datos (RGPD, UE 2016/679) y la Ley Orgánica 3/2018 (LOPDGDD).</p>
 
@@ -35,6 +42,7 @@
 <tr><td>Perfil</td><td>Nombre o apodo, posición preferida, dorsal, idioma, fecha de nacimiento (opcional) y foto (opcional).</td><td>Tú.</td></tr>
 <tr><td>Actividad en tu liga</td><td>Ligas a las que perteneces y tu papel en ellas, asistencia a partidos, equipos, goles, asistencias, valoraciones y votos, logros, ausencias, pagos y deudas registrados en la caja de la liga, facturas que suba el administrador y operaciones del juego Fantasy y de la porra (con puntos o dinero ficticio).</td><td>Tú y los demás miembros de tu liga.</td></tr>
 <tr><td>Notificaciones</td><td>Identificador del dispositivo para enviarte avisos y tus preferencias de avisos.</td><td>Tu dispositivo.</td></tr>
+<tr><td>Dispositivos</td><td>Si usas la app o la web, un identificador aleatorio de cada dispositivo y la última vez que se usó (para permitir un móvil y un navegador por cuenta).</td><td>Tu dispositivo.</td></tr>
 <tr><td>Consentimientos</td><td>Versión de esta política que aceptaste, fecha, plataforma y opciones elegidas.</td><td>Tú.</td></tr>
 <tr><td>Errores técnicos</td><td>Mensaje del error, pantalla, versión de la app y plataforma. No incluyen el contenido de tus datos.</td><td>La app, solo si lo permites.</td></tr>
 <tr><td>Publicidad</td><td>Identificador publicitario del dispositivo, dirección IP y datos de uso de los anuncios.</td><td>Google AdMob (Android) y Google AdSense (web), según tu consentimiento.</td></tr>
@@ -49,11 +57,11 @@
 <h2>4. Para qué usamos los datos y con qué base legal</h2>
 <table>
 <tr><th>Finalidad</th><th>Base legal</th></tr>
-<tr><td>Crear y mantener tu cuenta, iniciar sesión (con correo, contraseña, código o Google).</td><td>Ejecución del servicio que solicitas (art. 6.1.b RGPD).</td></tr>
+<tr><td>Crear y mantener tu cuenta, iniciar sesión (con correo, contraseña, código, enlace personal o Google).</td><td>Ejecución del servicio que solicitas (art. 6.1.b RGPD).</td></tr>
 <tr><td>Organizar partidos, hacer equipos, calcular puntos, clasificaciones, logros, el juego Fantasy y la porra de tu liga.</td><td>Ejecución del servicio.</td></tr>
 <tr><td>Llevar la caja de la liga (quién ha pagado y cuánto debe).</td><td>Ejecución del servicio.</td></tr>
 <tr><td>Enviarte avisos de tu liga (convocatorias, resultados, recordatorios).</td><td>Interés legítimo; puedes desactivarlos en el teléfono o en la app.</td></tr>
-<tr><td>Seguridad, prevención de abusos y copias de seguridad.</td><td>Interés legítimo.</td></tr>
+<tr><td>Seguridad, prevención de abusos (incluido el límite de un móvil y un navegador por cuenta) y copias de seguridad.</td><td>Interés legítimo.</td></tr>
 <tr><td>Informes de errores para corregir fallos.</td><td>Tu consentimiento (opcional, revocable en Perfil › Privacidad y datos).</td></tr>
 <tr><td>Anuncios personalizados.</td><td>Tu consentimiento, que se pide al abrir la app y puedes cambiar en Perfil › Privacidad y datos. Si no lo das, los anuncios no serán personalizados.</td></tr>
 <tr><td>Proteger a los menores: la porra se bloquea en las ligas con algún jugador menor de 18 años.</td><td>Obligación legal e interés legítimo.</td></tr>
@@ -71,7 +79,7 @@
 <tr><td>Google LLC (Firebase Cloud Messaging)</td><td>Envío de notificaciones al móvil.</td></tr>
 <tr><td>Google LLC (Sign in with Google)</td><td>Inicio de sesión con tu cuenta de Google, si lo eliges.</td></tr>
 <tr><td>Google LLC (AdMob y AdSense)</td><td>Publicidad, según tu consentimiento.</td></tr>
-<tr><td>Netlify Inc.</td><td>Alojamiento de esta web y de la versión web de la app.</td></tr>
+<tr><td>Cloudflare, Inc.</td><td>Alojamiento de esta web y de la versión web de la app.</td></tr>
 <tr><td>GitHub Inc. (Microsoft)</td><td>Descarga de la app para Android y copias de seguridad cifradas.</td></tr>
 </table>
 <p>Algunos de estos proveedores pueden tratar datos fuera del Espacio Económico Europeo (principalmente en EE. UU.). Esas transferencias se amparan en el Marco de Privacidad de Datos UE-EE. UU. o en cláusulas contractuales tipo aprobadas por la Comisión Europea.</p>
@@ -106,13 +114,106 @@
 <h2>12. Cambios en esta política</h2>
 <p>Si la cambiamos, publicaremos aquí la nueva versión con su fecha y la app te pedirá que la leas y la aceptes antes de seguir usándola.</p>
 </div>
+<div data-bloque="en" hidden>
+<h1>Pachanga Fantasy privacy policy</h1>
+<p><small class="fecha">Last updated: 4 December 2026 · version 2026-11-26</small></p>
+<p>This policy explains what personal data the <strong>Pachanga Fantasy</strong> app processes (Android app, web version at <a href="https://www.pachangafantasy.com/app/">www.pachangafantasy.com/app</a> and this website), what we use it for, who we share it with, how long we keep it and how you can exercise your rights. It follows the EU General Data Protection Regulation (GDPR, EU 2016/679) and Spanish Organic Law 3/2018 (LOPDGDD).</p>
+
+<h2>1. Data controller</h2>
+<p>David Vives ("we" or "the controller"). Contact email for any privacy matter: <a href="mailto:davidvives90@gmail.com">davidvives90@gmail.com</a>.</p>
+<p>Pachanga Fantasy is an app to organise amateur football matches among groups of friends (sign-ups, teams, payments and results) and play a private Fantasy league with those matches. In-game money is fictional.</p>
+
+<h2>2. What data we process and where it comes from</h2>
+<table>
+<tr><th>Category</th><th>Data</th><th>Source</th></tr>
+<tr><td>Account</td><td>Email address, password (stored hashed, we never see it), sign-up date and last access.</td><td>You, when you sign up with email.</td></tr>
+<tr><td>Sign in with Google</td><td>Name, email address, profile photo and Google account identifier.</td><td>Google, only if you choose "Continue with Google" and give your permission.</td></tr>
+<tr><td>Profile</td><td>Name or nickname, preferred position, shirt number, language, date of birth (optional) and photo (optional).</td><td>You.</td></tr>
+<tr><td>Activity in your league</td><td>Leagues you belong to and your role, match attendance, teams, goals, assists, ratings and votes, badges, absences, payments and debts recorded in the league kitty, invoices uploaded by the admin, and Fantasy game and prediction pool operations (with points or fictional money).</td><td>You and the other members of your league.</td></tr>
+<tr><td>Notifications</td><td>Device identifier to send you notifications and your notification preferences.</td><td>Your device.</td></tr>
+<tr><td>Devices</td><td>Whether you use the app or the web, a random identifier per device and the last time it was used (to allow one phone and one browser per account).</td><td>Your device.</td></tr>
+<tr><td>Consents</td><td>Version of this policy you accepted, date, platform and the options you chose.</td><td>You.</td></tr>
+<tr><td>Technical errors</td><td>Error message, screen, app version and platform. They do not include the content of your data.</td><td>The app, only if you allow it.</td></tr>
+<tr><td>Advertising</td><td>Device advertising identifier, IP address and ad usage data.</td><td>Google AdMob (Android) and Google AdSense (web), according to your consent.</td></tr>
+</table>
+<p>We do not process health data, ideology or other special categories. We do not ask for or store card or bank account details: payments between friends happen outside the app and the app only records that they were made.</p>
+
+<h2>3. Use of Google data (Sign in with Google)</h2>
+<p>If you sign in with Google, we only request the basic <code>openid</code>, <code>email</code> and <code>profile</code> scopes. We use your name, email and photo solely to create your account, identify you when you sign in and show your profile to the members of your leagues. We do not access your contacts, emails, files or any other data in your Google account.</p>
+<p>Use and transfer to any other app of information received from Google APIs adheres to the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including the Limited Use requirements. In particular: we do not sell this data, we do not use it for advertising, we do not share it with third parties except the technical providers essential to run the service (section 6), and no person reads it unless you ask us to in order to solve an issue or the law requires it.</p>
+<p>You can revoke access at any time at <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>. Your Pachanga Fantasy account will keep working with your email and password if you created one.</p>
+
+<h2>4. Purposes and legal basis</h2>
+<table>
+<tr><th>Purpose</th><th>Legal basis</th></tr>
+<tr><td>Create and maintain your account and sign you in (email, password, code, personal link or Google).</td><td>Performance of the service you request (art. 6.1.b GDPR).</td></tr>
+<tr><td>Organise matches, make teams, calculate points, leaderboards, badges, the Fantasy game and your league's prediction pool.</td><td>Performance of the service.</td></tr>
+<tr><td>Keep the league kitty (who has paid and who owes).</td><td>Performance of the service.</td></tr>
+<tr><td>Send you notifications about your league (sign-ups, results, reminders).</td><td>Legitimate interest; you can turn them off on your phone or in the app.</td></tr>
+<tr><td>Security, abuse prevention (including the one phone + one browser limit) and backups.</td><td>Legitimate interest.</td></tr>
+<tr><td>Error reports to fix bugs.</td><td>Your consent (optional, revocable in Profile › Privacy and data).</td></tr>
+<tr><td>Personalised ads.</td><td>Your consent, requested when you open the app and changeable in Profile › Privacy and data. Without it, ads are not personalised.</td></tr>
+<tr><td>Protect minors: the prediction pool is blocked in leagues with any player under 18.</td><td>Legal obligation and legitimate interest.</td></tr>
+</table>
+<p>We do not take automated decisions with legal effects on you. Automatic calculations (balanced teams, Fantasy prices, badges) only affect the game.</p>
+
+<h2>5. Who sees your data in the app</h2>
+<p>Your name, photo, age (not the full date), stats, badges and game activity are only visible to members of the leagues you belong to. Payments and invoices are visible to league members according to the permissions set by the admin. Your email is not shown to other players.</p>
+
+<h2>6. Providers and international transfers</h2>
+<p>We do not sell or hand over personal data. Only these technical providers process it on our behalf, under a data processing agreement:</p>
+<table>
+<tr><th>Provider</th><th>Purpose</th></tr>
+<tr><td>Supabase Inc.</td><td>Database, authentication and storage of photos and invoices (servers in the European Union).</td></tr>
+<tr><td>Google LLC (Firebase Cloud Messaging)</td><td>Push notifications.</td></tr>
+<tr><td>Google LLC (Sign in with Google)</td><td>Sign-in with your Google account, if you choose it.</td></tr>
+<tr><td>Google LLC (AdMob and AdSense)</td><td>Advertising, according to your consent.</td></tr>
+<tr><td>Cloudflare, Inc.</td><td>Hosting of this website and the web version of the app.</td></tr>
+<tr><td>GitHub Inc. (Microsoft)</td><td>Android app download and encrypted backups.</td></tr>
+</table>
+<p>Some of these providers may process data outside the European Economic Area (mainly in the USA). Those transfers rely on the EU-US Data Privacy Framework or on standard contractual clauses approved by the European Commission.</p>
+
+<h2>7. How long we keep it</h2>
+<ul>
+<li>Account and profile data: while you have the account.</li>
+<li>Match results and stats: while the league exists. If you delete your account, your historical results remain as "Former player", without your name or photo, so other people's leaderboards are not altered.</li>
+<li>Error logs: 90 days.</li>
+<li>Backups: encrypted, for a maximum of 30 days.</li>
+<li>Consent records: while you have the account.</li>
+</ul>
+
+<h2>8. Minors</h2>
+<p>The app is intended for people aged 14 and over. If you are under 14, you may only use it with your parents' or guardians' consent. The match prediction pool (with points or fictional money) is not available to under-18s and is blocked in any league with a minor. The app offers no real-money betting and does not let you buy game money for the pool.</p>
+
+<h2>9. Your rights</h2>
+<p>You can exercise your rights of access, rectification, erasure, objection, restriction and portability at any time, and withdraw any consent you have given:</p>
+<ul>
+<li>In the app: Profile › Privacy and data (download your data, change consents or delete your account).</li>
+<li>By email to <a href="mailto:davidvives90@gmail.com">davidvives90@gmail.com</a>, stating the email you signed up with. We reply within 30 days.</li>
+<li>Without installing the app: follow the steps at <a href="/borrar-cuenta">www.pachangafantasy.com/borrar-cuenta</a>.</li>
+</ul>
+<p>If you believe we have not handled your data properly, you can complain to the Spanish Data Protection Agency (<a href="https://www.aepd.es">www.aepd.es</a>) or to your local authority.</p>
+
+<h2>10. Security</h2>
+<p>Communications are encrypted (HTTPS). Passwords are stored with irreversible hashing. Access to data is restricted by database security policies: each user can only read what belongs to their leagues. Backups are encrypted before storage.</p>
+
+<h2>11. Cookies and browser storage</h2>
+<p>The web version stores your session and preferences (language, theme) in your browser, which are essential for it to work. Ads on the web may use Google AdSense cookies only if you consent.</p>
+
+<h2>12. Changes to this policy</h2>
+<p>If we change it, we will publish the new version here with its date and the app will ask you to read and accept it before continuing.</p>
+<p><em>The Spanish version of this policy prevails in case of discrepancy.</em></p>
+
+</div>
+</div>
 </main>
 <footer>
   <div class="contenedor">
     <span>© 2026 Pachanga Fantasy</span>
-    <a href="/">Inicio</a>
-    <a href="/condiciones">Condiciones del servicio</a>
-    <a href="/borrar-cuenta">Borrar tu cuenta</a>
+    <a href="/privacidad" data-t="pie_priv">Política de privacidad</a>
+    <a href="/condiciones" data-t="pie_cond">Condiciones del servicio</a>
+    <a href="/borrar-cuenta" data-t="pie_borrar">Borrar tu cuenta</a>
+    <a href="mailto:davidvives90@gmail.com" data-t="pie_contacto">Contacto</a>
   </div>
 </footer>
 </body>
