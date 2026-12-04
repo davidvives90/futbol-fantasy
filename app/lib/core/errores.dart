@@ -26,12 +26,15 @@ class Errores {
   }
 
   /// Errores de negocio (los que lanza la base de datos con un mensaje para el usuario) no se registran.
-  static bool esperado(Object e) =>
+  static bool esperado(Object e, [StackTrace? s]) =>
+      // Fallo conocido de Flutter web al buscar el foco en pantallas que no se están dibujando: no afecta al uso
+      // (traza sin nombres en la web; desde la 0.9.103 las pestañas ocultas ya no reciben el foco)
+      (kIsWeb && '$e'.contains('RenderBox was not laid out')) ||
       (e is PostgrestException && (e.code == 'P0001' || e.code == '42501' || e.code == '23514' || e.code == '23505')) ||
       e is AuthException;
 
   static void registrar(Object e, [StackTrace? s]) {
-    if (!activo || esperado(e) || _enviados > 50) return;
+    if (!activo || esperado(e, s) || _enviados > 50) return;
     _enviados++;
     try {
       final c = Supabase.instance.client;

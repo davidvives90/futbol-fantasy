@@ -171,8 +171,11 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/fantasy/encuesta/:id',
         builder: (_, state) => EncuestaScreen(encuestaId: state.pathParameters['id']!),
       ),
-      StatefulShellRoute.indexedStack(
+      StatefulShellRoute(
         builder: (context, state, shell) => HomeShell(shell: shell),
+        // Como indexedStack, pero las pestañas que no se ven no reciben el foco: en la web, al volver a la ventana,
+        // Flutter buscaba el foco en pantallas sin dibujar y fallaba («RenderBox was not laid out»).
+        navigatorContainerBuilder: (context, shell, children) => _Pestanas(indice: shell.currentIndex, children: children),
         branches: [
           StatefulShellBranch(routes: [
             GoRoute(
@@ -213,3 +216,22 @@ final routerProvider = Provider<GoRouter>((ref) {
     ],
   );
 });
+
+
+class _Pestanas extends StatelessWidget {
+  const _Pestanas({required this.indice, required this.children});
+  final int indice;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => IndexedStack(
+        index: indice,
+        children: [
+          for (final (i, c) in children.indexed)
+            Offstage(
+              offstage: i != indice,
+              child: TickerMode(enabled: i == indice, child: ExcludeFocus(excluding: i != indice, child: c)),
+            ),
+        ],
+      );
+}
