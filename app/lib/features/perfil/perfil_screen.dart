@@ -9,6 +9,7 @@ import '../../core/ventajas.dart';
 import '../fantasy/tarjetas_jugador.dart';
 import '../partidos/agenda.dart';
 import '../../core/liga_activa.dart';
+import '../../core/guia_tactil.dart';
 import '../../core/push.dart';
 import '../../core/supabase.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show SignOutScope;
@@ -145,6 +146,15 @@ class PerfilCuerpo extends ConsumerWidget {
             trailing: const Icon(Icons.chevron_right),
             onTap: () => context.push('/master'),
           ),
+        Opcion(
+          icono: Icons.touch_app_outlined,
+          titulo: 'Ver la guía de primeros pasos',
+          texto: 'Te señalamos otra vez los botones principales',
+          onTap: () async {
+            await GuiaTactil.reiniciar(ref.read(prefsProvider));
+            if (context.mounted) context.go('/partidos');
+          },
+        ),
         Opcion(
           icono: Icons.lightbulb_outline,
           titulo: 'Cómo funciona',

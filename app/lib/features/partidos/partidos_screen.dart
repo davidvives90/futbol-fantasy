@@ -19,6 +19,8 @@ import '../../data/repos/post_partido_repo.dart';
 import '../shell/home_shell.dart';
 import 'agenda.dart';
 import 'primeros_pasos.dart';
+import '../../core/guia_tactil.dart';
+import '../onboarding/guias_tactiles.dart';
 import 'selector_asistencia.dart';
 import '../../core/guias.dart';
 import '../liga/marca_liga_screen.dart';
@@ -73,7 +75,12 @@ class _PartidosScreenState extends ConsumerState<PartidosScreen> {
     final partidos = ref.watch(partidosProvider(mi.liga.id));
     final t = Theme.of(context).textTheme;
 
-    return Scaffold(
+    return DisparadorGuia(
+      id: 'inicio',
+      ancla: 'inicio.calendario',
+      prefs: ref.read(prefsProvider),
+      pasos: () => pasosInicio(context),
+      child: Scaffold(
       // Inicio es de todas mis ligas: sin selector de liga arriba, solo el saludo
       appBar: LigaAppBar(titulo: _saludo(mi), actions: const [BotonGuia('inicio')]),
       floatingActionButton: mi.soyAdmin
@@ -112,7 +119,6 @@ class _PartidosScreenState extends ConsumerState<PartidosScreen> {
             // 0069: hueco abajo para que el botón «+» nunca tape el contador (10/10) de la última tarjeta
             return ListView(padding: EdgeInsets.only(bottom: 140 + MediaQuery.paddingOf(context).bottom), children: [
               if (ligas.length > 1) _SelectorLigaInicio(ligas: ligas, filtro: filtro),
-              const AvisoGuia('inicio'),
               if (unaLiga) PrimerosPasos(mi: mi),
               // Lo urgente arriba; luego mis partidos (de todas mis ligas o de la elegida)
               _Pendientes(mi: mi, soloLiga: filtro),
@@ -164,7 +170,7 @@ class _PartidosScreenState extends ConsumerState<PartidosScreen> {
           },
         ),
       ),
-    );
+    ));
   }
 }
 

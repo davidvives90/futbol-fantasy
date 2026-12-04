@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../core/analitica.dart';
+import '../../core/guia_tactil.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -145,7 +146,7 @@ class _AgendaPersonalState extends ConsumerState<AgendaPersonal> {
             ]),
           ),
           // Calendario: 2 semanas, un punto de color por partido
-          SizedBox(
+          GuiaObjetivo(id: 'inicio.calendario', child: SizedBox(
             height: 78,
             child: ListView.builder(
               scrollDirection: Axis.horizontal,
@@ -195,7 +196,7 @@ class _AgendaPersonalState extends ConsumerState<AgendaPersonal> {
                 );
               },
             ),
-          ),
+          )),
           if (citas.isEmpty)
             Padding(
               padding: const EdgeInsets.all(16),
@@ -421,7 +422,7 @@ class _TarjetaCita extends ConsumerWidget {
               ),
             ]),
           );
-    return Card(
+    return GuiaObjetivo(id: destacada ? 'inicio.tarjeta' : null, child: Card(
       margin: EdgeInsets.fromLTRB(16, destacada ? 8 : 6, 16, destacada ? 10 : 6),
       elevation: destacada ? 3 : null,
       clipBehavior: Clip.antiAlias,
@@ -566,7 +567,7 @@ class _TarjetaCita extends ConsumerWidget {
                   // 0071: el tiempo a la hora del partido y, si puede llover, «¿Se juega?»
                   TiempoCita(cita: cita),
                   const SizedBox(height: 8),
-                  acciones,
+                  GuiaObjetivo(id: destacada ? 'inicio.voy' : null, child: acciones),
                   // 0069: el admin ve cuántos no han respondido y les insiste con un toque
                   if (sinResponder > 0)
                     Padding(
@@ -599,7 +600,7 @@ class _TarjetaCita extends ConsumerWidget {
           ),
         ]),
       ),
-    );
+    ));
   }
 }
 

@@ -1,6 +1,5 @@
 ## Novedades
 
-- **Equipos**: si alguien entra o confirma cuando los equipos ya están hechos, va solo al equipo con menos jugadores. Siempre salen todos los convocados.
-- **Liga**: cabecera más sencilla, con el escudo, el nombre, el campo (y cómo llegar) y el precio.
-- **Web**: nueva portada y la web pública disponible en 9 idiomas (el idioma elegido también se usa en la app web).
-- Corregido un fallo de la versión web al volver a la pestaña del navegador.
+- **Guía de primeros pasos**: la primera vez que usas la app, la pantalla se oscurece y te señala con un círculo y una flecha los botones principales de Inicio, Liga y Fantasy, con una frase corta en cada uno.
+- **Partido de prueba**: al acabar la guía de Inicio puedes practicar en un partido de mentira (marcar «Voy», ver la lista, los equipos, votar y el precio) sin que cuente para nada.
+- Puedes repetir la guía cuando quieras desde **Mi perfil → Ver la guía de primeros pasos**.

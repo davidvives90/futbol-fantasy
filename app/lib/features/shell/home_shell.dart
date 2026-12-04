@@ -10,6 +10,7 @@ import '../../core/utils.dart';
 import '../../data/providers.dart';
 import '../auth/perfil_form_screen.dart';
 import '../onboarding/bienvenida.dart';
+import '../../core/guia_tactil.dart';
 import '../onboarding/onboarding_screen.dart';
 import 'notificaciones_screen.dart';
 import '../liga/marca_liga_screen.dart';
@@ -61,9 +62,8 @@ class _HomeShellState extends ConsumerState<HomeShell> {
     }
     if (ligas.value!.isEmpty) return const OnboardingScreen();
 
-    // Primer uso: 3 pantallas de bienvenida, una sola vez por móvil
-    mostrarBienvenidaSiToca(context, ref.read(prefsProvider),
-        fantasy: ref.read(ligaActualProvider)?.liga.fantasyActivo ?? true);
+    // 0095: primer uso en este móvil → guía táctil
+    mostrarBienvenidaSiToca(context, ref.read(prefsProvider));
 
     // Solo 3 pestañas: Inicio · Fantasy · Liga. Clasificación (rama 2) y Caja (rama 3) se abren desde Liga.
     // Con el Fantasy desactivado en la liga, su pestaña desaparece (rama 1 del shell).
@@ -102,8 +102,8 @@ class _HomeShellState extends ConsumerState<HomeShell> {
               destinations: [
                 for (final r in ramas)
                   NavigationRailDestination(
-                    icon: Icon(destinos[r].$1),
-                    selectedIcon: Icon(destinos[r].$2),
+                    icon: GuiaObjetivo(id: 'nav.${destinos[r].$3}', child: Icon(destinos[r].$1)),
+                    selectedIcon: GuiaObjetivo(id: 'nav.${destinos[r].$3}', child: Icon(destinos[r].$2)),
                     label: Text(tr(destinos[r].$3)),
                   ),
               ],
@@ -142,7 +142,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
           onDestinationSelected: ir,
           destinations: [
             for (final r in ramas)
-              NavigationDestination(icon: Icon(destinos[r].$1), selectedIcon: Icon(destinos[r].$2), label: tr(destinos[r].$3)),
+              NavigationDestination(icon: GuiaObjetivo(id: 'nav.${destinos[r].$3}', child: Icon(destinos[r].$1)), selectedIcon: GuiaObjetivo(id: 'nav.${destinos[r].$3}', child: Icon(destinos[r].$2)), label: tr(destinos[r].$3)),
           ],
         ),
       );
@@ -206,7 +206,7 @@ class LigaAppBar extends ConsumerWidget implements PreferredSizeWidget {
         ...?actions,
         // 0069: buscador global
         IconButton(tooltip: tr('Buscar'), icon: const Icon(Icons.search), onPressed: () => context.push('/buscar')),
-        const CampanaAvisos(),
+        const GuiaObjetivo(id: 'app.avisos', child: CampanaAvisos()),
         // Perfil: fuera de la barra inferior para dejarla en 5 destinos (guía de Material 3).
         if (mostrarPerfil)
           Padding(

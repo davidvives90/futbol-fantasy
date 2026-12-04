@@ -20,6 +20,8 @@ import '../../core/avatar.dart';
 import '../../core/info.dart';
 import '../../core/contactos.dart';
 import '../../core/ui.dart';
+import '../../core/guia_tactil.dart';
+import '../onboarding/guias_tactiles.dart';
 import '../perfil/perfil_screen.dart' show PerfilCuerpo;
 
 /// 0084: enlaces cortos, fáciles de leer en WhatsApp (pachangafantasy.com/i/K7M2QXA)
@@ -61,7 +63,7 @@ class LigaScreen extends ConsumerWidget {
           actions: [if (admin) BotonGestionar(onPressed: () => context.push('/liga/ajustes'))],
           bottom: TabBar(tabs: [
             Tab(icon: const Icon(Icons.groups_outlined), text: tr('Mi liga')),
-            Tab(icon: const Icon(Icons.person_outline), text: tr('Mi perfil')),
+            Tab(icon: const GuiaObjetivo(id: 'liga.perfil', child: Icon(Icons.person_outline)), text: tr('Mi perfil')),
           ]),
         ),
         body: TabBarView(children: [
@@ -82,33 +84,38 @@ class _MiLiga extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final liga = mi.liga;
     final miembros = ref.watch(miembrosProvider(liga.id));
-    return RefreshIndicator(
+    return DisparadorGuia(
+      id: 'liga',
+      ancla: 'liga.datos',
+      prefs: ref.read(prefsProvider),
+      pasos: pasosLiga,
+      child: RefreshIndicator(
         onRefresh: () async {
           ref.invalidate(miembrosProvider(liga.id));
           refrescarLigas(ref);
         },
         child: ListView(padding: const EdgeInsets.only(bottom: 32), children: [
-          _Datos(mi: mi),
+          GuiaObjetivo(id: 'liga.datos', child: _Datos(mi: mi)),
           _Accesos(mi: mi),
           const Seccion('La liga'),
-          Opcion(
+          GuiaObjetivo(id: 'liga.reglamento', child: Opcion(
             icono: Icons.gavel_outlined,
             titulo: 'Reglamento',
             texto: '${mi.liga.nombreModalidad}: cesión, saques, cambios, calzado…',
             onTap: () => context.push('/reglamento'),
-          ),
+          )),
           Opcion(
             icono: Icons.how_to_vote_outlined,
             titulo: 'Votaciones',
             texto: 'Lo que se decide entre todos',
             onTap: () => context.push('/votaciones'),
           ),
-          Opcion(
+          GuiaObjetivo(id: 'liga.asistencia', child: Opcion(
             icono: Icons.event_busy_outlined,
             titulo: 'Asistencia y bajas',
             texto: 'Quién viene, quién falta y quién está lesionado',
             onTap: () => context.push('/asistencia'),
-          ),
+          )),
           Opcion(
             icono: Icons.menu_book_outlined,
             titulo: 'Guía y normas de la liga',
@@ -143,7 +150,7 @@ class _MiLiga extends ConsumerWidget {
             ),
           ),
         ]),
-    );
+    ));
   }
 }
 
@@ -634,8 +641,8 @@ class _Accesos extends ConsumerWidget {
     final usaCaja = mi.soyAdmin || mi.liga.precioEstimado != null || miSaldo.abs() > 0.005;
     final cs = Theme.of(context).colorScheme;
     final t = Theme.of(context).textTheme;
-    Widget acceso(IconData icono, String titulo, String sub, String ruta, {Color? color}) => Expanded(
-          child: Card(
+    Widget acceso(IconData icono, String titulo, String sub, String ruta, {Color? color, String? guia}) => Expanded(
+          child: GuiaObjetivo(id: guia, child: Card(
             margin: const EdgeInsets.all(4),
             child: InkWell(
               borderRadius: BorderRadius.circular(12),
@@ -650,18 +657,19 @@ class _Accesos extends ConsumerWidget {
                 ]),
               ),
             ),
-          ),
+          )),
         );
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
       child: Row(children: [
-        acceso(Icons.leaderboard_outlined, 'Clasificación', tr('Puntos, goles y récords'), '/clasificacion'),
+        acceso(Icons.leaderboard_outlined, 'Clasificación', tr('Puntos, goles y récords'), '/clasificacion', guia: 'liga.clasificacion'),
         if (usaCaja)
           acceso(
             Icons.account_balance_wallet_outlined,
             'Caja',
             miSaldo < -0.005 ? trf('Debes {x}', {'x': euros(-miSaldo)}) : tr('Al día'),
             '/caja',
+            guia: 'liga.caja',
             color: miSaldo < -0.005 ? AppColores.of(context).aviso : null,
           ),
       ]),
