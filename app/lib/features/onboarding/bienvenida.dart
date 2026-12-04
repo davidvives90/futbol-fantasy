@@ -3,7 +3,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/guia_tactil.dart';
 import '../../core/guias.dart';
-import '../../core/ventajas.dart';
 
 const claveBienvenida = 'bienvenida_vista';
 
