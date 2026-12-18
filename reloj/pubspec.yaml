@@ -15,7 +15,7 @@ dependencies:
     path: ../paquetes/arbitro_core
 
 dev_dependencies:
-  flutter_launcher_icons: any
+  flutter_launcher_icons: ^0.14.1
   flutter_lints: ^4.0.0
 
 flutter:
