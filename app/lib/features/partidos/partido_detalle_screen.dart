@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../arbitro/arbitro_screen.dart';
 import '../../core/analitica.dart';
 import 'package:flutter/services.dart';
 import '../../core/liga_activa.dart';
@@ -74,6 +75,12 @@ class PartidoDetalleScreen extends ConsumerWidget {
               _MasAcciones(partido: p, mi: mi),
             ],
           ),
+          // 0095: modo árbitro el día del partido (y después, para pasar a limpio lo apuntado)
+          floatingActionButton: (e == EstadoPartido.equipos_hechos &&
+                      p.fechaHora.difference(DateTime.now()).inHours < 12) ||
+                  e == EstadoPartido.post_partido
+              ? BotonArbitro(partidoId: p.id)
+              : null,
           body: FasesPartido(
             key: ValueKey('${p.id}-${e.name}'),
             partido: p,

@@ -2,6 +2,7 @@
 //   POST {codigo}                    → enlace personal (pachangafantasy.com/i/<código>): entra como ese jugador.
 //   POST {voto}                      → enlace para votar un partido: devuelve la lista de jugadores para elegir.
 //   POST {voto, miembro_id}          → entra como el jugador elegido (debe haber jugado ese partido).
+//   POST {reloj}                     → 0095: código de 8 cifras que enseña el móvil; el reloj entra con esa cuenta.
 // Respuesta para entrar: {email, token} → la app hace verifyOTP(email, token, type: email), como con el código del correo.
 // Si la ficha es de alguien con cuenta de verdad (correo o Google), no se entra: {cuenta_real: true}.
 // verify_jwt = false: lo abre gente sin sesión. Lo protege el código y un límite de intentos por conexión.
@@ -65,6 +66,16 @@ Deno.serve(async (req) => {
     const codigo = String(body?.codigo ?? "").trim();
     const voto = String(body?.voto ?? "").trim();
     const miembro = String(body?.miembro_id ?? "").trim();
+
+    const reloj = String(body?.reloj ?? "").replace(/\D/g, "");
+    if (reloj) {
+      const { data: uid } = await sb.rpc("reloj_canjear", { p_codigo: reloj });
+      if (!uid) return json({ error: "codigo_no_valido" }, 404);
+      const { data: u } = await sb.auth.admin.getUserById(uid as string);
+      const email = u.user?.email;
+      if (!email) return json({ error: "sin_correo" }, 400);
+      return json(await entrar(email));
+    }
 
     if (codigo) {
       const { data: j } = await sb.rpc("acceso_jugador", { p_codigo: codigo });

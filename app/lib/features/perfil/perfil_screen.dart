@@ -10,6 +10,7 @@ import '../fantasy/tarjetas_jugador.dart';
 import '../partidos/agenda.dart';
 import '../../core/liga_activa.dart';
 import '../../core/guia_tactil.dart';
+import '../arbitro/arbitro_screen.dart' show vincularReloj;
 import '../../core/push.dart';
 import '../../core/supabase.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show SignOutScope;
@@ -146,6 +147,12 @@ class PerfilCuerpo extends ConsumerWidget {
             trailing: const Icon(Icons.chevron_right),
             onTap: () => context.push('/master'),
           ),
+        Opcion(
+          icono: Icons.watch_outlined,
+          titulo: 'Vincular reloj',
+          texto: 'Galaxy Watch y otros relojes Wear OS: modo árbitro en la muñeca',
+          onTap: () => vincularReloj(context),
+        ),
         Opcion(
           icono: Icons.touch_app_outlined,
           titulo: 'Ver la guía de primeros pasos',

@@ -1,0 +1,386 @@
+import 'dart:async';
+import 'dart:ui' show FontFeature;
+
+import 'package:arbitro_core/arbitro_core.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/idioma.dart';
+import '../../core/liga_activa.dart';
+import '../../core/supabase.dart';
+import '../../core/utils.dart';
+import '../../data/providers.dart';
+
+/// 0095: ¿puedo arbitrar este partido? (admin, árbitro designado o quien rellena el acta)
+final arbitroPuedoProvider = FutureProvider.autoDispose.family<bool, String>(
+    (ref, id) async => (await sb.rpc('arbitro_puedo', params: {'p_partido': id})) == true);
+
+/// Botón flotante «Modo árbitro» del partido, el día del partido.
+class BotonArbitro extends ConsumerWidget {
+  const BotonArbitro({super.key, required this.partidoId});
+  final String partidoId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (ref.watch(arbitroPuedoProvider(partidoId)).valueOrNull != true) return const SizedBox.shrink();
+    return FloatingActionButton.extended(
+      heroTag: 'arbitro',
+      onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => ArbitroScreen(partidoId: partidoId))),
+      icon: const Icon(Icons.sports),
+      label: Text(tr('Modo árbitro')),
+    );
+  }
+}
+
+/// Apuntar goles y asistencias durante el partido; al acabar, se envía el acta.
+class ArbitroScreen extends ConsumerStatefulWidget {
+  const ArbitroScreen({super.key, required this.partidoId});
+  final String partidoId;
+
+  @override
+  ConsumerState<ArbitroScreen> createState() => _ArbitroScreenState();
+}
+
+class _ArbitroScreenState extends ConsumerState<ArbitroScreen> {
+  late final SesionArbitro s = SesionArbitro(sb, ref.read(prefsProvider), widget.partidoId);
+  Timer? _reloj;
+
+  @override
+  void initState() {
+    super.initState();
+    s.addListener(_cambio);
+    s.cargar();
+    _reloj = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (!mounted) return;
+      if (s.finDeParte()) _avisoFinDeParte();
+      if (s.enMarcha) setState(() {});
+    });
+  }
+
+  void _cambio() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    _reloj?.cancel();
+    s.removeListener(_cambio);
+    s.dispose();
+    super.dispose();
+  }
+
+  Future<void> _avisoFinDeParte() async {
+    for (var i = 0; i < 3; i++) {
+      HapticFeedback.heavyImpact();
+      SystemSound.play(SystemSoundType.alert);
+      await Future.delayed(const Duration(milliseconds: 400));
+    }
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text(trf('Fin de la {p}ª parte ({m} min)', {'p': s.parte, 'm': s.minutosParte})),
+      duration: const Duration(seconds: 6),
+    ));
+  }
+
+  static String _mmss(Duration d) =>
+      '${d.inMinutes.toString().padLeft(2, '0')}:${(d.inSeconds % 60).toString().padLeft(2, '0')}';
+
+  /// Lista de jugadores para elegir. Devuelve el id, o una de las claves especiales ('_nose', '_autogol', '_sin').
+  Future<String?> _elegir(String titulo, List<(String, String, IconData?)> opciones) => showModalBottomSheet<String>(
+        context: context,
+        showDragHandle: true,
+        isScrollControlled: true,
+        builder: (c) => SafeArea(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(c).height * 0.8),
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+                child: Text(titulo, style: Theme.of(c).textTheme.titleLarge),
+              ),
+              Flexible(
+                child: ListView(shrinkWrap: true, children: [
+                  for (final o in opciones)
+                    ListTile(
+                      leading: Icon(o.$3 ?? Icons.person_outline),
+                      title: Text(o.$2, style: const TextStyle(fontSize: 18)),
+                      onTap: () => Navigator.pop(c, o.$1),
+                    ),
+                ]),
+              ),
+            ]),
+          ),
+        ),
+      );
+
+  Future<void> _gol(int equipo) async {
+    final d = s.datos!;
+    final e = s.actual!;
+    final rival = e.local == equipo ? e.visitante : e.local;
+    final nombre = d.equipo(equipo).nombre;
+    final r = await _elegir(trf('Gol de {e}: ¿quién marcó?', {'e': nombre}), [
+      for (final j in d.de(equipo)) (j.id, j.etiqueta, Icons.sports_soccer),
+      ('_nose', tr('No sé quién'), Icons.help_outline),
+      ('_autogol', tr('Autogol de un rival'), Icons.swap_horiz),
+    ]);
+    if (r == null || !mounted) return;
+    var tipo = 'gol';
+    String? autor;
+    if (r == '_autogol') {
+      final a = await _elegir(tr('Autogol: ¿de quién?'), [
+        for (final j in d.de(rival)) (j.id, j.etiqueta, null),
+        ('_nose', tr('No sé quién'), Icons.help_outline),
+      ]);
+      if (a == null) return;
+      tipo = 'autogol';
+      autor = a == '_nose' ? null : a;
+    } else {
+      autor = r == '_nose' ? null : r;
+    }
+    String? asis;
+    if (tipo == 'gol' && mounted) {
+      final a = await _elegir(tr('¿Quién dio la asistencia?'), [
+        ('_sin', tr('Sin asistencia'), Icons.block),
+        for (final j in d.de(equipo).where((j) => j.id != autor)) (j.id, j.etiqueta, Icons.assistant_direction_outlined),
+      ]);
+      asis = (a == null || a == '_sin') ? null : a;
+    }
+    final ev = s.anotar(equipo: equipo, tipo: tipo, autorId: autor, asistenteId: asis);
+    HapticFeedback.mediumImpact();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text(s.describir(ev)),
+      action: SnackBarAction(label: tr('Deshacer'), onPressed: () => s.borrar(ev)),
+    ));
+  }
+
+  Future<void> _cambiarMinutos() async {
+    final m = await _elegir(tr('Minutos por parte'), [
+      for (final x in const [10, 15, 20, 25, 30, 35, 40, 45]) ('$x', '$x min', Icons.timer_outlined),
+    ]);
+    if (m != null) s.cambiarMinutosParte(int.parse(m));
+  }
+
+  Future<void> _enviar() async {
+    final d = s.datos!;
+    final resumen = [
+      for (final e in d.encuentros.where((e) => s.seguidos.contains(e.n) || !s.variosEncuentros))
+        '${d.equipo(e.local).nombre} ${s.goles(e.local, n: e.n)} – ${s.goles(e.visitante, n: e.n)} ${d.equipo(e.visitante).nombre}'
+    ].join('\n');
+    if (!await confirmar(
+        context,
+        tr('Terminar y enviar acta'),
+        '$resumen\n\n${tr(d.oficial ? 'El resultado, los goles y las asistencias quedan fijados en el acta. Después, cada uno vota al mejor.' : 'Se envía como tu parte del acta. Después, cada uno vota al mejor.')}',
+        accion: tr('Enviar'))) {
+      return;
+    }
+    try {
+      await s.enviar();
+      ref.invalidate(partidoProvider(widget.partidoId));
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('Acta enviada'))));
+      Navigator.of(context).pop();
+    } catch (e) {
+      if (mounted) mostrarError(context, SesionArbitro.mensaje(e));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final cs = Theme.of(context).colorScheme;
+    final d = s.datos;
+    final e = s.actual;
+    Widget cuerpo;
+    if (s.cargando) {
+      cuerpo = const Cargando();
+    } else if (d == null) {
+      cuerpo = ErrorVista(s.error ?? tr('No se ha podido cargar el partido'), onRetry: s.cargar);
+    } else if (e == null) {
+      cuerpo = Vacio(tr('Faltan los encuentros: haz los equipos antes de arbitrar.'));
+    } else {
+      final ultimo = s.ultimo;
+      cuerpo = ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 24), children: [
+        if (s.variosEncuentros)
+          Wrap(spacing: 8, children: [
+            for (final x in d.encuentros)
+              ChoiceChip(
+                label: Text('${x.n}. ${d.equipo(x.local).nombre} – ${d.equipo(x.visitante).nombre}'),
+                selected: x.n == s.encuentro,
+                onSelected: (_) => s.elegirEncuentro(x.n),
+              ),
+          ]),
+        // Cronómetro
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
+            child: Row(children: [
+              Expanded(
+                child: InkWell(
+                  onTap: _cambiarMinutos,
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(_mmss(s.tiempo),
+                        style: t.displaySmall?.copyWith(fontWeight: FontWeight.w800, fontFeatures: const [FontFeature.tabularFigures()])),
+                    Text(trf('{p}ª parte · {m} min', {'p': s.parte, 'm': s.minutosParte}),
+                        style: t.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
+                  ]),
+                ),
+              ),
+              IconButton.filled(
+                iconSize: 32,
+                tooltip: tr(s.enMarcha ? 'Parar' : 'Empezar'),
+                onPressed: s.arrancarOParar,
+                icon: Icon(s.enMarcha ? Icons.pause : Icons.play_arrow),
+              ),
+              const SizedBox(width: 4),
+              TextButton(onPressed: s.siguienteParte, child: Text(tr('Siguiente parte'))),
+            ]),
+          ),
+        ),
+        const SizedBox(height: 8),
+        // Marcador: un toque en un equipo = gol
+        SizedBox(
+          height: 190,
+          child: Row(children: [
+            Expanded(child: _Panel(equipo: d.equipo(e.local), goles: s.goles(e.local), onTap: () => _gol(e.local))),
+            const SizedBox(width: 10),
+            Expanded(child: _Panel(equipo: d.equipo(e.visitante), goles: s.goles(e.visitante), onTap: () => _gol(e.visitante))),
+          ]),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Text(tr('Toca un equipo para apuntar un gol'),
+              textAlign: TextAlign.center, style: t.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
+        ),
+        if (ultimo != null)
+          Card(
+            color: cs.secondaryContainer,
+            child: ListTile(
+              leading: const Icon(Icons.history),
+              title: Text(s.describir(ultimo)),
+              subtitle: ultimo.minuto == null ? null : Text(trf('Minuto {m}', {'m': ultimo.minuto!})),
+              trailing: TextButton.icon(onPressed: s.deshacer, icon: const Icon(Icons.undo), label: Text(tr('Deshacer'))),
+            ),
+          ),
+        for (final x in s.delEncuentro.skip(1))
+          ListTile(
+            dense: true,
+            leading: CircleAvatar(radius: 10, backgroundColor: Color(d.equipo(x.equipo).color)),
+            title: Text(s.describir(x)),
+            subtitle: x.minuto == null ? null : Text(trf('Minuto {m}', {'m': x.minuto!})),
+            trailing: IconButton(
+              tooltip: tr('Borrar'),
+              icon: const Icon(Icons.delete_outline),
+              onPressed: () async {
+                if (await confirmar(context, tr('Borrar'), s.describir(x), accion: tr('Borrar'))) s.borrar(x);
+              },
+            ),
+          ),
+        if (s.pendientes > 0)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Row(children: [
+              Icon(Icons.cloud_off, size: 18, color: cs.onSurfaceVariant),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(trf('{n} sin subir: se guardan en el móvil y se suben al volver la cobertura.', {'n': s.pendientes}),
+                    style: t.bodySmall),
+              ),
+            ]),
+          ),
+        if (!d.oficial)
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: Text(
+                tr('Lo que apuntes se envía como tu parte del acta. Si el admin te nombra árbitro, tu acta será la oficial.'),
+                style: t.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
+          ),
+      ]);
+    }
+    return Scaffold(
+      appBar: AppBar(title: Text(tr('Modo árbitro'))),
+      body: cuerpo,
+      bottomNavigationBar: d == null || e == null
+          ? null
+          : SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+                child: FilledButton.icon(
+                  style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+                  onPressed: s.enviando ? null : _enviar,
+                  icon: s.enviando
+                      ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                      : const Icon(Icons.flag_outlined),
+                  label: Text(tr('Terminar y enviar acta')),
+                ),
+              ),
+            ),
+    );
+  }
+}
+
+class _Panel extends StatelessWidget {
+  const _Panel({required this.equipo, required this.goles, required this.onTap});
+  final EquipoArbitro equipo;
+  final int goles;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final fondo = Color(equipo.color);
+    final texto = fondo.computeLuminance() > 0.5 ? Colors.black : Colors.white;
+    return Material(
+      color: fondo,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+          Text(equipo.nombre,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(color: texto, fontSize: 18, fontWeight: FontWeight.w700)),
+          Text('$goles', style: TextStyle(color: texto, fontSize: 72, fontWeight: FontWeight.w900, height: 1.1)),
+          Icon(Icons.add_circle_outline, color: texto.withValues(alpha: 0.7)),
+        ]),
+      ),
+    );
+  }
+}
+
+/// 0095: código de 8 cifras para entrar en el reloj con esta cuenta.
+Future<void> vincularReloj(BuildContext context) async {
+  String? codigo;
+  Object? error;
+  try {
+    codigo = (await sb.rpc('reloj_codigo')) as String?;
+  } catch (e) {
+    error = e;
+  }
+  if (!context.mounted) return;
+  if (codigo == null) {
+    mostrarError(context, error ?? tr('No se ha podido crear el código'));
+    return;
+  }
+  final t = Theme.of(context).textTheme;
+  await showDialog<void>(
+    context: context,
+    builder: (c) => AlertDialog(
+      icon: const Icon(Icons.watch_outlined),
+      title: Text(tr('Vincular reloj')),
+      content: Column(mainAxisSize: MainAxisSize.min, children: [
+        Text(tr('Abre Pachanga Fantasy en el reloj y escribe este código:'), textAlign: TextAlign.center),
+        const SizedBox(height: 16),
+        SelectableText('${codigo!.substring(0, 4)} ${codigo.substring(4)}',
+            style: t.displaySmall?.copyWith(fontWeight: FontWeight.w800, letterSpacing: 4)),
+        const SizedBox(height: 12),
+        Text(tr('Caduca en 10 minutos y solo sirve una vez.'), style: t.bodySmall, textAlign: TextAlign.center),
+      ]),
+      actions: [TextButton(onPressed: () => Navigator.pop(c), child: Text(tr('Hecho')))],
+    ),
+  );
+}

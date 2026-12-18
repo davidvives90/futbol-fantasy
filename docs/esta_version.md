@@ -1,5 +1,5 @@
 ## Novedades
 
-- **Guía de primeros pasos**: la primera vez que usas la app, la pantalla se oscurece y te señala con un círculo y una flecha los botones principales de Inicio, Liga y Fantasy, con una frase corta en cada uno.
-- **Partido de prueba**: al acabar la guía de Inicio puedes practicar en un partido de mentira (marcar «Voy», ver la lista, los equipos, votar y el precio) sin que cuente para nada.
-- Puedes repetir la guía cuando quieras desde **Mi perfil → Ver la guía de primeros pasos**.
+- **Modo árbitro**: en el partido, el día que se juega, sale el botón «Modo árbitro». Un toque en un equipo apunta un gol; después eliges quién marcó y quién dio la asistencia (o «no sé quién» / autogol). Con cronómetro, aviso al acabar cada parte y botón de deshacer. Funciona sin cobertura: lo sube cuando vuelve.
+- Al terminar, «Terminar y enviar acta» da el partido por jugado y rellena el acta. Si arbitra el admin o el árbitro de la liga, el resultado, los goles y las asistencias quedan fijados; los demás solo votan al mejor.
+- **App para el reloj (Galaxy Watch 4 o posterior, Wear OS)**: el mismo modo árbitro en la muñeca. Se vincula desde **Mi perfil → Vincular reloj** con un código de 8 cifras.

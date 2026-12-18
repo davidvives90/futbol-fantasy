@@ -227,6 +227,7 @@ jobs:
             fi
             echo
             echo "**Descarga:** PachangaFantasy-0.9.${{ github.run_number }}.apk (abajo, en «Assets»)."
+            echo "**Reloj (Wear OS):** PachangaFantasy-Reloj-0.9.${{ github.run_number }}.apk"
           } > notas_version.md
           cat notas_version.md
 
@@ -239,6 +240,45 @@ jobs:
           files: PachangaFantasy-0.9.${{ github.run_number }}.apk
           prerelease: false
           make_latest: true
+
+  reloj:
+    # 0095: app del reloj (Wear OS, Galaxy Watch 4 o posterior). Se añade a la misma versión publicada.
+    needs: apk
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: reloj
+    env:
+      SUPABASE_URL: ${{ vars.SUPABASE_URL || 'https://wyybdsxnmxgfntyrzjmq.supabase.co' }}
+      SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY || 'sb_publishable_nbc_WP9tz7KfkMSKioXptg_QQNtjTlu' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: bash ../ci/preparar_reloj.sh
+      - name: Clave de depuración fija (las versiones nuevas se instalan encima)
+        run: mkdir -p ~/.android && cp ../ci/debug.keystore ~/.android/debug.keystore
+      - name: Compilar APK del reloj
+        run: >
+          flutter build apk --release
+          --dart-define=SUPABASE_URL=$SUPABASE_URL
+          --dart-define=SUPABASE_ANON_KEY=$SUPABASE_ANON_KEY
+          --build-name=0.9.${{ github.run_number }}
+          --build-number=${{ github.run_number }}
+      - name: Renombrar
+        working-directory: .
+        run: cp reloj/build/app/outputs/flutter-apk/app-release.apk PachangaFantasy-Reloj-0.9.${{ github.run_number }}.apk
+      - name: Añadir a la versión publicada
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v0.9.${{ github.run_number }}
+          files: PachangaFantasy-Reloj-0.9.${{ github.run_number }}.apk
 
   web:
     # Versión web (para iPhone/iPad y ordenador). Se publica en GitHub Pages (rama gh-pages).
