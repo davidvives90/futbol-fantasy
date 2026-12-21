@@ -171,6 +171,7 @@ class Liga {
     this.multaBajaTarde = 0,
     this.plazasFijas,
     this.modoValoracion = 'rapida',
+    this.soloMejor = false,
     this.puntosPodio = const [5, 3, 1],
     this.equipaciones = Equipacion.porDefecto,
     this.normas,
@@ -317,10 +318,13 @@ class Liga {
 
   /// v0.3b: 'rapida' (una nota general por compañero) | 'detallada' (nota por aspecto).
   final String modoValoracion;
+  final bool soloMejor;
 
   /// 0053: puntos de votación del podio (1.º, 2.º, 3.º) en modo 'podio'.
   final List<int> puntosPodio;
   bool get votaPodio => modoValoracion == 'podio';
+  /// 0097: en modo podio, cada jugador vota solo al mejor del partido.
+  bool get votaSoloMejor => votaPodio && soloMejor;
   bool get valoracionDetallada => valoracionAvanzada && modoValoracion == 'detallada';
 
   // ---- v0.3: convocatoria con fijos y cobro ----
@@ -400,6 +404,7 @@ class Liga {
       multaBajaTarde: toDouble(m['multa_baja_tarde']) ?? 0,
       plazasFijas: m['plazas_fijas'] == null ? null : toInt(m['plazas_fijas']),
       modoValoracion: (m['modo_valoracion'] ?? 'rapida') as String,
+      soloMejor: (m['solo_mejor'] ?? false) as bool,
       puntosPodio: m['puntos_podio'] is List && (m['puntos_podio'] as List).length == 3
           ? [for (final x in m['puntos_podio'] as List) toInt(x)]
           : const [5, 3, 1],
@@ -1223,6 +1228,8 @@ Map<String, dynamic> ajustesNivel(String nivel, [Map<String, dynamic> extra = co
             'prediccion_activa': false,
             'valoracion_avanzada': false,
             'modo_valoracion': 'podio',
+            'solo_mejor': true,
+            'quien_rellena': 'arbitro',
             'cesiones_activas': false,
             'modo_equipos': 'automatico',
           },
@@ -1232,6 +1239,7 @@ Map<String, dynamic> ajustesNivel(String nivel, [Map<String, dynamic> extra = co
             'prediccion_activa': true,
             'valoracion_avanzada': true,
             'modo_valoracion': 'detallada',
+            'solo_mejor': false,
             'cesiones_activas': true,
             'modo_equipos': 'admin',
             'modo_copias': 'rareza',
@@ -1250,7 +1258,10 @@ Map<String, dynamic> ajustesNivel(String nivel, [Map<String, dynamic> extra = co
             'fantasy_sencillo': true,
             'prediccion_activa': true,
             'valoracion_avanzada': false,
-            'modo_valoracion': 'rapida',
+            // 0097: el acta la rellena una persona y los demás solo votan al mejor
+            'modo_valoracion': 'podio',
+            'solo_mejor': true,
+            'quien_rellena': 'arbitro',
             'cesiones_activas': false,
             'modo_equipos': 'automatico',
             'modo_copias': 'clasico',
@@ -1271,7 +1282,7 @@ Map<String, dynamic> ajustesNivel(String nivel, [Map<String, dynamic> extra = co
 /// cambiar el tipo de mercado o las copias a mitad de temporada rompería las plantillas.
 Map<String, dynamic> ajustesNivelEnMarcha(String nivel) => {
       for (final e in ajustesNivel(nivel).entries)
-        if (!const {'modo_inicio', 'modo_copias', 'porra_activa', 'porra_modo', 'porra_modulos', 'fantasy_sencillo'}.contains(e.key))
+        if (!const {'modo_inicio', 'modo_copias', 'porra_activa', 'porra_modo', 'porra_modulos', 'fantasy_sencillo', 'quien_rellena'}.contains(e.key))
           e.key: e.value,
     };
 
@@ -1301,7 +1312,7 @@ const modosConvocatoria = <(String, String, String)>[
 
 /// 0050: quién rellena el acta del post-partido (resultado, goles y asistencias).
 const modosActa = <(String, String, String)>[
-  ('jugadores', 'Todos los que jugaron', 'Cada uno pone lo que vio y la app cruza los partes. Lo más fiable.'),
-  ('arbitro', 'El árbitro', 'Solo una persona rellena el acta y vale lo que ponga. Los demás solo ponen notas.'),
+  ('arbitro', 'Una persona', 'El administrador o quien elijas (también quien lleve el reloj). Los demás solo votan al mejor.'),
+  ('jugadores', 'Todos los que jugaron', 'Cada uno pone lo que vio y la app cruza los partes.'),
   ('capitanes', 'Los capitanes', 'El capitán de cada equipo rellena el acta. Los demás solo ponen notas.'),
 ];

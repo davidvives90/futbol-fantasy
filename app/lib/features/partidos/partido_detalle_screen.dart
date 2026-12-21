@@ -10,6 +10,7 @@ import '../../core/calendario.dart';
 import '../../core/compartir.dart';
 import '../../core/utils.dart';
 import '../../core/ui.dart';
+import '../../core/avatar.dart';
 import '../../data/models.dart';
 import '../../data/repos/fantasy_repo.dart';
 import '../../data/providers.dart';
@@ -361,6 +362,9 @@ Future<void> mostrarGestionPartido(BuildContext context, Partido partido) async 
       ('coste', Icons.euro, partido.conLuz ? 'Coste del partido (con luz)' : 'Coste del partido (luz y extras)', false),
     if (e == EstadoPartido.equipos_hechos) ('jugado', Icons.sports_score, 'Partido jugado: cobrar y abrir post-partido', false),
     if (e == EstadoPartido.post_partido) ('cerrar', Icons.lock_outline, 'Cerrar partido (calcula todo)', false),
+    // 0097: quién rellena el acta de ESTE partido (p. ej. quien lleve el reloj)
+    if (e != EstadoPartido.cancelado && e != EstadoPartido.cerrado)
+      ('acta', Icons.sports, 'Quién rellena el acta de este partido', false),
     if (e.antesDeJugar)
       ('evento', Icons.bolt_outlined, partido.eventoEspecial == null ? 'Jornada especial (doble puntuación…)' : 'Cambiar jornada especial', false),
     if (e.antesDeJugar) ('cancelar', Icons.event_busy_outlined, 'Cancelar partido', true),
@@ -450,6 +454,49 @@ Future<void> mostrarGestionPartido(BuildContext context, Partido partido) async 
             await ejecutar(context,
                 () => FantasyRepo.fijarEventoEspecial(partido.id, evento == 'ninguno' ? null : evento),
                 ok: evento == 'ninguno' ? tr('Jornada normal') : tr('Jornada especial activada: se ha avisado a la liga'));
+          case 'acta':
+            final miembros = container.read(miembrosPorIdProvider(partido.ligaId)).values
+                .where((m) => m.estado == EstadoMiembro.activo)
+                .toList()
+              ..sort((a, b) => a.nombre.toLowerCase().compareTo(b.nombre.toLowerCase()));
+            const liga = '__liga__';
+            final r = await showModalBottomSheet<String>(
+              context: context,
+              showDragHandle: true,
+              isScrollControlled: true,
+              builder: (c) => SafeArea(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(maxHeight: MediaQuery.of(c).size.height * 0.75),
+                  child: ListView(shrinkWrap: true, children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
+                      child: Tx('¿Quién rellena el acta?', style: Theme.of(c).textTheme.titleLarge),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+                      child: Tx('Pone el resultado, los goles y las asistencias (también desde el reloj). Los demás solo votan al mejor.',
+                          style: Theme.of(c).textTheme.bodySmall),
+                    ),
+                    ListTile(
+                      leading: const Icon(Icons.groups_outlined),
+                      title: const Tx('Lo de siempre en la liga'),
+                      selected: partido.arbitroId == null,
+                      onTap: () => Navigator.pop(c, liga),
+                    ),
+                    for (final m in miembros)
+                      ListTile(
+                        leading: AvatarMiembro(m, radio: 16),
+                        title: Text(m.nombre),
+                        selected: partido.arbitroId == m.id,
+                        onTap: () => Navigator.pop(c, m.id),
+                      ),
+                  ]),
+                ),
+              ),
+            );
+            if (r == null || !context.mounted) return;
+            await ejecutar(context, () => PartidosRepo.actualizar(partido.id, {'arbitro_id': r == liga ? null : r}),
+                ok: 'Guardado');
           case 'cancelar':
             if (await confirmar(context, 'Cancelar partido', '¿Seguro? Se avisará a los inscritos.', accion: 'Cancelar partido', tipo: TipoConfirmacion.peligro)) {
               if (context.mounted) {

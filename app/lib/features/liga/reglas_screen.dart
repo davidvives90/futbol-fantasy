@@ -189,7 +189,11 @@ class _ModoValoracion extends ConsumerWidget {
   const _ModoValoracion();
 
   Future<void> _cambiar(BuildContext context, WidgetRef ref, MiLiga mi, String modo) async {
-    final ok = await ejecutar(context, () => LigasRepo.actualizarLiga(mi.liga.id, {'modo_valoracion': modo}),
+    // 0097: «mejor» = podio con un único voto
+    final datos = modo == 'mejor'
+        ? {'modo_valoracion': 'podio', 'solo_mejor': true}
+        : {'modo_valoracion': modo, 'solo_mejor': false};
+    final ok = await ejecutar(context, () => LigasRepo.actualizarLiga(mi.liga.id, datos),
         ok: tr('Votación cambiada'));
     if (ok) ref.invalidate(misLigasProvider);
   }
@@ -232,9 +236,12 @@ class _ModoValoracion extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final mi = ref.watch(ligaActualProvider);
     if (mi == null) return const SizedBox.shrink();
-    final modo = mi.liga.modoValoracion == 'detallada' && !mi.liga.valoracionAvanzada ? 'rapida' : mi.liga.modoValoracion;
+    final modo = mi.liga.votaSoloMejor
+        ? 'mejor'
+        : (mi.liga.modoValoracion == 'detallada' && !mi.liga.valoracionAvanzada ? 'rapida' : mi.liga.modoValoracion);
     final opciones = [
-      ('podio', 'Podio Top 3 (recomendado)', 'Cada uno elige a los 3 mejores por orden. Rápido: 3 toques.'),
+      ('mejor', 'Solo el mejor (recomendado)', 'Cada uno vota al mejor del partido. Un toque.'),
+      ('podio', 'Podio Top 3', 'Cada uno elige a los 3 mejores por orden. 3 toques.'),
       ('rapida', 'Notas del 1 al 5', 'Una nota a cada compañero (3 = normal) y estrella MVP.'),
       if (mi.liga.valoracionAvanzada) ('detallada', 'Detallada por aspectos', 'Nota del 1 al 5 en cada aspecto (más lento).'),
     ];

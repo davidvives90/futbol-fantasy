@@ -395,7 +395,9 @@ class _PostPartidoTabState extends ConsumerState<PostPartidoTab> {
                 ? '¡Listo! Ya has enviado el resultado y tus notas.'
                 : hagoActa
                     ? '¡Listo! Ya has enviado el acta.'
-                    : '¡Listo! Ya has enviado tus notas.',
+                    : widget.mi.liga.votaSoloMejor
+                        ? '¡Listo! Ya has votado al mejor.'
+                        : '¡Listo! Ya has enviado tus notas.',
             textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleMedium),
         const SizedBox(height: 4),
         if (numReportes != null && modoActa == 'jugadores')
@@ -502,9 +504,11 @@ class _PostPartidoTabState extends ConsumerState<PostPartidoTab> {
               child: ListTile(
                 leading: const Icon(Icons.assignment_outlined),
                 title: Tx(modoActa == 'arbitro'
-                    ? 'El resultado y los goles los pone el árbitro'
+                    ? 'El resultado y los goles los pone una persona'
                     : 'El resultado y los goles los ponen los capitanes'),
-                subtitle: const Tx('Tú solo pones las notas de tus compañeros.'),
+                subtitle: Tx(widget.mi.liga.votaSoloMejor
+                    ? 'Tú solo votas al mejor del partido.'
+                    : 'Tú solo pones las notas de tus compañeros.'),
               ),
             ),
           if (hagoActa) ...[
@@ -622,7 +626,61 @@ class _PostPartidoTabState extends ConsumerState<PostPartidoTab> {
           ],
 
           // ───── 3. Podio (modo Top 3): solo quien jugó
-          if (asisto && esPodio) ...[
+          // 0097: solo el mejor del partido, a un toque (sin 2.º ni 3.º)
+          if (asisto && esPodio && widget.mi.liga.soloMejor) ...[
+            _Titulo(hagoActa ? '3' : '1', '¿Quién fue el mejor?'),
+            Text(tr('Un voto. No puedes votarte. El más votado es el MVP.'),
+                style: t.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
+            const SizedBox(height: 12),
+            GridView.count(
+              crossAxisCount: 3,
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              mainAxisSpacing: 10,
+              crossAxisSpacing: 10,
+              childAspectRatio: 0.9,
+              children: [
+                for (final a in companeros)
+                  Builder(builder: (context) {
+                    final sel = b.podio[0] == a.miembroId;
+                    return InkWell(
+                      borderRadius: BorderRadius.circular(18),
+                      onTap: () {
+                        HapticFeedback.selectionClick();
+                        setState(() {
+                          b.podio[0] = sel ? null : a.miembroId;
+                          b.podio[1] = null;
+                          b.podio[2] = null;
+                        });
+                      },
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 180),
+                        decoration: BoxDecoration(
+                          color: sel ? cs.primary : cs.surface,
+                          borderRadius: BorderRadius.circular(18),
+                          border: Border.all(color: sel ? cs.primary : cs.outlineVariant),
+                        ),
+                        padding: const EdgeInsets.all(8),
+                        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                          Stack(clipBehavior: Clip.none, children: [
+                            AvatarMiembro(miembros[a.miembroId], radio: 24),
+                            Positioned(right: -2, bottom: -2, child: PuntoEquipo(a.equipo!)),
+                          ]),
+                          const SizedBox(height: 8),
+                          Text(miembros[a.miembroId]?.nombre.split(' ').first ?? '…',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: t.labelLarge?.copyWith(
+                                  color: sel ? cs.onPrimary : null, fontWeight: sel ? FontWeight.w800 : null)),
+                          if (sel) Icon(Icons.star_rounded, size: 18, color: cs.onPrimary),
+                        ]),
+                      ),
+                    );
+                  }),
+              ],
+            ),
+          ],
+          if (asisto && esPodio && !widget.mi.liga.soloMejor) ...[
             _Titulo(hagoActa ? '3' : '1', 'Los 3 mejores del partido', ayuda: Ayuda.podio),
             Text(
               trf('Elige por orden. 1.º = {a} pts, 2.º = {b}, 3.º = {c}. No puedes votarte. El que más sume es el MVP.', {

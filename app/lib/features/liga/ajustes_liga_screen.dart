@@ -263,7 +263,7 @@ class _AjustesLigaScreenState extends ConsumerState<AjustesLigaScreen> {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Tx('Quién rellena el acta', style: Theme.of(c).textTheme.titleLarge),
               const SizedBox(height: 4),
-              Tx('El acta es el resultado, los goles y las asistencias. Las notas y el MVP los ponen siempre todos los que jugaron.',
+              Tx('El acta es el resultado, los goles y las asistencias. El voto al mejor lo ponen siempre todos los que jugaron.',
                   style: Theme.of(c).textTheme.bodySmall),
             ]),
           ),
@@ -296,12 +296,12 @@ class _AjustesLigaScreenState extends ConsumerState<AjustesLigaScreen> {
             child: ListView(shrinkWrap: true, children: [
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-                child: Tx('¿Quién es el árbitro?', style: Theme.of(c).textTheme.titleLarge),
+                child: Tx('¿Quién rellena el acta?', style: Theme.of(c).textTheme.titleLarge),
               ),
               ListTile(
                 leading: const Icon(Icons.admin_panel_settings_outlined),
                 title: const Tx('El administrador'),
-                subtitle: const Tx('Si no eliges a nadie, rellena el acta el administrador.'),
+                subtitle: const Tx('Siempre el administrador. En cada partido puedes elegir a otra persona (p. ej. quien lleve el reloj).'),
                 selected: arbitro == null,
                 onTap: () => Navigator.pop(c, admin),
               ),
