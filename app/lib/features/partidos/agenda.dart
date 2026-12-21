@@ -110,9 +110,6 @@ class AgendaPersonal extends ConsumerStatefulWidget {
 }
 
 class _AgendaPersonalState extends ConsumerState<AgendaPersonal> {
-  final _claves = <String, GlobalKey>{};
-  DateTime? _dia;
-
   @override
   Widget build(BuildContext context) {
     final agenda = ref.watch(agendaProvider);
@@ -124,97 +121,36 @@ class _AgendaPersonalState extends ConsumerState<AgendaPersonal> {
     }
 
     final t = Theme.of(context).textTheme;
+    final cs = Theme.of(context).colorScheme;
     return agenda.when(
       loading: () => const Padding(padding: EdgeInsets.all(16), child: Cargando(filas: 2)),
       error: (e, _) => ErrorVista(e, onRetry: () => ref.invalidate(agendaProvider)),
       data: (todas) {
         _actualizarWidget(todas); // el widget de la pantalla de inicio del móvil siempre con todas
         final citas = widget.ligaId == null ? todas : todas.where((c) => c.ligaId == widget.ligaId).toList();
-        final hoy = DateTime.now();
-        final dias = [for (var i = 0; i < 14; i++) DateTime(hoy.year, hoy.month, hoy.day + i)];
-        bool mismoDia(DateTime a, DateTime b) => a.year == b.year && a.month == b.month && a.day == b.day;
-        final visibles = _dia == null ? citas : citas.where((c) => mismoDia(c.fecha, _dia!)).toList();
         final variasLigas = citas.map((c) => c.ligaId).toSet().length > 1 || ligas.length > 1;
-
-        return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        if (citas.isEmpty) {
+          return Padding(
+            padding: const EdgeInsets.all(16),
+            child: Vacio(
+              'Cuando haya partido en alguna de tus ligas, lo verás aquí con un toque para apuntarte.',
+              titulo: 'Sin partidos a la vista',
+              icono: Icons.event_available,
+            ),
+          );
+        }
+        // 0097: solo el partido que toca. De las demás ligas, solo su siguiente partido (más pequeño).
+        final primera = citas.first;
+        final vistas = {primera.ligaId};
+        final otras = [for (final c in citas) if (vistas.add(c.ligaId)) c];
+        return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          TarjetaProximo(cita: primera, mostrarLiga: variasLigas),
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-            child: Row(children: [
-              Expanded(child: Text(tr('Mis partidos'), style: t.titleLarge?.copyWith(fontWeight: FontWeight.w800))),
-              if (_dia != null)
-                TextButton(onPressed: () => setState(() => _dia = null), child: Text(tr('Ver todos'))),
-            ]),
+            padding: const EdgeInsets.fromLTRB(32, 4, 32, 8),
+            child: Text(tr('Cuando acabe este partido se abrirá el siguiente. Te avisamos.'),
+                textAlign: TextAlign.center, style: t.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
           ),
-          // Calendario: 2 semanas, un punto de color por partido
-          GuiaObjetivo(id: 'inicio.calendario', child: SizedBox(
-            height: 78,
-            child: ListView.builder(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              itemCount: dias.length,
-              itemBuilder: (context, i) {
-                final d = dias[i];
-                final delDia = citas.where((c) => mismoDia(c.fecha, d)).toList();
-                final sel = _dia != null && mismoDia(_dia!, d);
-                final esHoy = i == 0;
-                final cs = Theme.of(context).colorScheme;
-                return GestureDetector(
-                  onTap: delDia.isEmpty
-                      ? null
-                      : () {
-                          HapticFeedback.selectionClick();
-                          setState(() => _dia = sel ? null : d);
-                        },
-                  child: Container(
-                    width: 48,
-                    margin: const EdgeInsets.symmetric(horizontal: 3, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: sel ? cs.primary : (delDia.isNotEmpty ? cs.primaryContainer.withValues(alpha: 0.5) : null),
-                      borderRadius: BorderRadius.circular(14),
-                      border: esHoy && !sel ? Border.all(color: cs.primary, width: 1.5) : null,
-                    ),
-                    child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                      Text(DateFormat.E(idiomaActual).format(d).replaceAll('.', ''),
-                          style: t.labelSmall?.copyWith(color: sel ? cs.onPrimary : cs.onSurfaceVariant)),
-                      Text('${d.day}',
-                          style: t.titleMedium?.copyWith(
-                              fontWeight: FontWeight.w800, color: sel ? cs.onPrimary : (delDia.isEmpty ? cs.outline : null))),
-                      const SizedBox(height: 3),
-                      Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                        // Icono además del color (✓ vas, campana responde, ✕ no vas…): se distingue sin ver colores
-                        for (final c in delDia.take(3))
-                          Builder(builder: (context) {
-                            final a = _aspecto(context, _situacion(c.miEstado, c.fijo, c.abreEn), c.puesto);
-                            return Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: 0.5),
-                              child: Icon(a.icono, size: 12, color: sel ? cs.onPrimary : a.color, semanticLabel: a.texto),
-                            );
-                          }),
-                      ]),
-                    ]),
-                  ),
-                );
-              },
-            ),
-          )),
-          if (citas.isEmpty)
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: Vacio(
-                'Cuando haya partido en alguna de tus ligas, lo verás aquí con un toque para apuntarte.',
-                titulo: 'Sin partidos estas semanas',
-                icono: Icons.event_available,
-              ),
-            ),
-          for (final (i, c) in visibles.indexed)
-            _TarjetaCita(
-              key: _claves.putIfAbsent(c.partidoId, GlobalKey.new),
-              cita: c,
-              colorLiga: colorLiga(c.ligaId),
-              mostrarLiga: variasLigas,
-              // 0060: el primero, en grande: «Tu próximo partido»
-              destacada: i == 0 && _dia == null,
-            ),
+          for (final c in otras) _TarjetaCita(cita: c, colorLiga: colorLiga(c.ligaId), mostrarLiga: true),
         ]);
       },
     );
@@ -233,6 +169,249 @@ class _AgendaPersonalState extends ConsumerState<AgendaPersonal> {
     );
   }
 }
+
+/// 0097: el próximo partido, en grande (azul marino): día y hora, cuántos van y la respuesta a un toque.
+/// Una sola acción principal: «Voy». «No voy» y «No lo sé», debajo y más discretos.
+class TarjetaProximo extends ConsumerWidget {
+  const TarjetaProximo({super.key, required this.cita, required this.mostrarLiga});
+  final CitaAgenda cita;
+  final bool mostrarLiga;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final vivo = ref.watch(convocatoriaResumenProvider(cita.partidoId)).valueOrNull;
+    final conv = (vivo == null || vivo.isEmpty) ? null : vivo;
+    final mia = conv?.where((i) => i.miembroId == cita.miembroId).firstOrNull;
+    final estado = conv == null ? cita.miEstado : mia?.estado;
+    final ocupadas = conv == null ? cita.ocupadas : conv.where((i) => i.estado.ocupaPlaza).length;
+    final mi = ref.watch(misLigasProvider).valueOrNull?.where((l) => l.liga.id == cita.ligaId).firstOrNull;
+    int? puesto = cita.puesto;
+    if (conv != null && estado == EstadoInscripcion.espera) {
+      final miembros = ref.watch(miembrosPorIdProvider(cita.ligaId));
+      final esp = ordenarEspera(conv.where((i) => i.estado == EstadoInscripcion.espera).toList(), miembros,
+          porPrioridad: mi?.liga.fijosPrimero ?? true);
+      puesto = esp.indexWhere((i) => i.miembroId == cita.miembroId) + 1;
+    }
+    final faltan = cita.plazas - ocupadas;
+    final dentro = estado != null && estado.ocupaPlaza;
+    final llenoSinMi = faltan <= 0 && !dentro && estado != EstadoInscripcion.espera && estado != EstadoInscripcion.baja;
+    final cerrada = _situacion(estado, cita.fijo, cita.abreEn) == _Situacion.cerrada;
+    final t = Theme.of(context).textTheme;
+    final cs = Theme.of(context).colorScheme;
+    const blanco = Colors.white;
+    final suave = Colors.white.withValues(alpha: 0.75);
+    final dia = DateFormat('EEEE d', idiomaActual).format(cita.fecha);
+    final hora = DateFormat('HH:mm').format(cita.fecha);
+    final precio = mi?.liga.precioEstimado;
+
+    Future<void> cambiar(EstadoInscripcion e) async {
+      HapticFeedback.selectionClick();
+      final antes = estado;
+      final ok = await ejecutar(context, () => PartidosRepo.cambiarEstado(cita.partidoId, cita.miembroId, e));
+      if (ok && context.mounted && e == EstadoInscripcion.confirmado) Celebracion.confeti(context, grande: false);
+      if (ok && context.mounted && antes != null) {
+        avisoDeshacer(context, tr('Cambiado'), () => PartidosRepo.cambiarEstado(cita.partidoId, cita.miembroId, antes));
+      }
+    }
+
+    Future<void> elegirOtra() async {
+      final r = await showModalBottomSheet<EstadoInscripcion>(
+        context: context,
+        showDragHandle: true,
+        builder: (c) => SafeArea(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            ListTile(
+              leading: Icon(Icons.check_circle_outline, color: AppColores.of(c).exito),
+              title: Tx('Voy'),
+              onTap: () => Navigator.pop(c, EstadoInscripcion.confirmado),
+            ),
+            ListTile(
+              leading: const Icon(Icons.help_outline),
+              title: Tx('No lo sé'),
+              onTap: () => Navigator.pop(c, EstadoInscripcion.duda),
+            ),
+            ListTile(
+              leading: const Icon(Icons.close),
+              title: Tx('No voy'),
+              onTap: () => Navigator.pop(c, EstadoInscripcion.baja),
+            ),
+          ]),
+        ),
+      );
+      if (r != null && r != estado) await cambiar(r);
+    }
+
+    Widget etiqueta(IconData icono, String texto, {Color? color}) => Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          decoration: BoxDecoration(color: color ?? Colors.white.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(14)),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            Icon(icono, size: 20, color: blanco),
+            const SizedBox(width: 8),
+            Text(texto, style: t.titleMedium?.copyWith(color: blanco, fontWeight: FontWeight.w800)),
+          ]),
+        );
+    final botonSecundario = OutlinedButton.styleFrom(
+      foregroundColor: blanco,
+      side: BorderSide(color: Colors.white.withValues(alpha: 0.32)),
+      minimumSize: const Size.fromHeight(48),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+    );
+    final botonPrincipal = FilledButton.styleFrom(
+      backgroundColor: blanco,
+      foregroundColor: cs.primary,
+      minimumSize: const Size.fromHeight(58),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+      textStyle: t.titleMedium?.copyWith(fontWeight: FontWeight.w800, fontSize: 18),
+    );
+
+    final Widget respuesta;
+    if (cerrada) {
+      respuesta = Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.10), borderRadius: BorderRadius.circular(16)),
+        child: Row(children: [
+          const Icon(Icons.lock_clock, color: blanco),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(textoApertura(cita.abreEn!), style: t.bodyMedium?.copyWith(color: blanco, fontWeight: FontWeight.w600)),
+          ),
+        ]),
+      );
+    } else if (llenoSinMi) {
+      respuesta = FilledButton.icon(
+        style: botonPrincipal,
+        onPressed: () => cambiar(EstadoInscripcion.confirmado),
+        icon: const Icon(Icons.person_add_alt_1),
+        label: Text(tr('Apuntarme de suplente')),
+      );
+    } else if (estado == EstadoInscripcion.espera) {
+      respuesta = Row(children: [
+        etiqueta(Icons.hourglass_top, puesto == null ? tr('Suplente') : trf('Suplente nº {n}', {'n': puesto})),
+        const Spacer(),
+        TextButton(
+          style: TextButton.styleFrom(foregroundColor: blanco),
+          onPressed: () => cambiar(EstadoInscripcion.baja),
+          child: Text(tr('Quitarme')),
+        ),
+      ]);
+    } else if (estado == EstadoInscripcion.confirmado || estado == EstadoInscripcion.baja) {
+      final voy = estado == EstadoInscripcion.confirmado;
+      respuesta = Row(children: [
+        etiqueta(voy ? Icons.check_circle : Icons.cancel, tr(voy ? 'Vas' : 'No vas'),
+            color: voy ? AppColores.of(context).exito : null),
+        const Spacer(),
+        TextButton(
+          style: TextButton.styleFrom(foregroundColor: blanco),
+          onPressed: elegirOtra,
+          child: Text(tr('Cambiar')),
+        ),
+      ]);
+    } else {
+      final duda = estado == EstadoInscripcion.duda;
+      respuesta = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        FilledButton.icon(
+          style: botonPrincipal,
+          onPressed: () => cambiar(EstadoInscripcion.confirmado),
+          icon: Icon(Icons.check, color: AppColores.of(context).exito),
+          label: Text(tr('Voy')),
+        ),
+        const SizedBox(height: 10),
+        Row(children: [
+          Expanded(
+            child: OutlinedButton(style: botonSecundario, onPressed: () => cambiar(EstadoInscripcion.baja), child: Text(tr('No voy'))),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: duda
+                ? FilledButton(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: Colors.white.withValues(alpha: 0.18),
+                      foregroundColor: blanco,
+                      minimumSize: const Size.fromHeight(48),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                    ),
+                    onPressed: () {},
+                    child: Text(tr('No lo sé')))
+                : OutlinedButton(
+                    style: botonSecundario, onPressed: () => cambiar(EstadoInscripcion.duda), child: Text(tr('No lo sé'))),
+          ),
+        ]),
+      ]);
+    }
+
+    return GuiaObjetivo(
+      id: 'inicio.tarjeta',
+      child: Container(
+        margin: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+        decoration: BoxDecoration(
+          color: cs.primary,
+          borderRadius: BorderRadius.circular(28),
+          boxShadow: [BoxShadow(color: cs.primary.withValues(alpha: 0.28), blurRadius: 28, offset: const Offset(0, 12))],
+        ),
+        child: Material(
+          color: Colors.transparent,
+          borderRadius: BorderRadius.circular(28),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: () async {
+              await ref.read(ligaActivaIdProvider.notifier).elegir(cita.ligaId);
+              if (context.mounted) context.push('/partidos/${cita.partidoId}');
+            },
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(24, 24, 24, 22),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(
+                  (mostrarLiga ? '${tr('Próximo partido')} · ${cita.liga}' : tr('Próximo partido')).toUpperCase(),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: t.labelMedium?.copyWith(color: suave, fontWeight: FontWeight.w700, letterSpacing: 0.8),
+                ),
+                const SizedBox(height: 8),
+                Text('${dia[0].toUpperCase()}${dia.substring(1)}\n$hora',
+                    style: t.displaySmall?.copyWith(color: blanco, fontWeight: FontWeight.w800, height: 1.05, letterSpacing: -1)),
+                if (!cita.horaConfirmada)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Text(tr('Hora por confirmar'), style: t.labelLarge?.copyWith(color: const Color(0xFFF5C46B))),
+                  ),
+                const SizedBox(height: 8),
+                Text(
+                  [if (cita.campo != null) cita.campo!, if (precio != null) euros(precio)].join(' · '),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: t.bodyLarge?.copyWith(color: suave),
+                ),
+                const SizedBox(height: 20),
+                Row(children: [
+                  Text(trf('{n} de {p}', {'n': ocupadas, 'p': cita.plazas}),
+                      style: t.titleMedium?.copyWith(color: blanco, fontWeight: FontWeight.w800)),
+                  const Spacer(),
+                  Text(faltan > 0 ? trf('quedan {n} plazas', {'n': faltan}) : tr('Completo'),
+                      style: t.bodySmall?.copyWith(color: suave)),
+                ]),
+                const SizedBox(height: 8),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(4),
+                  child: LinearProgressIndicator(
+                    minHeight: 6,
+                    color: blanco,
+                    backgroundColor: Colors.white.withValues(alpha: 0.16),
+                    value: cita.plazas == 0 ? 0 : (ocupadas / cita.plazas).clamp(0.0, 1.0).toDouble(),
+                  ),
+                ),
+                const SizedBox(height: 22),
+                GuiaObjetivo(id: 'inicio.voy', child: respuesta),
+              ]),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Texto de cuándo se abre la convocatoria (0097: se abre a una hora al azar dentro de una ventana).
+String textoApertura(DateTime abre) => trf('Se abre el {f}. Te avisamos al momento.', {'f': fechaHora(abre)});
 
 /// Una cita: liga (color), día y hora en grande, cuántos van, mi estado y los botones.
 /// Escucha la convocatoria en tiempo real: lo que cambie cualquiera se ve al momento.

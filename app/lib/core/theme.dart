@@ -19,24 +19,24 @@ import 'package:google_fonts/google_fonts.dart';
 ///                       en el diálogo de confirmación FilledButton(style: AppButtons.peligroRelleno(context))
 class AppTheme {
   // ───────── Paleta ─────────
-  static const fondo = Color(0xFFF6F5F1);
+  static const fondo = Color(0xFFF4F5F7); // 0097: gris frío, más limpio (rediseño premium)
   static const tarjeta = Color(0xFFFFFFFF);
-  static const contenedor = Color(0xFFEFEDE7);
-  static const contenedorBajo = Color(0xFFF3F1EC);
-  static const contenedorAlto = Color(0xFFE9E7E0);
-  static const contenedorMasAlto = Color(0xFFE3E1D9);
-  static const bordeSuave = Color(0xFFE5E1DA);
-  static const borde = Color(0xFFA9A59C);
-  static const texto = Color(0xFF1C1A17);
+  static const contenedor = Color(0xFFECEEF2);
+  static const contenedorBajo = Color(0xFFF0F1F4);
+  static const contenedorAlto = Color(0xFFE7E9EF);
+  static const contenedorMasAlto = Color(0xFFE1E4EA);
+  static const bordeSuave = Color(0xFFE8EAEF);
+  static const borde = Color(0xFFA3A9B5);
+  static const texto = Color(0xFF12151C);
   // Gris secundario con contraste ≥ 7:1 sobre el fondo claro (textos pequeños legibles al sol)
-  static const textoSecundario = Color(0xFF55524C);
+  static const textoSecundario = Color(0xFF545B68);
   /// Colores del logo de Pachanga Fantasy: rojo #E2162A y oro #F2A229.
   static const marca = Color(0xFFE2162A);
   static const oroMarca = Color(0xFFF2A229);
   // Principal: azul noche (botones, pestañas, enlaces, seleccionado). Texto blanco encima: 11,6:1.
-  static const verde = Color(0xFF1E3A5F); // nombre heredado: es el color principal
-  static const verdeClaro = Color(0xFFDCE7F3);
-  static const verdeOscuro = Color(0xFF0F2238);
+  static const verde = Color(0xFF16204A); // nombre heredado: es el color principal (azul marino)
+  static const verdeClaro = Color(0xFFE6E9F4);
+  static const verdeOscuro = Color(0xFF0E1533);
   static const oro = Color(0xFFC4861A);
   static const sobreOro = Color(0xFF1E1606);
   static const oroClaro = Color(0xFFFBEBCB);
@@ -72,7 +72,7 @@ class AppTheme {
     surface: fondo,
     onSurface: texto,
     onSurfaceVariant: textoSecundario,
-    surfaceDim: Color(0xFFE3E0D9),
+    surfaceDim: Color(0xFFE1E4EA),
     surfaceBright: tarjeta,
     surfaceContainerLowest: tarjeta,
     surfaceContainerLow: contenedorBajo,
@@ -89,10 +89,10 @@ class AppTheme {
     surfaceTint: Colors.transparent,
   );
 
-  /// Tipografía: Figtree (sans moderna, humanista y muy legible; menos vista que Open Sans o Roboto).
+  /// Tipografía: Inter (0097: aspecto más premium y números muy legibles).
   /// Títulos en peso alto con interletraje ligeramente cerrado; cuerpo regular.
   static TextTheme _texto(TextTheme base, Color color) {
-    final t = GoogleFonts.figtreeTextTheme(base).apply(bodyColor: color, displayColor: color);
+    final t = GoogleFonts.interTextTheme(base).apply(bodyColor: color, displayColor: color);
     TextStyle titulo(TextStyle? s, double size, FontWeight w, {double ls = -0.4}) =>
         (s ?? const TextStyle()).copyWith(fontSize: size, fontWeight: w, letterSpacing: ls, height: 1.15, color: color);
     return t.copyWith(
@@ -187,8 +187,8 @@ class AppTheme {
   static ThemeData _construir(ColorScheme cs, AppColores colores, Color tarjeta) {
     final base = ThemeData(useMaterial3: true, brightness: cs.brightness, colorScheme: cs);
     final tt = _texto(base.textTheme, cs.onSurface);
-    final radioBoton = RoundedRectangleBorder(borderRadius: BorderRadius.circular(12));
-    const tamBoton = Size(64, 48);
+    final radioBoton = RoundedRectangleBorder(borderRadius: BorderRadius.circular(14));
+    const tamBoton = Size(64, 50);
     final etiqueta = tt.labelLarge;
     final fondo = cs.surface;
     final texto = cs.onSurface;
@@ -233,8 +233,8 @@ class AppTheme {
         elevation: 0,
         margin: const EdgeInsets.symmetric(vertical: 6),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: BorderSide(color: bordeSuave),
+          borderRadius: BorderRadius.circular(20),
+          side: BorderSide(color: bordeSuave.withValues(alpha: 0.7)),
         ),
       ),
       filledButtonTheme: FilledButtonThemeData(

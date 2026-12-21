@@ -77,7 +77,7 @@ class _PartidosScreenState extends ConsumerState<PartidosScreen> {
 
     return DisparadorGuia(
       id: 'inicio',
-      ancla: 'inicio.calendario',
+      ancla: 'inicio.tarjeta',
       prefs: ref.read(prefsProvider),
       pasos: () => pasosInicio(context),
       child: Scaffold(
@@ -110,7 +110,7 @@ class _PartidosScreenState extends ConsumerState<PartidosScreen> {
               ..sort((a, b) => a.fechaHora.compareTo(b.fechaHora));
             final anteriores = lista.where((p) => !proximos.contains(p)).toList()
               ..sort((a, b) => b.fechaHora.compareTo(a.fechaHora));
-            final anterioresVisibles = _verTodosAnteriores ? anteriores : anteriores.take(3).toList();
+            final anterioresVisibles = _verTodosAnteriores ? anteriores : anteriores.take(1).toList();
 
             final ligas = ref.watch(misLigasProvider).valueOrNull ?? const <MiLiga>[];
             // Con una sola liga no hay selector: siempre es esa liga
@@ -137,7 +137,7 @@ class _PartidosScreenState extends ConsumerState<PartidosScreen> {
                   ),
                 ),
               if (unaLiga && anteriores.isNotEmpty) ...[
-                _Cabecera(trf('Resultados · {l}', {'l': mi.liga.nombre})),
+                _Cabecera(tr('Último partido')),
                 for (final p in anterioresVisibles)
                   _FilaPartido(
                     p,
@@ -148,7 +148,7 @@ class _PartidosScreenState extends ConsumerState<PartidosScreen> {
                             [for (final x in anterioresVisibles) if (x.estado == EstadoPartido.cerrado) x.id].join(',')))
                         .valueOrNull?[p.id],
                   ),
-                if (anteriores.length > 3)
+                if (anteriores.length > 1)
                   Center(
                     child: TextButton(
                       onPressed: () => setState(() => _verTodosAnteriores = !_verTodosAnteriores),
