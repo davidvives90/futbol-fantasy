@@ -1,0 +1,548 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
+
+import '../../core/avatar.dart';
+import '../../core/idioma.dart';
+import '../../core/theme.dart';
+import '../../core/utils.dart';
+import '../../data/models.dart';
+import '../../data/providers.dart';
+import '../shell/home_shell.dart';
+import 'datos_estadisticas.dart';
+
+/// 0099: Estadísticas sin clasificación. «Yo»: mis números de los últimos 5/10/15/25 partidos o de siempre,
+/// con gráficas. «Toda la liga»: una tabla de la A a la Z (sin puestos). Tocar a alguien abre su ficha.
+class EstadisticasScreen extends ConsumerStatefulWidget {
+  const EstadisticasScreen({super.key});
+
+  @override
+  ConsumerState<EstadisticasScreen> createState() => _EstadisticasScreenState();
+}
+
+class _EstadisticasScreenState extends ConsumerState<EstadisticasScreen> {
+  bool _liga = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final mi = ref.watch(ligaActualProvider);
+    if (mi == null) return const Scaffold(body: Cargando());
+    final datos = ref.watch(estadisticasProvider(mi.liga.id));
+    return Scaffold(
+      appBar: const LigaAppBar(),
+      body: RefreshIndicator(
+        onRefresh: () => ref.refresh(estadisticasProvider(mi.liga.id).future),
+        child: datos.when(
+          loading: () => ListView(children: const [Cargando(filas: 5)]),
+          error: (e, _) => ErrorVista(e, onRetry: () => ref.invalidate(estadisticasProvider(mi.liga.id))),
+          data: (d) => ListView(padding: const EdgeInsets.only(bottom: 120), children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+              child: SegmentedButton<bool>(
+                showSelectedIcon: false,
+                segments: [
+                  ButtonSegment(value: false, label: Text(tr('Yo'))),
+                  ButtonSegment(value: true, label: Text(tr('Toda la liga'))),
+                ],
+                selected: {_liga},
+                onSelectionChanged: (s) => setState(() => _liga = s.first),
+              ),
+            ),
+            const SelectorPeriodo(),
+            if (d.partidos.isEmpty && d.importado.isEmpty)
+              const Padding(
+                padding: EdgeInsets.all(24),
+                child: Vacio('Cuando se cierre el primer partido, aquí verás goles, asistencias y mucho más.',
+                    titulo: 'Aún no hay partidos', icono: Icons.insights_outlined),
+              )
+            else if (_liga)
+              TablaLiga(datos: d, mi: mi)
+            else
+              PanelJugador(datos: d, miembroId: mi.yo.id, fantasy: mi.liga.fantasyActivo, esYo: true),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+/// Chips 5 · 10 · 15 · 25 · Todo
+class SelectorPeriodo extends ConsumerWidget {
+  const SelectorPeriodo({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final n = ref.watch(periodoProvider);
+    return SizedBox(
+      height: 52,
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        children: [
+          for (final p in periodos)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: ChoiceChip(
+                label: Text(p == null ? tr('Todo') : trf('Últimos {n}', {'n': p})),
+                selected: n == p,
+                onSelected: (_) {
+                  HapticFeedback.selectionClick();
+                  ref.read(periodoProvider.notifier).state = p;
+                },
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+String _num(double? v, {int dec = 1}) => v == null ? '–' : v.toStringAsFixed(dec).replaceAll('.', ',');
+
+/// Los números de un jugador: 4 grandes, el detalle, gráficas y todos sus partidos.
+class PanelJugador extends ConsumerWidget {
+  const PanelJugador({super.key, required this.datos, required this.miembroId, required this.fantasy, this.esYo = false});
+  final DatosEstadisticas datos;
+  final String miembroId;
+  final bool fantasy, esYo;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final n = ref.watch(periodoProvider);
+    final r = datos.resumen(miembroId, n);
+    final t = Theme.of(context).textTheme;
+    final cs = Theme.of(context).colorScheme;
+    if (r.jugados == 0) {
+      return Padding(
+        padding: const EdgeInsets.all(24),
+        child: Vacio(esYo ? 'No has jugado ningún partido en este periodo.' : 'No ha jugado ningún partido en este periodo.',
+            icono: Icons.event_busy_outlined),
+      );
+    }
+    final en = datos.ultimos(n);
+    final fechas = {for (final p in en) p.id: p.fecha};
+
+    Widget grande(String valor, String etiqueta) => Expanded(
+          child: Column(children: [
+            Text(valor, style: t.headlineMedium?.copyWith(color: Colors.white, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 2),
+            Text(etiqueta, style: t.labelMedium?.copyWith(color: Colors.white.withValues(alpha: 0.75))),
+          ]),
+        );
+
+    Widget dato(IconData icono, String titulo, String valor, {String? sub}) => ListTile(
+          leading: Icon(icono, color: cs.onSurfaceVariant),
+          title: Text(tr(titulo)),
+          subtitle: sub == null ? null : Text(sub),
+          trailing: Text(valor, style: t.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+        );
+
+    // Para las gráficas, del más antiguo al más reciente (solo partidos de la app)
+    final cronologico = r.filas.reversed.toList();
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      // 4 números grandes
+      Container(
+        margin: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+        padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 8),
+        decoration: BoxDecoration(color: cs.primary, borderRadius: BorderRadius.circular(24)),
+        child: Row(children: [
+          grande('${r.goles}', tr('Goles')),
+          grande('${r.asistencias}', tr('Asistencias')),
+          grande('${r.jugados}', tr('Partidos')),
+          grande(r.pctGanados == null ? '–' : '${r.pctGanados}%', tr('Ganados')),
+        ]),
+      ),
+      // Racha de resultados (G/E/P), sin rojo: ganado verde, empate gris, perdido contorno
+      if (r.filas.isNotEmpty)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+          child: Wrap(spacing: 6, runSpacing: 6, children: [
+            for (final f in r.filas.take(25)) _Resultado(f.resultado),
+          ]),
+        ),
+      Card(
+        margin: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+        child: Column(children: [
+          dato(Icons.sports_soccer, 'Goles por partido', _num(r.golesPorPartido, dec: 2)),
+          dato(Icons.timer_outlined, 'Un gol cada', r.minutosPorGol == null ? '–' : '${r.minutosPorGol} min',
+              sub: trf('{m} min jugados', {'m': r.minutos})),
+          dato(Icons.assistant_outlined, 'Asistencias por partido', _num(r.asistPorPartido, dec: 2)),
+          dato(Icons.timer_outlined, 'Una asistencia cada', r.minutosPorAsistencia == null ? '–' : '${r.minutosPorAsistencia} min'),
+          dato(Icons.event_available_outlined, 'Asistencia', r.pctAsistencia == null ? '–' : '${r.pctAsistencia}%',
+              sub: trf('{j} de {n} partidos', {'j': r.filas.length, 'n': r.partidosLiga})),
+          dato(Icons.star_outline, 'MVP', '${r.mvps}'),
+          dato(Icons.balance, 'Ganados · empatados · perdidos', '${r.ganados} · ${r.empatados} · ${r.perdidos}'),
+          if (fantasy) dato(Icons.shield_outlined, 'Media Fantasy', _num(r.mediaFantasy)),
+        ]),
+      ),
+      if (r.importado != null)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+          child: Text(trf('Incluye {n} partidos de antes de usar la app.', {'n': r.importado!.partidos}),
+              style: t.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
+        ),
+      if (cronologico.length >= 2) ...[
+        _Titulo(tr('Goles y asistencias por partido')),
+        Card(
+          margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 16, 12, 12),
+            child: Column(children: [
+              SizedBox(
+                height: 140,
+                child: CustomPaint(
+                  size: Size.infinite,
+                  painter: _Barras(
+                    [for (final f in cronologico) (f.goles.toDouble(), f.asistencias.toDouble())],
+                    cs.primary,
+                    cs.primary.withValues(alpha: 0.35),
+                    cs.outlineVariant,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
+              Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                _Leyenda(cs.primary, tr('Goles')),
+                const SizedBox(width: 16),
+                _Leyenda(cs.primary.withValues(alpha: 0.35), tr('Asistencias')),
+              ]),
+            ]),
+          ),
+        ),
+        if (fantasy) ...[
+          _Titulo(tr('Puntos Fantasy por partido')),
+          Card(
+            margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(12, 16, 12, 12),
+              child: SizedBox(
+                height: 120,
+                child: CustomPaint(
+                  size: Size.infinite,
+                  painter: _Linea([for (final f in cronologico) f.puntos], cs.primary, cs.outlineVariant),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ],
+      _Titulo(esYo ? tr('Todos mis partidos') : tr('Todos sus partidos')),
+      Card(
+        margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+        child: Column(children: [
+          for (final f in r.filas)
+            ListTile(
+              dense: true,
+              leading: _Resultado(f.resultado),
+              title: Text(fechas[f.partidoId] == null ? '' : DateFormat('EEE d MMM yyyy', idiomaActual).format(fechas[f.partidoId]!)),
+              subtitle: Text([
+                if (f.goles > 0) trf('{n} goles', {'n': f.goles}),
+                if (f.asistencias > 0) trf('{n} asist.', {'n': f.asistencias}),
+                if (f.mvp) 'MVP',
+              ].join(' · ')),
+              trailing: fantasy ? Text('${_num(f.puntos)} pts', style: t.labelLarge) : null,
+              onTap: () => context.push('/partidos/${f.partidoId}'),
+            ),
+        ]),
+      ),
+    ]);
+  }
+}
+
+class _Titulo extends StatelessWidget {
+  const _Titulo(this.texto);
+  final String texto;
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
+        child: Text(texto, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+      );
+}
+
+class _Leyenda extends StatelessWidget {
+  const _Leyenda(this.color, this.texto);
+  final Color color;
+  final String texto;
+  @override
+  Widget build(BuildContext context) => Row(mainAxisSize: MainAxisSize.min, children: [
+        Container(width: 10, height: 10, decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(3))),
+        const SizedBox(width: 6),
+        Text(texto, style: Theme.of(context).textTheme.labelMedium),
+      ]);
+}
+
+/// G / E / P en un círculo. Sin rojo (reservado para errores).
+class _Resultado extends StatelessWidget {
+  const _Resultado(this.r);
+  final String r;
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final (fondo, texto, borde) = switch (r) {
+      'G' => (AppColores.of(context).exito, Colors.white, null),
+      'E' => (cs.surfaceContainerHighest, cs.onSurfaceVariant, null),
+      _ => (Colors.transparent, cs.onSurfaceVariant, cs.outline),
+    };
+    return Container(
+      width: 28,
+      height: 28,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+          color: fondo, shape: BoxShape.circle, border: borde == null ? null : Border.all(color: borde, width: 1.5)),
+      child: Text(tr(r), style: TextStyle(color: texto, fontWeight: FontWeight.w800, fontSize: 12)),
+    );
+  }
+}
+
+/// Barras apiladas (goles abajo, asistencias encima), una por partido.
+class _Barras extends CustomPainter {
+  _Barras(this.valores, this.c1, this.c2, this.eje);
+  final List<(double, double)> valores;
+  final Color c1, c2, eje;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (valores.isEmpty) return;
+    final maximo = valores.map((v) => v.$1 + v.$2).fold<double>(1, (a, b) => b > a ? b : a);
+    final ancho = size.width / valores.length;
+    final barra = (ancho * 0.6).clamp(3.0, 22.0);
+    canvas.drawLine(Offset(0, size.height), Offset(size.width, size.height), Paint()..color = eje);
+    for (var i = 0; i < valores.length; i++) {
+      final x = ancho * i + (ancho - barra) / 2;
+      final hG = size.height * valores[i].$1 / maximo;
+      final hA = size.height * valores[i].$2 / maximo;
+      final r = Radius.circular(barra / 3);
+      if (hG > 0) {
+        canvas.drawRRect(RRect.fromRectAndCorners(Rect.fromLTWH(x, size.height - hG, barra, hG),
+            topLeft: hA > 0 ? Radius.zero : r, topRight: hA > 0 ? Radius.zero : r), Paint()..color = c1);
+      }
+      if (hA > 0) {
+        canvas.drawRRect(RRect.fromRectAndCorners(Rect.fromLTWH(x, size.height - hG - hA, barra, hA), topLeft: r, topRight: r),
+            Paint()..color = c2);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _Barras old) => old.valores != valores;
+}
+
+/// Línea de puntos por partido, con la media en discontinuo.
+class _Linea extends CustomPainter {
+  _Linea(this.valores, this.color, this.eje);
+  final List<double> valores;
+  final Color color, eje;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (valores.length < 2) return;
+    final minimo = valores.fold<double>(0, (a, b) => b < a ? b : a);
+    final maximo = valores.fold<double>(1, (a, b) => b > a ? b : a);
+    final rango = (maximo - minimo) == 0 ? 1 : maximo - minimo;
+    Offset punto(int i) => Offset(size.width * i / (valores.length - 1), size.height - size.height * (valores[i] - minimo) / rango);
+    final media = valores.reduce((a, b) => a + b) / valores.length;
+    final ym = size.height - size.height * (media - minimo) / rango;
+    for (var x = 0.0; x < size.width; x += 8) {
+      canvas.drawLine(Offset(x, ym), Offset(x + 4, ym), Paint()..color = eje..strokeWidth = 1);
+    }
+    final camino = Path()..moveTo(punto(0).dx, punto(0).dy);
+    for (var i = 1; i < valores.length; i++) {
+      camino.lineTo(punto(i).dx, punto(i).dy);
+    }
+    canvas.drawPath(camino, Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.5
+      ..strokeJoin = StrokeJoin.round);
+    for (var i = 0; i < valores.length; i++) {
+      canvas.drawCircle(punto(i), 3, Paint()..color = color);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _Linea old) => old.valores != valores;
+}
+
+/// Toda la liga: tabla de la A a la Z, sin puestos. Se puede ordenar tocando una columna.
+class TablaLiga extends ConsumerStatefulWidget {
+  const TablaLiga({super.key, required this.datos, required this.mi});
+  final DatosEstadisticas datos;
+  final MiLiga mi;
+
+  @override
+  ConsumerState<TablaLiga> createState() => _TablaLigaState();
+}
+
+class _TablaLigaState extends ConsumerState<TablaLiga> {
+  bool _porPartido = false;
+  int _col = 0; // 0 = nombre (A–Z)
+  bool _desc = true;
+
+  @override
+  Widget build(BuildContext context) {
+    final n = ref.watch(periodoProvider);
+    final miembros = ref.watch(miembrosPorIdProvider(widget.mi.liga.id));
+    final fantasy = widget.mi.liga.fantasyActivo;
+    final t = Theme.of(context).textTheme;
+    final cs = Theme.of(context).colorScheme;
+    final filas = [
+      for (final id in widget.datos.jugadores)
+        if (miembros[id] != null) (m: miembros[id]!, r: widget.datos.resumen(id, n)),
+    ].where((x) => x.r.jugados > 0).toList();
+
+    double? valor(Resumen r, int c) => switch (c) {
+          1 => r.jugados.toDouble(),
+          2 => _porPartido ? r.golesPorPartido : r.goles.toDouble(),
+          3 => _porPartido ? r.asistPorPartido : r.asistencias.toDouble(),
+          4 => r.pctGanados?.toDouble(),
+          5 => r.mediaFantasy,
+          _ => null,
+        };
+    String texto(Resumen r, int c) {
+      final v = valor(r, c);
+      if (v == null) return '–';
+      if (c == 4) return '${v.round()}%';
+      if (c == 5 || (_porPartido && (c == 2 || c == 3))) return _num(v);
+      return '${v.round()}';
+    }
+
+    filas.sort((a, b) {
+      if (_col == 0) return a.m.nombre.toLowerCase().compareTo(b.m.nombre.toLowerCase());
+      final va = valor(a.r, _col) ?? -1, vb = valor(b.r, _col) ?? -1;
+      final c = _desc ? vb.compareTo(va) : va.compareTo(vb);
+      return c != 0 ? c : a.m.nombre.toLowerCase().compareTo(b.m.nombre.toLowerCase());
+    });
+
+    final columnas = [
+      (1, 'PJ'),
+      (2, 'G'),
+      (3, 'A'),
+      (4, 'Gan.'),
+      if (fantasy) (5, 'Fant.'),
+    ];
+    Widget cabecera(int c, String txt) => Expanded(
+          child: InkWell(
+            onTap: () => setState(() {
+              if (_col == c) {
+                _desc = !_desc;
+              } else {
+                _col = c;
+                _desc = true;
+              }
+            }),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 10),
+              child: Text(
+                '${tr(txt)}${_col == c ? (_desc ? ' ↓' : ' ↑') : ''}',
+                textAlign: TextAlign.center,
+                style: t.labelMedium?.copyWith(
+                    color: _col == c ? cs.primary : cs.onSurfaceVariant, fontWeight: FontWeight.w700),
+              ),
+            ),
+          ),
+        );
+
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      SwitchListTile(
+        dense: true,
+        value: _porPartido,
+        onChanged: (v) => setState(() => _porPartido = v),
+        title: Text(tr('Goles y asistencias por partido')),
+      ),
+      Card(
+        margin: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+        child: Column(children: [
+          Row(children: [
+            SizedBox(
+              width: 150,
+              child: InkWell(
+                onTap: () => setState(() => _col = 0),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 10, 0, 10),
+                  child: Text(tr('Jugador') + (_col == 0 ? ' A–Z' : ''),
+                      style: t.labelMedium?.copyWith(
+                          color: _col == 0 ? cs.primary : cs.onSurfaceVariant, fontWeight: FontWeight.w700)),
+                ),
+              ),
+            ),
+            for (final (c, txt) in columnas) cabecera(c, txt),
+          ]),
+          const Divider(height: 1),
+          for (final x in filas)
+            InkWell(
+              onTap: () => context.push('/clasificacion/jugador/${x.m.id}'),
+              child: Container(
+                color: x.m.id == widget.mi.yo.id ? cs.primary.withValues(alpha: 0.06) : null,
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Row(children: [
+                  SizedBox(
+                    width: 150,
+                    child: Padding(
+                      padding: const EdgeInsets.only(left: 12),
+                      child: Row(children: [
+                        AvatarMiembro(x.m, radio: 14),
+                        const SizedBox(width: 8),
+                        Expanded(child: Text(x.m.nombre, maxLines: 1, overflow: TextOverflow.ellipsis, style: t.bodyMedium)),
+                      ]),
+                    ),
+                  ),
+                  for (final (c, _) in columnas)
+                    Expanded(
+                      child: Text(texto(x.r, c),
+                          textAlign: TextAlign.center,
+                          style: t.bodyMedium?.copyWith(fontWeight: _col == c ? FontWeight.w800 : null)),
+                    ),
+                ]),
+              ),
+            ),
+        ]),
+      ),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
+        child: Text(tr('Sin puestos ni clasificación: toca una columna para ordenar y a un jugador para ver su ficha.'),
+            style: t.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
+      ),
+    ]);
+  }
+}
+
+/// Ficha de un jugador: sus números, gráficas y partidos. Desde aquí, «Más curiosidades» (la ficha de siempre).
+class JugadorEstadisticasScreen extends ConsumerWidget {
+  const JugadorEstadisticasScreen({super.key, required this.miembroId});
+  final String miembroId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final mi = ref.watch(ligaActualProvider);
+    if (mi == null) return const Scaffold(body: Cargando());
+    final m = ref.watch(miembrosPorIdProvider(mi.liga.id))[miembroId];
+    final datos = ref.watch(estadisticasProvider(mi.liga.id));
+    final t = Theme.of(context).textTheme;
+    return Scaffold(
+      appBar: AppBar(title: Text(m?.nombre ?? '')),
+      body: datos.when(
+        loading: () => const Cargando(filas: 5),
+        error: (e, _) => ErrorVista(e, onRetry: () => ref.invalidate(estadisticasProvider(mi.liga.id))),
+        data: (d) => ListView(padding: const EdgeInsets.only(bottom: 48), children: [
+          const SizedBox(height: 12),
+          Center(child: AvatarMiembro(m, radio: 44)),
+          const SizedBox(height: 8),
+          Center(child: Text(m?.nombre ?? '', style: t.titleLarge?.copyWith(fontWeight: FontWeight.w800))),
+          if (m != null) Center(child: Text(m.rango.etiqueta, style: t.bodyMedium)),
+          const SizedBox(height: 8),
+          const SelectorPeriodo(),
+          PanelJugador(datos: d, miembroId: miembroId, fantasy: mi.liga.fantasyActivo, esYo: miembroId == mi.yo.id),
+          Center(
+            child: TextButton.icon(
+              onPressed: () => context.push('/clasificacion/jugador/$miembroId/mas'),
+              icon: const Icon(Icons.auto_awesome_outlined),
+              label: Text(tr('Más curiosidades: rachas, compañeros, logros')),
+            ),
+          ),
+        ]),
+      ),
+    );
+  }
+}

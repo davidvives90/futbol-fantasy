@@ -20,7 +20,7 @@ class BuscadorScreen extends ConsumerStatefulWidget {
 /// Pantallas y ajustes que se pueden encontrar: (icono, título, palabras clave, ruta, solo admin).
 const _destinos = <(IconData, String, String, String, bool)>[
   (Icons.home_outlined, 'Inicio', 'partidos próximo convocatoria voy', '/partidos', false),
-  (Icons.leaderboard_outlined, 'Clasificación', 'ranking puntos goles mvp tabla', '/clasificacion', false),
+  (Icons.insights_outlined, 'Estadísticas', 'estadísticas goles asistencias tabla gráficas ficha jugador', '/clasificacion', false),
   (Icons.payments_outlined, 'Pagos', 'caja deuda pagar bizum saldo cobros', '/caja', false),
   (Icons.savings_outlined, 'Bote del equipo', 'hucha objetivos balón petos cena', '/caja', false),
   (Icons.shield_outlined, 'Fantasy', 'mercado fichar equipo alineación', '/fantasy', false),

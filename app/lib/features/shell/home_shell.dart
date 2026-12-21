@@ -65,21 +65,21 @@ class _HomeShellState extends ConsumerState<HomeShell> {
     // 0095: primer uso en este móvil → guía táctil
     mostrarBienvenidaSiToca(context, ref.read(prefsProvider));
 
-    // Solo 3 pestañas: Inicio · Fantasy · Liga. Clasificación (rama 2) y Caja (rama 3) se abren desde Liga.
+    // Inicio · Fantasy · Estadísticas · Liga. Caja (rama 3) se abre desde Liga. 0099: la rama 2 son las Estadísticas.
     // Con el Fantasy desactivado en la liga, su pestaña desaparece (rama 1 del shell).
     final ligaAct = ref.watch(ligaActualProvider)?.liga;
     final fantasy = (ligaAct?.fantasyActivo ?? false) && !(ligaAct != null && ref.watch(soloLoMioProvider(ligaAct.id)));
-    final ramas = [0, if (fantasy) 1, 4];
+    final ramas = [0, if (fantasy) 1, 2, 4];
     const destinos = [
       (Icons.home_outlined, Icons.home, 'Inicio'),
       (Icons.shield_outlined, Icons.shield, 'Fantasy'),
-      (Icons.leaderboard_outlined, Icons.leaderboard, 'Clasificación'),
+      (Icons.insights_outlined, Icons.insights, 'Estadísticas'),
       (Icons.account_balance_wallet_outlined, Icons.account_balance_wallet, 'Caja'),
       (Icons.groups_outlined, Icons.groups, 'Liga'),
     ];
     final actual = widget.shell.currentIndex;
-    // Clasificación y Caja cuelgan de Liga: se marca Liga
-    final visible = (actual == 2 || actual == 3) ? ramas.indexOf(4) : ramas.indexOf(actual);
+    // Caja cuelga de Liga: se marca Liga
+    final visible = actual == 3 ? ramas.indexOf(4) : ramas.indexOf(actual);
     if (visible < 0) {
       WidgetsBinding.instance.addPostFrameCallback((_) => widget.shell.goBranch(0));
     }

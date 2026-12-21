@@ -662,7 +662,7 @@ class _Accesos extends ConsumerWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
       child: Row(children: [
-        acceso(Icons.leaderboard_outlined, 'Clasificación', tr('Puntos, goles y récords'), '/clasificacion', guia: 'liga.clasificacion'),
+        acceso(Icons.insights_outlined, 'Estadísticas', tr('Goles, asistencias y gráficas'), '/clasificacion', guia: 'liga.clasificacion'),
         if (usaCaja)
           acceso(
             Icons.account_balance_wallet_outlined,

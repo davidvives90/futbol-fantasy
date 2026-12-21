@@ -40,7 +40,7 @@ import '../features/shell/home_shell.dart';
 import '../features/stats/logros_screen.dart';
 import '../features/perfil/ayuda_screen.dart';
 import '../features/auth/contrasena_screen.dart';
-import '../features/stats/clasificacion_screen.dart';
+import '../features/stats/estadisticas_screen.dart';
 import '../features/stats/ficha_screen.dart';
 import '../features/liga/reglamento_screen.dart';
 import '../features/liga/votaciones_screen.dart';
@@ -196,11 +196,18 @@ final routerProvider = Provider<GoRouter>((ref) {
           StatefulShellBranch(routes: [
             GoRoute(
               path: '/clasificacion',
-              builder: (_, __) => const ClasificacionScreen(),
+              // 0099: Estadísticas (sin clasificación). La ficha nueva con gráficas; «mas» = la ficha de siempre.
+              builder: (_, __) => const EstadisticasScreen(),
               routes: [
                 GoRoute(
                   path: 'jugador/:miembroId',
-                  builder: (_, state) => FichaScreen(miembroId: state.pathParameters['miembroId']!),
+                  builder: (_, state) => JugadorEstadisticasScreen(miembroId: state.pathParameters['miembroId']!),
+                  routes: [
+                    GoRoute(
+                      path: 'mas',
+                      builder: (_, state) => FichaScreen(miembroId: state.pathParameters['miembroId']!),
+                    ),
+                  ],
                 ),
               ],
             ),
