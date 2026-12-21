@@ -65,7 +65,9 @@ Future<void> main() async {
   runApp(const RelojApp());
 }
 
-const _rojo = Color(0xFFE2162A);
+/// Color de la app en el reloj. El rojo queda solo para los errores.
+const _acento = Color(0xFF2F80ED);
+const _colorError = Color(0xFFFF5A5F);
 const _gris = Color(0xFF1C1C1E);
 
 /// Margen para la pantalla redonda: lo de las esquinas no se ve.
@@ -81,7 +83,7 @@ class RelojApp extends StatelessWidget {
         theme: ThemeData(
           brightness: Brightness.dark,
           scaffoldBackgroundColor: Colors.black,
-          colorScheme: ColorScheme.fromSeed(seedColor: _rojo, brightness: Brightness.dark, surface: Colors.black),
+          colorScheme: ColorScheme.fromSeed(seedColor: _acento, brightness: Brightness.dark, surface: Colors.black),
           visualDensity: VisualDensity.compact,
         ),
         home: const Inicio(),
@@ -138,7 +140,7 @@ class _VincularState extends State<Vincular> {
   @override
   Widget build(BuildContext context) => Scaffold(
         body: ListView(padding: _margen, children: [
-          const Icon(Icons.sports, color: _rojo, size: 28),
+          const Icon(Icons.sports, color: _acento, size: 28),
           const SizedBox(height: 4),
           const Text('Vincular con el móvil',
               textAlign: TextAlign.center, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
@@ -158,7 +160,7 @@ class _VincularState extends State<Vincular> {
           if (_error != null)
             Padding(
               padding: const EdgeInsets.only(top: 6),
-              child: Text(_error!, textAlign: TextAlign.center, style: const TextStyle(fontSize: 11, color: Colors.orangeAccent)),
+              child: Text(_error!, textAlign: TextAlign.center, style: const TextStyle(fontSize: 11, color: _colorError)),
             ),
           const SizedBox(height: 8),
           FilledButton(
@@ -315,9 +317,9 @@ class _RuedaState extends State<_Rueda> {
                   height: 38,
                   margin: const EdgeInsets.symmetric(horizontal: 18),
                   decoration: BoxDecoration(
-                    color: _rojo.withValues(alpha: 0.25),
+                    color: _acento.withValues(alpha: 0.25),
                     borderRadius: BorderRadius.circular(19),
-                    border: Border.all(color: _rojo),
+                    border: Border.all(color: _acento),
                   ),
                 ),
                 ListWheelScrollView.useDelegate(
@@ -414,7 +416,7 @@ class _PartidoState extends State<Partido> {
       '${d.inMinutes.toString().padLeft(2, '0')}:${(d.inSeconds % 60).toString().padLeft(2, '0')}';
 
   /// Colores: el primer equipo en blanco y el segundo de color (el suyo, o rojo si también es claro).
-  static Color _colorB(EquipoArbitro e) => Color(e.color).computeLuminance() > 0.6 ? _rojo : Color(e.color);
+  static Color _colorB(EquipoArbitro e) => Color(e.color).computeLuminance() > 0.6 ? _acento : Color(e.color);
 
   /// Toque en un equipo: gol. Luego bisel para el goleador (o autogol) y para la asistencia.
   Future<void> _gol(int equipo) async {
@@ -598,7 +600,7 @@ class _PartidoState extends State<Partido> {
             child: Row(mainAxisSize: MainAxisSize.min, children: [
               _BotonRedondo(icono: Icons.undo, onTap: s.ultimo == null ? null : _deshacer),
               const SizedBox(width: 10),
-              _BotonRedondo(icono: Icons.flag, onTap: _finalizar, color: _rojo),
+              _BotonRedondo(icono: Icons.flag, onTap: _finalizar, color: const Color(0xFF3A3A3C)),
             ]),
           ),
           if (s.pendientes > 0)
@@ -698,7 +700,7 @@ class _Resumen extends StatelessWidget {
           Text(error == null ? 'Acta enviada' : 'Sin enviar',
               textAlign: TextAlign.center, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800)),
           if (error != null)
-            Text(error!, textAlign: TextAlign.center, style: const TextStyle(fontSize: 10, color: Colors.orangeAccent)),
+            Text(error!, textAlign: TextAlign.center, style: const TextStyle(fontSize: 10, color: _colorError)),
           const SizedBox(height: 6),
           Text(texto.replaceAll('\nPachanga Fantasy', ''), style: const TextStyle(fontSize: 12)),
           const SizedBox(height: 8),

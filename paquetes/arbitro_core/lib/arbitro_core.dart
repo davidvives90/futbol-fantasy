@@ -105,7 +105,7 @@ class DatosArbitro {
   static int _color(String? hex, int n) {
     final h = (hex ?? '').replaceAll('#', '');
     final v = int.tryParse(h.length == 6 ? 'FF$h' : h, radix: 16);
-    return v ?? const [0xFFEEEEEE, 0xFF212121, 0xFF1E88E5, 0xFFE53935].elementAt((n - 1) % 4);
+    return v ?? const [0xFFEEEEEE, 0xFF212121, 0xFF1E88E5, 0xFF43A047].elementAt((n - 1) % 4);
   }
 
   factory DatosArbitro.de(Map<String, dynamic> m) {
