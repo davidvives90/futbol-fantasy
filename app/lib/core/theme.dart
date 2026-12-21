@@ -535,3 +535,10 @@ class AppButtons {
     );
   }
 }
+
+/// «No voy»: ámbar (ni rojo, reservado a errores, ni gris, que parece desactivado).
+const colorNoVoy = Color(0xFFF0B429);
+/// Texto/icono sobre [colorNoVoy].
+const textoNoVoy = Color(0xFF3D2A00);
+/// «No voy» sin elegir, sobre fondo claro (contorno y texto con buen contraste).
+const contornoNoVoy = Color(0xFF9A6700);

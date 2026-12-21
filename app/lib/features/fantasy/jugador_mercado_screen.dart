@@ -18,6 +18,8 @@ import 'subastas_draft.dart';
 import 'acciones_ficha.dart';
 import 'widgets_fantasy.dart';
 import '../../core/info.dart';
+import '../stats/datos_estadisticas.dart';
+import '../stats/estadisticas_screen.dart';
 
 final _copiasProvider = FutureProvider.autoDispose.family<List<CopiaLibre>, (String, String)>(
   (ref, k) => FantasyRepo.copiasLibres(k.$1, k.$2),
@@ -73,7 +75,7 @@ class JugadorMercadoScreen extends ConsumerWidget {
         IconButton(
           tooltip: tr('Ver estadísticas del jugador'),
           icon: const Icon(Icons.query_stats),
-          onPressed: () => context.push('/ficha/$miembroId'),
+          onPressed: () => context.push('/clasificacion/jugador/$miembroId'),
         ),
       ]),
       body: ListView(padding: const EdgeInsets.all(16), children: [
@@ -106,6 +108,26 @@ class JugadorMercadoScreen extends ConsumerWidget {
           titulo: 'Últimas 5 puntuaciones',
           child: UltimasPuntuaciones(resumen),
         ),
+        // 0100: más datos para fichar: sus números en la liga y sus gráficas (mismo periodo que en Estadísticas)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(4, 4, 4, 0),
+          child: Row(children: [
+            Icon(Icons.insights_outlined, size: 20, color: Theme.of(context).colorScheme.primary),
+            const SizedBox(width: 8),
+            Text(tr('Sus estadísticas en la liga'), style: t.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+          ]),
+        ),
+        Consumer(builder: (context, ref, _) {
+            final est = ref.watch(estadisticasProvider(ligaId));
+            return est.when(
+              loading: () => const SizedBox(height: 60, child: Cargando()),
+              error: (e, _) => Text(mensajeError(e)),
+              data: (d) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                const SelectorPeriodo(),
+                PanelJugador(datos: d, miembroId: miembroId, fantasy: true, esYo: miembroId == mi.yo.id, compacto: true),
+              ]),
+            );
+          }),
         _Seccion(
           icono: Icons.show_chart,
           titulo: 'Evolución del valor',

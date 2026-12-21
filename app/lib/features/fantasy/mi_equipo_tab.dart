@@ -3,7 +3,6 @@ import '../../core/idioma.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../core/theme.dart';
 import '../../core/utils.dart';
 import '../../data/models.dart';
 import '../../data/models_fantasy.dart';
@@ -12,6 +11,10 @@ import 'alineacion_lista.dart';
 import 'fantasy_providers.dart';
 import 'widgets_fantasy.dart';
 import 'tarjetas_jugador.dart';
+import '../../core/avatar.dart';
+import '../../data/repos/fantasy_repo.dart';
+import '../../core/supabase.dart';
+import '../stats/estadisticas_screen.dart' show PintorLinea;
 import '../../core/info.dart';
 import '../../core/guias.dart';
 
@@ -65,16 +68,9 @@ class MiEquipoTab extends ConsumerWidget {
       },
       child: ListView(padding: const EdgeInsets.fromLTRB(12, 12, 12, 96), children: [
         const ConsejoUnaVez('fantasy_equipo', 'Aquí está tu equipo: elige titulares y banquillo antes de cada partido. Tus puntos de la jornada salen arriba en grande.'),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: [
-              _Cifra('Saldo', millones(m.saldo), premium: true),
-              _Cifra('Valor plantilla', millones(valor)),
-              _Cifra('Puntos', m.puntosTotales.toStringAsFixed(m.puntosTotales % 1 == 0 ? 0 : 1)),
-            ]),
-          ),
-        ),
+        // 0100: cabecera premium: puntos de la temporada, la última jornada, saldo y valor
+        _Cabecera(m: m, valor: valor, ultima: ref.watch(_ultimaJornadaProvider(k)).valueOrNull),
+        _MisJornadas(k: k),
         if (m.puntosTotales == 0)
           Padding(
             padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
@@ -123,20 +119,24 @@ class MiEquipoTab extends ConsumerWidget {
             padding: EdgeInsets.all(16),
             child: Tx('Aún no tienes jugadores. Ficha en la pestaña Mercado.'),
           ),
-        // Toca un jugador para ver su ficha con todas las opciones: cláusula, vender, subasta y cesión
-        for (final j in propias)
-          TarjetaJugadorLista(
-            miembro: miembros[j.jugadorId],
-            precio: j.precio,
-            clausula: j.clausula ?? j.precio,
-            resumen: resumen[j.jugadorId],
-            insignia: j.noHabitual ? InsigniaNoHabitual(bonus: params.bonusNoHabitual, corta: true) : null,
-            extra: [
-              if (j.protegida) tr('protegida'),
-              if (j.cedidaAOtro) tr('cedida esta jornada'),
-              if (j.enCesionOfrecida) tr('ofrecida en cesión'),
-            ].join(' · ').ifEmptyNull,
-            onTap: () => context.push('/fantasy/jugador/${j.jugadorId}'),
+        // 0100: la plantilla con fotos sobre el césped; el número dorado son sus puntos del último partido.
+        // Toca a un jugador para ver su ficha (estadísticas, gráficas, cláusula, vender…).
+        if (propias.isNotEmpty)
+          _Campo(
+            jugadores: [
+              for (final j in propias)
+                (
+                  miembro: miembros[j.jugadorId],
+                  id: j.jugadorId,
+                  precio: j.precio,
+                  ultimos: resumen[j.jugadorId]?.ultimos.firstOrNull?.total,
+                  nota: [
+                    if (j.protegida) tr('protegida'),
+                    if (j.cedidaAOtro) tr('cedida'),
+                    if (j.noHabitual) tr('invitado'),
+                  ].join(' · '),
+                ),
+            ],
           ),
         if (recibida.isNotEmpty) ...[
           Padding(
@@ -166,20 +166,184 @@ class MiEquipoTab extends ConsumerWidget {
     );
   }
 }
-class _Cifra extends StatelessWidget {
-  const _Cifra(this.etiqueta, this.valor, {this.premium = false});
-  final String etiqueta, valor;
-  final bool premium;
+final _ultimaJornadaProvider = FutureProvider.autoDispose.family<PuntosManager?, LigaMiembro>(
+    (ref, k) => FantasyRepo.ultimaJornada(k.ligaId, k.miembroId));
+
+/// Mis puntos de mánager en cada jornada (las 15 últimas, de la más antigua a la más reciente).
+final _misJornadasProvider = FutureProvider.autoDispose.family<List<double>, LigaMiembro>((ref, k) async {
+  final rows = await sb
+      .from('v_jornada_managers')
+      .select('puntos, fecha_hora')
+      .eq('liga_id', k.ligaId)
+      .eq('manager_id', k.miembroId)
+      .order('fecha_hora', ascending: false)
+      .limit(15);
+  return [for (final r in (rows as List).reversed) toDouble((r as Map)['puntos']) ?? 0];
+});
+
+class _Cabecera extends StatelessWidget {
+  const _Cabecera({required this.m, required this.valor, this.ultima});
+  final Manager m;
+  final double valor;
+  final PuntosManager? ultima;
+
   @override
-  Widget build(BuildContext context) => Column(children: [
-        Text(valor,
-            style: AppTheme.numero(context,
-                size: 22, color: premium ? Theme.of(context).colorScheme.tertiary : null)),
-        Text(etiqueta, style: Theme.of(context).textTheme.bodySmall),
-      ]);
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final cs = Theme.of(context).colorScheme;
+    final suave = Colors.white.withValues(alpha: 0.72);
+    String pts(double v) => v.toStringAsFixed(v % 1 == 0 ? 0 : 1);
+    Widget cifra(String etiqueta, String valor) => Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(valor, style: t.titleLarge?.copyWith(color: Colors.white, fontWeight: FontWeight.w800)),
+            Text(etiqueta, style: t.labelMedium?.copyWith(color: suave)),
+          ]),
+        );
+    return Container(
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 18),
+      decoration: BoxDecoration(color: cs.primary, borderRadius: BorderRadius.circular(24)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(tr('Puntos de la temporada').toUpperCase(),
+            style: t.labelMedium?.copyWith(color: suave, letterSpacing: 0.8, fontWeight: FontWeight.w700)),
+        Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+          Text(pts(m.puntosTotales),
+              style: t.displayMedium?.copyWith(color: Colors.white, fontWeight: FontWeight.w800, height: 1.1)),
+          const SizedBox(width: 12),
+          if (ultima != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(color: cs.tertiary, borderRadius: BorderRadius.circular(20)),
+                child: Text(trf('+{n} última jornada', {'n': pts(ultima!.puntos)}),
+                    style: t.labelMedium?.copyWith(color: cs.onTertiary, fontWeight: FontWeight.w800)),
+              ),
+            ),
+        ]),
+        const SizedBox(height: 14),
+        Row(children: [
+          cifra(tr('Saldo'), millones(m.saldo)),
+          cifra(tr('Valor plantilla'), millones(valor)),
+        ]),
+      ]),
+    );
+  }
 }
 
+class _MisJornadas extends ConsumerWidget {
+  const _MisJornadas({required this.k});
+  final LigaMiembro k;
 
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final v = ref.watch(_misJornadasProvider(k)).valueOrNull ?? const <double>[];
+    if (v.length < 2) return const SizedBox(height: 8);
+    final cs = Theme.of(context).colorScheme;
+    final media = v.reduce((a, b) => a + b) / v.length;
+    return Card(
+      margin: const EdgeInsets.only(top: 12),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            Expanded(child: Text(tr('Mis puntos por jornada'), style: Theme.of(context).textTheme.titleSmall)),
+            Text(trf('media {n}', {'n': media.toStringAsFixed(1)}), style: Theme.of(context).textTheme.labelMedium),
+          ]),
+          const SizedBox(height: 12),
+          SizedBox(
+            height: 90,
+            child: CustomPaint(size: Size.infinite, painter: PintorLinea(v, cs.primary, cs.outlineVariant)),
+          ),
+        ]),
+      ),
+    );
+  }
+}
+
+typedef _JugadorCampo = ({Miembro? miembro, String id, double precio, double? ultimos, String nota});
+
+/// La plantilla con fotos sobre un césped sencillo, en filas de 3.
+class _Campo extends StatelessWidget {
+  const _Campo({required this.jugadores});
+  final List<_JugadorCampo> jugadores;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final cs = Theme.of(context).colorScheme;
+    return Container(
+      margin: const EdgeInsets.only(top: 4, bottom: 8),
+      padding: const EdgeInsets.fromLTRB(8, 18, 8, 10),
+      decoration: BoxDecoration(
+        color: const Color(0xFF1F5A3A),
+        borderRadius: BorderRadius.circular(24),
+      ),
+      child: CustomPaint(
+        painter: _LineasCampo(),
+        child: Wrap(
+          alignment: WrapAlignment.center,
+          runSpacing: 14,
+          children: [
+            for (final j in jugadores)
+              SizedBox(
+                width: 104,
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(16),
+                  onTap: () => context.push('/fantasy/jugador/${j.id}'),
+                  child: Column(children: [
+                    Stack(clipBehavior: Clip.none, children: [
+                      Container(
+                        padding: const EdgeInsets.all(2),
+                        decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+                        child: AvatarMiembro(j.miembro, radio: 30),
+                      ),
+                      if (j.ultimos != null)
+                        Positioned(
+                          right: -8,
+                          top: -6,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                            decoration: BoxDecoration(color: cs.tertiary, borderRadius: BorderRadius.circular(12)),
+                            child: Text(j.ultimos!.toStringAsFixed(j.ultimos! % 1 == 0 ? 0 : 1),
+                                style: t.labelMedium?.copyWith(color: cs.onTertiary, fontWeight: FontWeight.w800)),
+                          ),
+                        ),
+                    ]),
+                    const SizedBox(height: 6),
+                    Text(j.miembro?.nombre.split(' ').first ?? '…',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: t.labelLarge?.copyWith(color: Colors.white, fontWeight: FontWeight.w800)),
+                    Text(millones(j.precio), style: t.labelSmall?.copyWith(color: Colors.white.withValues(alpha: 0.8))),
+                    if (j.nota.isNotEmpty)
+                      Text(j.nota,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: t.labelSmall?.copyWith(color: Colors.white.withValues(alpha: 0.7))),
+                  ]),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _LineasCampo extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final p = Paint()
+      ..color = Colors.white.withValues(alpha: 0.14)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.5;
+    canvas.drawLine(Offset(0, size.height / 2), Offset(size.width, size.height / 2), p);
+    canvas.drawCircle(Offset(size.width / 2, size.height / 2), size.shortestSide * 0.16, p);
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
 
 extension on String {
   String? get ifEmptyNull => isEmpty ? null : this;

@@ -172,7 +172,7 @@ class _AgendaPersonalState extends ConsumerState<AgendaPersonal> {
 }
 
 /// 0097: el próximo partido, en grande (azul marino): día y hora, cuántos van y la respuesta a un toque.
-/// Una sola acción principal: «Voy». «No voy» y «No lo sé», debajo y más discretos.
+/// Dos botones iguales: «Voy» (blanco) y «No voy» (ámbar). Sin «Duda».
 class TarjetaProximo extends ConsumerWidget {
   const TarjetaProximo({super.key, required this.cita, required this.mostrarLiga});
   final CitaAgenda cita;
@@ -229,11 +229,6 @@ class TarjetaProximo extends ConsumerWidget {
               onTap: () => Navigator.pop(c, EstadoInscripcion.confirmado),
             ),
             ListTile(
-              leading: const Icon(Icons.help_outline),
-              title: Tx('No lo sé'),
-              onTap: () => Navigator.pop(c, EstadoInscripcion.duda),
-            ),
-            ListTile(
               leading: const Icon(Icons.close),
               title: Tx('No voy'),
               onTap: () => Navigator.pop(c, EstadoInscripcion.baja),
@@ -244,21 +239,15 @@ class TarjetaProximo extends ConsumerWidget {
       if (r != null && r != estado) await cambiar(r);
     }
 
-    Widget etiqueta(IconData icono, String texto, {Color? color}) => Container(
+    Widget etiqueta(IconData icono, String txt, {Color? color, Color? texto}) => Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
           decoration: BoxDecoration(color: color ?? Colors.white.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(14)),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
-            Icon(icono, size: 20, color: blanco),
+            Icon(icono, size: 20, color: texto ?? blanco),
             const SizedBox(width: 8),
-            Text(texto, style: t.titleMedium?.copyWith(color: blanco, fontWeight: FontWeight.w800)),
+            Text(txt, style: t.titleMedium?.copyWith(color: texto ?? blanco, fontWeight: FontWeight.w800)),
           ]),
         );
-    final botonSecundario = OutlinedButton.styleFrom(
-      foregroundColor: blanco,
-      side: BorderSide(color: Colors.white.withValues(alpha: 0.32)),
-      minimumSize: const Size.fromHeight(48),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-    );
     final botonPrincipal = FilledButton.styleFrom(
       backgroundColor: blanco,
       foregroundColor: cs.primary,
@@ -301,7 +290,7 @@ class TarjetaProximo extends ConsumerWidget {
       final voy = estado == EstadoInscripcion.confirmado;
       respuesta = Row(children: [
         etiqueta(voy ? Icons.check_circle : Icons.cancel, tr(voy ? 'Vas' : 'No vas'),
-            color: voy ? AppColores.of(context).exito : null),
+            color: voy ? AppColores.of(context).exito : colorNoVoy, texto: voy ? null : textoNoVoy),
         const Spacer(),
         TextButton(
           style: TextButton.styleFrom(foregroundColor: blanco),
@@ -310,35 +299,28 @@ class TarjetaProximo extends ConsumerWidget {
         ),
       ]);
     } else {
-      final duda = estado == EstadoInscripcion.duda;
-      respuesta = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        FilledButton.icon(
-          style: botonPrincipal,
-          onPressed: () => cambiar(EstadoInscripcion.confirmado),
-          icon: Icon(Icons.check, color: AppColores.of(context).exito),
-          label: Text(tr('Voy')),
+      // Solo «Voy» y «No voy», del mismo tamaño. «No voy» en ámbar: ni rojo (errores) ni gris.
+      respuesta = Row(children: [
+        Expanded(
+          child: FilledButton.icon(
+            style: botonPrincipal,
+            onPressed: () => cambiar(EstadoInscripcion.confirmado),
+            icon: Icon(Icons.check, color: AppColores.of(context).exito),
+            label: Text(tr('Voy')),
+          ),
         ),
-        const SizedBox(height: 10),
-        Row(children: [
-          Expanded(
-            child: OutlinedButton(style: botonSecundario, onPressed: () => cambiar(EstadoInscripcion.baja), child: Text(tr('No voy'))),
+        const SizedBox(width: 10),
+        Expanded(
+          child: FilledButton.icon(
+            style: botonPrincipal.copyWith(
+              backgroundColor: const WidgetStatePropertyAll(colorNoVoy),
+              foregroundColor: const WidgetStatePropertyAll(textoNoVoy),
+            ),
+            onPressed: () => cambiar(EstadoInscripcion.baja),
+            icon: const Icon(Icons.close),
+            label: Text(tr('No voy')),
           ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: duda
-                ? FilledButton(
-                    style: FilledButton.styleFrom(
-                      backgroundColor: Colors.white.withValues(alpha: 0.18),
-                      foregroundColor: blanco,
-                      minimumSize: const Size.fromHeight(48),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                    ),
-                    onPressed: () {},
-                    child: Text(tr('No lo sé')))
-                : OutlinedButton(
-                    style: botonSecundario, onPressed: () => cambiar(EstadoInscripcion.duda), child: Text(tr('No lo sé'))),
-          ),
-        ]),
+        ),
       ]);
     }
 
@@ -509,7 +491,10 @@ class _TarjetaCita extends ConsumerWidget {
               layoutBuilder: (actual, previos) => Stack(fit: StackFit.expand, children: [...previos, if (actual != null) actual]),
               child: KeyedSubtree(key: ValueKey(sel), child: sel
                 ? FilledButton.icon(
-                    style: FilledButton.styleFrom(backgroundColor: color, padding: EdgeInsets.zero),
+                    style: FilledButton.styleFrom(
+                        backgroundColor: color,
+                        foregroundColor: e == EstadoInscripcion.baja ? textoNoVoy : Colors.white,
+                        padding: EdgeInsets.zero),
                     onPressed: () {},
                     icon: Icon(icono, size: 18),
                     label: Text(tr(texto)),
@@ -562,8 +547,7 @@ class _TarjetaCita extends ConsumerWidget {
     } else if (cita.fijo || dentro) {
       acciones = Row(children: [
         mini(EstadoInscripcion.confirmado, 'Voy', Icons.check, AppColores.of(context).exito),
-        mini(EstadoInscripcion.duda, 'Duda', Icons.help_outline, Colors.amber.shade700),
-        mini(EstadoInscripcion.baja, 'No voy', Icons.close, cs.outline),
+        mini(EstadoInscripcion.baja, 'No voy', Icons.close, estado == EstadoInscripcion.baja ? colorNoVoy : contornoNoVoy),
       ]);
     } else if (estado == EstadoInscripcion.espera) {
       acciones = Align(
@@ -641,12 +625,6 @@ class _TarjetaCita extends ConsumerWidget {
                           title: Tx('Voy'),
                           selected: estado == EstadoInscripcion.confirmado,
                           onTap: () => Navigator.pop(c, 'voy'),
-                        ),
-                        ListTile(
-                          leading: const Icon(Icons.help_outline),
-                          title: Tx('Duda'),
-                          selected: estado == EstadoInscripcion.duda,
-                          onTap: () => Navigator.pop(c, 'duda'),
                         ),
                       ],
                       ListTile(

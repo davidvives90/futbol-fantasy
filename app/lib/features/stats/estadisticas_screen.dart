@@ -103,10 +103,13 @@ String _num(double? v, {int dec = 1}) => v == null ? '–' : v.toStringAsFixed(d
 
 /// Los números de un jugador: 4 grandes, el detalle, gráficas y todos sus partidos.
 class PanelJugador extends ConsumerWidget {
-  const PanelJugador({super.key, required this.datos, required this.miembroId, required this.fantasy, this.esYo = false});
+  const PanelJugador(
+      {super.key, required this.datos, required this.miembroId, required this.fantasy, this.esYo = false, this.compacto = false});
   final DatosEstadisticas datos;
   final String miembroId;
   final bool fantasy, esYo;
+  /// Dentro de otra ficha (Fantasy): sin la lista de todos los partidos.
+  final bool compacto;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -221,14 +224,15 @@ class PanelJugador extends ConsumerWidget {
                 height: 120,
                 child: CustomPaint(
                   size: Size.infinite,
-                  painter: _Linea([for (final f in cronologico) f.puntos], cs.primary, cs.outlineVariant),
+                  painter: PintorLinea([for (final f in cronologico) f.puntos], cs.primary, cs.outlineVariant),
                 ),
               ),
             ),
           ),
         ],
       ],
-      _Titulo(esYo ? tr('Todos mis partidos') : tr('Todos sus partidos')),
+      if (!compacto) _Titulo(esYo ? tr('Todos mis partidos') : tr('Todos sus partidos')),
+      if (!compacto)
       Card(
         margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
         child: Column(children: [
@@ -330,8 +334,8 @@ class _Barras extends CustomPainter {
 }
 
 /// Línea de puntos por partido, con la media en discontinuo.
-class _Linea extends CustomPainter {
-  _Linea(this.valores, this.color, this.eje);
+class PintorLinea extends CustomPainter {
+  PintorLinea(this.valores, this.color, this.eje);
   final List<double> valores;
   final Color color, eje;
 
@@ -362,7 +366,7 @@ class _Linea extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _Linea old) => old.valores != valores;
+  bool shouldRepaint(covariant PintorLinea old) => old.valores != valores;
 }
 
 /// Toda la liga: tabla de la A a la Z, sin puestos. Se puede ordenar tocando una columna.

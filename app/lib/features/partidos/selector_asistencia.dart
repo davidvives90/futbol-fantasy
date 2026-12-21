@@ -9,7 +9,7 @@ import '../../data/models.dart';
 import '../../data/repos/partidos_repo.dart';
 
 /// Apuntarse con un toque (0042), lo más simple posible:
-///  · Fijos (ya están en la lista como «pendientes»): tres botones grandes Voy · Duda · No voy.
+///  · Fijos (ya están en la lista como «pendientes»): dos botones grandes Voy · No voy.
 ///  · Suplentes: un botón «Apuntarme de suplente»; entran solos por orden cuando un fijo dice que no.
 /// Sin diálogos: cada cambio se puede deshacer. Se usa en Inicio y en la convocatoria.
 class SelectorAsistencia extends StatelessWidget {
@@ -92,10 +92,10 @@ class SelectorAsistencia extends StatelessWidget {
       ]);
     }
 
-    Widget boton(EstadoInscripcion e, String texto, IconData icono, Color color) {
+    Widget boton(EstadoInscripcion e, String texto, IconData icono, Color color, {Color sobre = Colors.white}) {
       final sel = actual == e;
       final estilo = sel
-          ? FilledButton.styleFrom(backgroundColor: color, foregroundColor: Colors.white, padding: EdgeInsets.zero)
+          ? FilledButton.styleFrom(backgroundColor: color, foregroundColor: sobre, padding: EdgeInsets.zero)
           : OutlinedButton.styleFrom(foregroundColor: color, side: BorderSide(color: color.withValues(alpha: 0.5)),
               padding: EdgeInsets.zero);
       final hijo = Column(mainAxisAlignment: MainAxisAlignment.center, children: [
@@ -125,8 +125,9 @@ class SelectorAsistencia extends StatelessWidget {
         ),
       Row(children: [
         boton(EstadoInscripcion.confirmado, 'Voy', Icons.check_circle_outline, colores.exito),
-        boton(EstadoInscripcion.duda, 'Duda', Icons.help_outline, colores.aviso),
-        boton(EstadoInscripcion.baja, 'No voy', Icons.cancel_outlined, cs.outline),
+        // Solo Voy / No voy (sin «Duda»). «No voy» en ámbar: ni rojo ni gris.
+        boton(EstadoInscripcion.baja, 'No voy', Icons.cancel_outlined,
+            actual == EstadoInscripcion.baja ? colorNoVoy : contornoNoVoy, sobre: textoNoVoy),
       ]),
     ]);
   }
