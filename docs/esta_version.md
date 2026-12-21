@@ -1,5 +1,5 @@
 ## Novedades
 
-- **El acta la rellena una sola persona**: por defecto, el administrador. En Ajustes puedes poner siempre a otra persona (un «juez»), y en cada partido elegir quién lo rellena, por ejemplo quien lleve el reloj.
-- **Los demás solo votan al mejor**: tras el partido, cada jugador toca la foto del mejor y listo. El más votado es el MVP.
-- **Nueva opción de votación «Solo el mejor» (recomendada)**: en Reglas, junto al podio Top 3 y las notas.
+- **La convocatoria se abre a una hora al azar**: en algún momento de las 3 horas siguientes al partido anterior. Así nadie tiene que estar pendiente de una hora fija y los reservas tienen las mismas opciones.
+- Mientras tanto verás «La convocatoria se abrirá en las próximas 3 horas» y te avisamos en cuanto se abra.
+- El admin puede desactivarlo en Convocatoria y cobro («Abrir a una hora al azar») y volver a una hora fija.

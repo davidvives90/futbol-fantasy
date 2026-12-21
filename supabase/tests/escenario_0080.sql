@@ -3,7 +3,8 @@
 \pset pager off
 reset role;
 select l.id as lg, m.perfil_id as adm from ligas l join miembros m on m.liga_id = l.id and m.rol = 'admin' and m.estado = 'activo'
- where m.perfil_id is not null limit 1 \gset
+ where m.perfil_id is not null and (select count(*) from miembros x where x.liga_id = l.id) >= 3
+ order by l.id limit 1 \gset
 select id as m1 from miembros where liga_id = :'lg' order by unido_en, id limit 1 \gset
 select id as m2 from miembros where liga_id = :'lg' order by unido_en, id offset 1 limit 1 \gset
 select id as m3 from miembros where liga_id = :'lg' order by unido_en, id offset 2 limit 1 \gset

@@ -178,6 +178,7 @@ class Liga {
     this.modoConvocatoria = 'apertura',
     this.duracionPartidoMin = 60,
     this.horasAperturaConvocatoria = 2,
+    this.aperturaAleatoria = true,
     this.horasReservaFijos = 24,
     this.fantasyActivo = true,
     this.prediccionActiva = true,
@@ -260,6 +261,8 @@ class Liga {
   /// 0026: 'apertura' (vacía hasta X h después del partido anterior; todos pulsan «Voy») | 'clasica'.
   final String modoConvocatoria;
   final int duracionPartidoMin, horasAperturaConvocatoria, horasReservaFijos;
+  /// 0098: se abre a una hora al azar en las 3 horas siguientes al partido anterior.
+  final bool aperturaAleatoria;
   bool get conApertura => modoConvocatoria == 'apertura' || modoConvocatoria == 'turnos';
 
   /// 0026: la liga puede usar solo convocatorias. 0028: resultado esperado (xG).
@@ -281,6 +284,8 @@ class Liga {
         .toList();
     if (anteriores.isEmpty) return null;
     anteriores.sort();
+    // 0098: con aleatoria, el FINAL de la ventana (la hora exacta solo la sabe el servidor; ver core/apertura.dart)
+    if (aperturaAleatoria) return anteriores.last.add(Duration(minutes: duracionPartidoMin + 180));
     return anteriores.last.add(Duration(minutes: duracionPartidoMin, hours: horasAperturaConvocatoria));
   }
 
@@ -415,6 +420,7 @@ class Liga {
       modoConvocatoria: (m['modo_convocatoria'] ?? 'clasica') as String,
       duracionPartidoMin: toInt(m['duracion_partido_min'], 60),
       horasAperturaConvocatoria: toInt(m['horas_apertura_convocatoria'], 2),
+      aperturaAleatoria: (m['apertura_aleatoria'] ?? true) as bool,
       horasReservaFijos: toInt(m['horas_reserva_fijos'], 24),
       fantasyActivo: (m['fantasy_activo'] ?? true) as bool,
       prediccionActiva: (m['prediccion_activa'] ?? true) as bool,

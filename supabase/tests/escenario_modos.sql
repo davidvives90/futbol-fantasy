@@ -37,7 +37,7 @@ begin
 
   -- ═════════ 2. Turnos: fijos primero, reservas 24 h después, invitados 48 h después
   perform set_config('request.jwt.claim.sub', '', true);
-  update ligas set modo_convocatoria = 'turnos' where id = v_liga;
+  update ligas set modo_convocatoria = 'turnos', apertura_aleatoria = false where id = v_liga;
   insert into partidos (liga_id, fecha_hora, plazas, num_equipos, creado_por)
   values (v_liga, now() - interval '2 hours', 6, 2, v_admin) returning id into v_a;
   insert into partidos (liga_id, fecha_hora, plazas, num_equipos, creado_por)
@@ -87,7 +87,7 @@ begin
   update ligas set modo_convocatoria = 'libre' where id = v_liga;
   insert into partidos (liga_id, fecha_hora, plazas, num_equipos, creado_por)
   values (v_liga, now() + interval '21 days', 6, 2, v_admin) returning id into v_p;
-  update ligas set modo_convocatoria = 'apertura' where id = v_liga;
+  update ligas set modo_convocatoria = 'apertura', apertura_aleatoria = false where id = v_liga;
   select count(*) into v_n from convocatorias where partido_id = v_p and estado = 'pendiente';
   perform t_check(v_n >= 2, 'a apertura: fijos pendientes (' || v_n || ')');
   update ligas set modo_convocatoria = 'libre' where id = v_liga;

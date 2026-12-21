@@ -60,6 +60,6 @@ begin
   perform t_check(equipos_automaticos(v_p) = 6, 'equipos automáticos para 6');
   perform t_check((select estado from partidos where id = v_p) = 'equipos_hechos', 'equipos hechos');
   perform t_check((select count(*) from convocatorias where partido_id = v_p and estado = 'confirmado' and equipo = 1) = 3, '3 por equipo');
-  update ligas set modo_convocatoria = 'apertura', modo_equipos = 'admin' where id = v_liga;
+  update ligas set modo_convocatoria = 'apertura', apertura_aleatoria = false, modo_equipos = 'admin' where id = v_liga;
   raise notice 'escenario_convocatoria_sencilla OK';
 end $$;

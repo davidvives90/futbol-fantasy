@@ -141,7 +141,8 @@ class GuiaScreen extends ConsumerWidget {
         dato(Icons.lock_clock, 'Convocatoria',
             tr(modosConvocatoria.firstWhere((m) => m.$1 == l.modoConvocatoria, orElse: () => modosConvocatoria.first).$2)),
         if (l.modoConvocatoria == 'apertura' || l.modoConvocatoria == 'turnos')
-          dato(Icons.schedule, 'Se abre', '${l.horasAperturaConvocatoria} h tras el partido anterior'),
+          dato(Icons.schedule, 'Se abre',
+              l.aperturaAleatoria ? tr('En las 3 horas siguientes al partido anterior, a una hora al azar') : '${l.horasAperturaConvocatoria} h tras el partido anterior'),
         if (l.modoConvocatoria == 'turnos')
           dato(Icons.timelapse, 'Turnos', 'Fijos → reservas → invitados, cada ${l.horasTurno} h'),
         if (l.modoConvocatoria == 'minimo')

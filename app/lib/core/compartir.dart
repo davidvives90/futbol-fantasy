@@ -99,7 +99,10 @@ String textoPartido(Map<String, dynamic> r, Liga liga, String partidoId) {
       b.writeln('*${equipo(k)}*: ${(equipos[k] as List).join(', ')}');
     }
   } else if (r['abre_en'] != null) {
-    b.writeln('🔒 La convocatoria se abre el ${fechaHora(DateTime.parse(r['abre_en'] as String))}');
+    // 0098: con apertura aleatoria no hay hora exacta
+    b.writeln(r['apertura_aleatoria'] == true
+        ? '🔒 ${tr('La convocatoria se abrirá en las 3 horas siguientes al partido anterior')}'
+        : '🔒 La convocatoria se abre el ${fechaHora(DateTime.parse(r['abre_en'] as String))}');
   } else {
     b.writeln('✅ *${confirmados.length}/$plazas confirmados*');
     for (var i = 0; i < confirmados.length; i++) {

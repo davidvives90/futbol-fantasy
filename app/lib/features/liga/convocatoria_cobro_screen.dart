@@ -31,6 +31,7 @@ class _ConvocatoriaCobroScreenState extends ConsumerState<ConvocatoriaCobroScree
   bool _cargado = false;
   bool _guardando = false;
   String _modo = 'apertura';
+  bool _aleatoria = true;
   int _duracion = 60, _horasApertura = 2, _horasReserva = 24, _horasTurno = 24, _horasDecision = 24;
   int? _minimo;
   String _recordatorio = 'mensual';
@@ -97,6 +98,7 @@ class _ConvocatoriaCobroScreenState extends ConsumerState<ConvocatoriaCobroScree
         if (_modo == 'minimo') 'minimo_jugadores': _minimo,
         'duracion_partido_min': _duracion,
         'horas_apertura_convocatoria': _horasApertura,
+        'apertura_aleatoria': _aleatoria,
         'horas_reserva_fijos': _horasReserva,
         'pista_importe': pista,
         'pista_periodo': _pistaPeriodo,
@@ -135,6 +137,7 @@ class _ConvocatoriaCobroScreenState extends ConsumerState<ConvocatoriaCobroScree
       _minimo = l.minimoJugadores;
       _duracion = l.duracionPartidoMin;
       _horasApertura = l.horasAperturaConvocatoria;
+      _aleatoria = l.aperturaAleatoria;
       _horasReserva = l.horasReservaFijos;
       _precio.text = l.precioInvitado?.toStringAsFixed(2) ?? (l.facturaMensual ? '' : '5');
       if (l.tarifaPlana != null) _tarifa.text = l.tarifaPlana!.toStringAsFixed(2);
@@ -182,6 +185,15 @@ class _ConvocatoriaCobroScreenState extends ConsumerState<ConvocatoriaCobroScree
             texto: (v) => v % 60 == 0 ? '${v ~/ 60} h' : '${v ~/ 60} h ${v % 60} min',
             onCambio: (v) => setState(() => _duracion = v),
           ),
+          // 0098: a una hora al azar en las 3 horas siguientes (así los reservas no esperan a una hora fija)
+          if (_modo == 'apertura' || _modo == 'turnos')
+            SwitchListTile(
+              value: _aleatoria,
+              onChanged: (v) => setState(() => _aleatoria = v),
+              title: Text(tr('Abrir a una hora al azar')),
+              subtitle: Text(tr('En las 3 horas siguientes al partido anterior. Así nadie espera a una hora fija.')),
+            ),
+          if (!_aleatoria || !(_modo == 'apertura' || _modo == 'turnos'))
           _Selector(
             titulo: tr(_modo == 'apertura' || _modo == 'turnos'
                 ? 'Se abre después de acabar el anterior'

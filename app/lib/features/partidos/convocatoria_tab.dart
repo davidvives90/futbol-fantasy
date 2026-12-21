@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/apertura.dart';
 import '../../core/idioma.dart';
 import '../liga/asistencia_screen.dart';
 import '../../data/repos/reglamento_repo.dart';
@@ -50,7 +51,7 @@ class ConvocatoriaTab extends ConsumerWidget {
         final importe = conf.isEmpty ? partido.costeTotal : partido.costeTotal / conf.length;
         final todos = ref.watch(partidosProvider(mi.liga.id)).valueOrNull ?? const <Partido>[];
         // 0050: cada uno puede contestar cuando le toca (en «turnos», fijos → reservas → invitados)
-        final abreEn = mi.liga.abreConvocatoriaPara(partido, todos, mi.yo.rango);
+        final abreEn = aperturaEfectiva(ref, partido.id, mi.liga.abreConvocatoriaPara(partido, todos, mi.yo.rango), mi.liga.aperturaAleatoria);
         final soyFijo = mi.yo.rango == RangoMiembro.fijo;
         final puedoContestar = partido.estado.antesDeJugar && (abreEn == null || mia != null);
         // Modo «mínimo»: hora a la que se decide si hay partido
@@ -138,7 +139,7 @@ class ConvocatoriaTab extends ConsumerWidget {
               margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
               child: ListTile(
                 leading: const Icon(Icons.lock_clock),
-                title: Text(trf('Podrás apuntarte el {f}', {'f': fechaHora(abreEn)})),
+                title: Text(textoApertura(abreEn, liga.aperturaAleatoria)),
                 subtitle: liga.modoConvocatoria == 'turnos'
                     ? const Tx('Por turnos: primero los fijos, luego las reservas y al final los invitados.')
                     : null,

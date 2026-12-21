@@ -1,6 +1,7 @@
 import '../../core/calendario.dart';
 import '../../core/liga_activa.dart';
 import '../../core/widget_inicio.dart';
+import '../../core/apertura.dart';
 import '../liga/votaciones_screen.dart';
 import '../liga/asistencia_screen.dart';
 import '../../data/repos/reglamento_repo.dart';
@@ -207,8 +208,8 @@ class _ProximoPartido extends ConsumerWidget {
     final puesto = mia == EstadoInscripcion.espera ? suplentes.indexWhere((i) => i.miembroId == mi.yo.id) + 1 : null;
     final importe = confirmados.isEmpty ? null : partido.costeTotal / confirmados.length;
     final faltan = partido.plazas - confirmados.length;
-    final abreEn = mi.liga.abreConvocatoriaPara(
-        partido, ref.watch(partidosProvider(mi.liga.id)).valueOrNull ?? const [], mi.yo.rango);
+    final abreEn = aperturaEfectiva(ref, partido.id, mi.liga.abreConvocatoriaPara(
+        partido, ref.watch(partidosProvider(mi.liga.id)).valueOrNull ?? const [], mi.yo.rango), mi.liga.aperturaAleatoria);
     final t = Theme.of(context).textTheme;
     final cs = Theme.of(context).colorScheme;
     final dias = DateTime(partido.fechaHora.year, partido.fechaHora.month, partido.fechaHora.day)
@@ -302,7 +303,7 @@ class _ProximoPartido extends ConsumerWidget {
                 child: Row(children: [
                   Icon(Icons.lock_clock, color: cs.onSurfaceVariant),
                   const SizedBox(width: 10),
-                  Expanded(child: Text(trf('Podrás apuntarte el {f}', {'f': fechaHora(abreEn)}), style: t.labelLarge)),
+                  Expanded(child: Text(textoApertura(abreEn, mi.liga.aperturaAleatoria), style: t.labelLarge)),
                 ]),
               )
             else

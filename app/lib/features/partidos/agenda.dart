@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../core/analitica.dart';
+import '../../core/apertura.dart';
 import '../../core/guia_tactil.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -195,7 +196,9 @@ class TarjetaProximo extends ConsumerWidget {
     final faltan = cita.plazas - ocupadas;
     final dentro = estado != null && estado.ocupaPlaza;
     final llenoSinMi = faltan <= 0 && !dentro && estado != EstadoInscripcion.espera && estado != EstadoInscripcion.baja;
-    final cerrada = _situacion(estado, cita.fijo, cita.abreEn) == _Situacion.cerrada;
+    final aleatoria = mi?.liga.aperturaAleatoria ?? true;
+    final abre = aperturaEfectiva(ref, cita.partidoId, cita.abreEn, aleatoria);
+    final cerrada = _situacion(estado, cita.fijo, abre) == _Situacion.cerrada;
     final t = Theme.of(context).textTheme;
     final cs = Theme.of(context).colorScheme;
     const blanco = Colors.white;
@@ -273,7 +276,7 @@ class TarjetaProximo extends ConsumerWidget {
           const Icon(Icons.lock_clock, color: blanco),
           const SizedBox(width: 12),
           Expanded(
-            child: Text(textoApertura(cita.abreEn!), style: t.bodyMedium?.copyWith(color: blanco, fontWeight: FontWeight.w600)),
+            child: Text(textoApertura(abre!, aleatoria), style: t.bodyMedium?.copyWith(color: blanco, fontWeight: FontWeight.w600)),
           ),
         ]),
       );
@@ -410,9 +413,6 @@ class TarjetaProximo extends ConsumerWidget {
   }
 }
 
-/// Texto de cuándo se abre la convocatoria (0097: se abre a una hora al azar dentro de una ventana).
-String textoApertura(DateTime abre) => trf('Se abre el {f}. Te avisamos al momento.', {'f': fechaHora(abre)});
-
 /// Una cita: liga (color), día y hora en grande, cuántos van, mi estado y los botones.
 /// Escucha la convocatoria en tiempo real: lo que cambie cualquiera se ve al momento.
 class _TarjetaCita extends ConsumerWidget {
@@ -471,7 +471,10 @@ class _TarjetaCita extends ConsumerWidget {
     final dentro = estado != null && estado.ocupaPlaza;
     // 0069: cupo completo y no soy titular → solo «Apuntarme de suplente» (sin Voy/Duda/No voy ni «¡Responde!»)
     final llenoSinMi = faltan <= 0 && !dentro && estado != EstadoInscripcion.espera && estado != EstadoInscripcion.baja;
-    var sit = _situacion(estado, cita.fijo, cita.abreEn);
+    final aleatoria = ref.watch(misLigasProvider).valueOrNull?.where((l) => l.liga.id == cita.ligaId).firstOrNull
+            ?.liga.aperturaAleatoria ?? true;
+    final abre = aperturaEfectiva(ref, cita.partidoId, cita.abreEn, aleatoria);
+    var sit = _situacion(estado, cita.fijo, abre);
     if (llenoSinMi && sit == _Situacion.responde) sit = _Situacion.completo;
     // 0069: «¡Responde!» (y su borde) solo en el próximo partido; en los siguientes, una etiqueta tranquila
     if (!destacada && sit == _Situacion.responde) sit = _Situacion.sinResponder;
@@ -545,7 +548,7 @@ class _TarjetaCita extends ConsumerWidget {
     }
     final Widget acciones;
     if (sit == _Situacion.cerrada) {
-      acciones = Text(trf('Podrás apuntarte el {f}', {'f': fechaHora(cita.abreEn!)}), style: t.bodySmall);
+      acciones = Text(textoApertura(abre!, aleatoria), style: t.bodySmall);
     } else if (llenoSinMi) {
       acciones = SizedBox(
         width: double.infinity,
