@@ -1,5 +1,7 @@
-// Pachanga Fantasy para el reloj (Wear OS): modo árbitro.
-// 1) Vincular con el código que da el móvil · 2) Elegir el partido de hoy · 3) Marcador: un toque = gol.
+// Pachanga Fantasy para el reloj (Wear OS): árbitro de bolsillo, lo más simple posible.
+// 1) Vincular con el móvil · 2) Partido de hoy: sincronizar equipos, aviso de portero, «Iniciar»
+// 3) Marcador partido en dos (blanco / color): toque = gol → bisel: goleador (o autogol) → bisel: asistencia
+// 4) «Finalizar» → resumen para compartir.
 import 'dart:async';
 import 'dart:ui' show FontFeature;
 
@@ -12,10 +14,16 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 late final SharedPreferences prefs;
 SupabaseClient get sb => Supabase.instance.client;
 const _sistema = MethodChannel('reloj/sistema');
+const _canalBisel = MethodChannel('reloj/bisel');
 
-Future<void> vibrar({bool largo = false}) async {
+/// Pasos del bisel: +1 / -1 por cada clic.
+final bisel = StreamController<int>.broadcast();
+double _acumulado = 0;
+
+/// 0 = toque corto · 1 = aviso largo · 2 = selección
+Future<void> vibrar([int tipo = 0]) async {
   try {
-    await _sistema.invokeMethod('vibrar', largo);
+    await _sistema.invokeMethod('vibrar', tipo);
   } catch (_) {
     HapticFeedback.heavyImpact();
   }
@@ -27,9 +35,29 @@ Future<void> pantallaEncendida(bool on) async {
   } catch (_) {}
 }
 
+Future<bool> compartir(String texto) async {
+  try {
+    return await _sistema.invokeMethod<bool>('compartir', texto) ?? false;
+  } catch (_) {
+    return false;
+  }
+}
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   prefs = await SharedPreferences.getInstance();
+  _canalBisel.setMethodCallHandler((c) async {
+    if (c.method != 'girar') return;
+    _acumulado += (c.arguments as num).toDouble();
+    while (_acumulado >= 0.9) {
+      _acumulado -= 1;
+      bisel.add(1);
+    }
+    while (_acumulado <= -0.9) {
+      _acumulado += 1;
+      bisel.add(-1);
+    }
+  });
   await Supabase.initialize(
     url: const String.fromEnvironment('SUPABASE_URL'),
     anonKey: const String.fromEnvironment('SUPABASE_ANON_KEY'),
@@ -38,6 +66,10 @@ Future<void> main() async {
 }
 
 const _rojo = Color(0xFFE2162A);
+const _gris = Color(0xFF1C1C1E);
+
+/// Margen para la pantalla redonda: lo de las esquinas no se ve.
+const _margen = EdgeInsets.symmetric(horizontal: 22, vertical: 28);
 
 class RelojApp extends StatelessWidget {
   const RelojApp({super.key});
@@ -55,9 +87,6 @@ class RelojApp extends StatelessWidget {
         home: const Inicio(),
       );
 }
-
-/// Margen para la pantalla redonda: lo de las esquinas no se ve.
-const _margen = EdgeInsets.symmetric(horizontal: 22, vertical: 30);
 
 class Inicio extends StatelessWidget {
   const Inicio({super.key});
@@ -169,32 +198,32 @@ class _PartidosState extends State<Partidos> {
           builder: (context, snap) {
             final lista = snap.data;
             return ListView(padding: _margen, children: [
-              const Text('Arbitrar', textAlign: TextAlign.center, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
+              const Text('Partidos de hoy', textAlign: TextAlign.center, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
               const SizedBox(height: 6),
               if (snap.connectionState != ConnectionState.done)
                 const Center(child: Padding(padding: EdgeInsets.all(12), child: CircularProgressIndicator()))
               else if (snap.hasError)
                 const Text('Sin conexión', textAlign: TextAlign.center, style: TextStyle(color: Colors.orangeAccent))
               else if (lista!.isEmpty)
-                const Text('No tienes partidos hoy para arbitrar (hacen falta los equipos hechos).',
+                const Text('No hay partidos hoy con los equipos hechos.',
                     textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: Colors.white70))
               else
                 for (final p in lista)
                   Card(
-                    color: const Color(0xFF1C1C1E),
+                    color: _gris,
                     child: ListTile(
                       dense: true,
                       title: Text(p.liga, maxLines: 1, overflow: TextOverflow.ellipsis),
                       subtitle: Text(_hora(p.fecha)),
                       onTap: () => Navigator.of(context)
-                          .push(MaterialPageRoute(builder: (_) => Marcador(partidoId: p.id)))
+                          .push(MaterialPageRoute(builder: (_) => Partido(partidoId: p.id)))
                           .then((_) => setState(() => _f = PartidoArbitrable.mios(sb))),
                     ),
                   ),
               TextButton.icon(
                 onPressed: () => setState(() => _f = PartidoArbitrable.mios(sb)),
-                icon: const Icon(Icons.refresh, size: 18),
-                label: const Text('Actualizar'),
+                icon: const Icon(Icons.sync, size: 18),
+                label: const Text('Sincronizar'),
               ),
               TextButton(
                 onPressed: () async {
@@ -230,43 +259,113 @@ Future<bool> _seguro(BuildContext context, String pregunta, {String si = 'Sí'})
             ))) ==
     true;
 
-/// Lista a pantalla completa para elegir jugador. Devuelve el valor elegido o null.
-Future<String?> _elegir(BuildContext context, String titulo, List<(String, String)> opciones) =>
-    Navigator.of(context).push<String>(MaterialPageRoute(
-        builder: (c) => Scaffold(
-              body: ListView(padding: _margen, children: [
-                Text(titulo, textAlign: TextAlign.center, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800)),
-                const SizedBox(height: 4),
-                for (final o in opciones)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 2),
-                    child: Material(
-                      color: o.$1.startsWith('_') ? const Color(0xFF2C2C2E) : const Color(0xFF1C1C1E),
-                      borderRadius: BorderRadius.circular(22),
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(22),
-                        onTap: () => Navigator.pop(c, o.$1),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-                          child: Text(o.$2, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15)),
-                        ),
+// ---------------------------------------------------------------- Rueda (bisel)
+
+/// Elegir con el bisel: girar para moverse, tocar (o ✓) para confirmar. Devuelve el id o null (atrás).
+Future<String?> elegirConBisel(BuildContext context, String titulo, List<(String, String)> opciones) =>
+    Navigator.of(context).push<String>(MaterialPageRoute(builder: (_) => _Rueda(titulo: titulo, opciones: opciones)));
+
+class _Rueda extends StatefulWidget {
+  const _Rueda({required this.titulo, required this.opciones});
+  final String titulo;
+  final List<(String, String)> opciones;
+
+  @override
+  State<_Rueda> createState() => _RuedaState();
+}
+
+class _RuedaState extends State<_Rueda> {
+  final _c = FixedExtentScrollController();
+  StreamSubscription<int>? _s;
+  int _sel = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _s = bisel.stream.listen((paso) {
+      final n = (_sel + paso).clamp(0, widget.opciones.length - 1);
+      if (n != _sel) _c.animateToItem(n, duration: const Duration(milliseconds: 120), curve: Curves.easeOut);
+    });
+  }
+
+  @override
+  void dispose() {
+    _s?.cancel();
+    _c.dispose();
+    super.dispose();
+  }
+
+  void _ok() => Navigator.pop(context, widget.opciones[_sel].$1);
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        body: Column(children: [
+          const SizedBox(height: 22),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 34),
+            child: Text(widget.titulo,
+                textAlign: TextAlign.center, maxLines: 2, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
+          ),
+          Expanded(
+            child: GestureDetector(
+              onTap: _ok,
+              child: Stack(alignment: Alignment.center, children: [
+                // Franja de la opción elegida
+                Container(
+                  height: 38,
+                  margin: const EdgeInsets.symmetric(horizontal: 18),
+                  decoration: BoxDecoration(
+                    color: _rojo.withValues(alpha: 0.25),
+                    borderRadius: BorderRadius.circular(19),
+                    border: Border.all(color: _rojo),
+                  ),
+                ),
+                ListWheelScrollView.useDelegate(
+                  controller: _c,
+                  itemExtent: 38,
+                  diameterRatio: 1.6,
+                  perspective: 0.004,
+                  physics: const FixedExtentScrollPhysics(),
+                  onSelectedItemChanged: (i) {
+                    setState(() => _sel = i);
+                    vibrar(2);
+                  },
+                  childDelegate: ListWheelChildBuilderDelegate(
+                    childCount: widget.opciones.length,
+                    builder: (_, i) => Center(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 26),
+                        child: Text(widget.opciones[i].$2,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                                fontSize: 15,
+                                fontWeight: i == _sel ? FontWeight.w800 : FontWeight.w400,
+                                color: widget.opciones[i].$1.startsWith('_') ? Colors.white70 : Colors.white)),
                       ),
                     ),
                   ),
+                ),
               ]),
-            )));
+            ),
+          ),
+          IconButton.filled(onPressed: _ok, icon: const Icon(Icons.check)),
+          const SizedBox(height: 14),
+        ]),
+      );
+}
 
-// ---------------------------------------------------------------- Marcador
+// ---------------------------------------------------------------- Partido
 
-class Marcador extends StatefulWidget {
-  const Marcador({super.key, required this.partidoId});
+class Partido extends StatefulWidget {
+  const Partido({super.key, required this.partidoId});
   final String partidoId;
 
   @override
-  State<Marcador> createState() => _MarcadorState();
+  State<Partido> createState() => _PartidoState();
 }
 
-class _MarcadorState extends State<Marcador> {
+class _PartidoState extends State<Partido> {
   late final s = SesionArbitro(sb, prefs, widget.partidoId);
   Timer? _t;
   String? _aviso;
@@ -280,9 +379,9 @@ class _MarcadorState extends State<Marcador> {
     pantallaEncendida(true);
     _t = Timer.periodic(const Duration(seconds: 1), (_) {
       if (!mounted) return;
-      if (s.finDeParte()) {
-        vibrar(largo: true);
-        _mostrar('¡Fin de la ${s.parte}ª parte!');
+      if (s.tocaCambioPortero()) {
+        vibrar(1);
+        _mostrar('🧤 Cambio de portero', segundos: 6);
       }
       if (s.enMarcha) setState(() {});
       if (s.pendientes > 0 && DateTime.now().second % 15 == 0) s.sincronizar();
@@ -303,10 +402,10 @@ class _MarcadorState extends State<Marcador> {
     super.dispose();
   }
 
-  void _mostrar(String texto) {
+  void _mostrar(String texto, {int segundos = 2}) {
     _tAviso?.cancel();
     setState(() => _aviso = texto);
-    _tAviso = Timer(const Duration(milliseconds: 2200), () {
+    _tAviso = Timer(Duration(seconds: segundos), () {
       if (mounted) setState(() => _aviso = null);
     });
   }
@@ -314,97 +413,79 @@ class _MarcadorState extends State<Marcador> {
   static String _mmss(Duration d) =>
       '${d.inMinutes.toString().padLeft(2, '0')}:${(d.inSeconds % 60).toString().padLeft(2, '0')}';
 
+  /// Colores: el primer equipo en blanco y el segundo de color (el suyo, o rojo si también es claro).
+  static Color _colorB(EquipoArbitro e) => Color(e.color).computeLuminance() > 0.6 ? _rojo : Color(e.color);
+
+  /// Toque en un equipo: gol. Luego bisel para el goleador (o autogol) y para la asistencia.
   Future<void> _gol(int equipo) async {
     final d = s.datos!;
     final e = s.actual!;
     final rival = e.local == equipo ? e.visitante : e.local;
     vibrar();
-    final r = await _elegir(context, '¿Quién marcó? (${d.equipo(equipo).nombre})', [
+    final r = await elegirConBisel(context, 'Gol de ${d.equipo(equipo).nombre}', [
       for (final j in d.de(equipo)) (j.id, j.etiqueta),
+      ('_autogol', 'Autogol (rival)'),
       ('_nose', 'No sé quién'),
-      ('_autogol', 'Autogol de un rival'),
     ]);
-    if (r == null || !mounted) return;
+    if (!mounted) return;
     var tipo = 'gol';
-    String? autor;
+    String? autor = (r == null || r == '_nose' || r == '_autogol') ? null : r;
     if (r == '_autogol') {
-      final a = await _elegir(context, 'Autogol: ¿de quién?', [
+      tipo = 'autogol';
+      final a = await elegirConBisel(context, 'Autogol de…', [
         for (final j in d.de(rival)) (j.id, j.etiqueta),
         ('_nose', 'No sé quién'),
       ]);
-      if (a == null || !mounted) return;
-      tipo = 'autogol';
-      autor = a == '_nose' ? null : a;
-    } else {
-      autor = r == '_nose' ? null : r;
+      if (!mounted) return;
+      autor = (a == null || a == '_nose') ? null : a;
     }
     String? asis;
-    if (tipo == 'gol') {
-      final a = await _elegir(context, '¿Asistencia?', [
+    if (tipo == 'gol' && r != null) {
+      final a = await elegirConBisel(context, 'Asistencia', [
         ('_sin', 'Sin asistencia'),
         for (final j in d.de(equipo).where((j) => j.id != autor)) (j.id, j.etiqueta),
       ]);
+      if (!mounted) return;
       asis = (a == null || a == '_sin') ? null : a;
     }
+    // Si se sale con «atrás» el gol queda apuntado igual (sin goleador): se puede deshacer
     final ev = s.anotar(equipo: equipo, tipo: tipo, autorId: autor, asistenteId: asis);
     vibrar();
-    _mostrar(s.describir(ev));
+    _mostrar('${ev.minuto == null ? '' : "${ev.minuto}' "}${s.describir(ev)}');
   }
 
-  Future<void> _menu() async {
-    final d = s.datos!;
-    final r = await _elegir(context, 'Menú', [
-      if (s.variosEncuentros)
-        for (final e in d.encuentros)
-          ('enc${e.n}', '${e.n == s.encuentro ? '● ' : ''}${d.equipo(e.local).nombre} – ${d.equipo(e.visitante).nombre}'),
-      ('_parte', 'Empezar ${s.parte + 1}ª parte'),
-      ('_min', 'Parte de ${s.minutosParte} min (cambiar)'),
-      ('_enviar', '✔ Terminar y enviar acta'),
-      ('_volver', 'Volver'),
-    ]);
-    if (r == null || !mounted) return;
-    if (r.startsWith('enc')) {
-      s.elegirEncuentro(int.parse(r.substring(3)));
-    } else if (r == '_parte') {
-      s.siguienteParte();
-    } else if (r == '_min') {
-      final m = await _elegir(context, 'Minutos por parte', [
-        for (final x in const [10, 15, 20, 25, 30, 35, 40, 45]) ('$x', '$x min'),
-      ]);
-      if (m != null) s.cambiarMinutosParte(int.parse(m));
-    } else if (r == '_enviar') {
-      await _enviar();
+  Future<void> _deshacer() async {
+    final u = s.ultimo;
+    if (u == null) return;
+    if (await _seguro(context, 'Deshacer\n${s.describir(u)}', si: 'Deshacer')) {
+      s.deshacer();
+      vibrar();
     }
   }
 
-  Future<void> _enviar() async {
-    final d = s.datos!;
-    final e = s.actual!;
-    final marcador = '${d.equipo(e.local).nombre} ${s.goles(e.local)} – ${s.goles(e.visitante)} ${d.equipo(e.visitante).nombre}';
-    if (!await _seguro(context, '¿Enviar el acta?\n$marcador', si: 'Enviar')) return;
+  Future<void> _portero() async {
+    final r = await elegirConBisel(context, 'Cambio de portero', [
+      ('0', 'Sin aviso'),
+      for (final m in const [3, 4, 5, 6, 7, 8, 10, 12, 15]) ('$m', 'Cada $m min'),
+    ]);
+    if (r != null) s.cambiarMinutosPortero(int.parse(r));
+  }
+
+  Future<void> _finalizar() async {
+    if (!await _seguro(context, '¿Finalizar el partido?', si: 'Finalizar')) return;
+    if (s.enMarcha) s.arrancarOParar();
+    final texto = s.resumen();
+    String? error;
     try {
       await s.enviar();
-      vibrar(largo: true);
-      if (!mounted) return;
-      await Navigator.of(context).push(MaterialPageRoute(
-          builder: (c) => Scaffold(
-                body: Center(
-                  child: Padding(
-                    padding: _margen,
-                    child: Column(mainAxisSize: MainAxisSize.min, children: [
-                      const Icon(Icons.check_circle, color: Colors.greenAccent, size: 40),
-                      const SizedBox(height: 6),
-                      const Text('Acta enviada', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
-                      const Text('Ahora cada uno vota en el móvil', textAlign: TextAlign.center, style: TextStyle(fontSize: 11)),
-                      TextButton(onPressed: () => Navigator.pop(c), child: const Text('OK')),
-                    ]),
-                  ),
-                ),
-              )));
-      if (mounted) Navigator.of(context).pop();
-    } catch (err) {
-      if (mounted) _mostrar(SesionArbitro.mensaje(err));
+      vibrar(1);
+    } catch (e) {
+      error = SesionArbitro.mensaje(e);
     }
+    if (!mounted) return;
+    final enviado = await Navigator.of(context)
+        .push<bool>(MaterialPageRoute(builder: (_) => _Resumen(texto: texto, error: error, sesion: s)));
+    if (mounted && (error == null || enviado == true)) Navigator.of(context).pop();
   }
 
   @override
@@ -419,108 +500,230 @@ class _MarcadorState extends State<Marcador> {
             padding: _margen,
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               Text(d == null ? 'Sin conexión' : 'Faltan los equipos', style: const TextStyle(fontWeight: FontWeight.w700)),
-              TextButton(onPressed: s.cargar, child: const Text('Reintentar')),
+              TextButton.icon(onPressed: s.cargar, icon: const Icon(Icons.sync, size: 18), label: const Text('Sincronizar')),
             ]),
           ),
         ),
       );
     }
-    final ultimo = s.ultimo;
-    return Scaffold(
-      body: Stack(children: [
-        Column(children: [
-          const SizedBox(height: 14),
-          // Cronómetro: toque = empezar/parar
-          GestureDetector(
-            onTap: () {
-              vibrar();
+    return s.iniciado ? _marcador(d, e) : _previa(d, e);
+  }
+
+  /// Antes de empezar: equipos sincronizados, aviso de portero e «Iniciar partido».
+  Widget _previa(DatosArbitro d, EncuentroArbitro e) => Scaffold(
+        body: ListView(padding: _margen, children: [
+          Text(d.liga, textAlign: TextAlign.center, maxLines: 1, style: const TextStyle(fontSize: 12, color: Colors.white70)),
+          const SizedBox(height: 6),
+          Row(children: [
+            Expanded(child: _Chapa(nombre: d.equipo(e.local).nombre, n: d.de(e.local).length, fondo: Colors.white)),
+            const SizedBox(width: 6),
+            Expanded(child: _Chapa(nombre: d.equipo(e.visitante).nombre, n: d.de(e.visitante).length, fondo: _colorB(d.equipo(e.visitante)))),
+          ]),
+          TextButton.icon(
+            onPressed: s.cargar,
+            icon: const Icon(Icons.sync, size: 16),
+            label: const Text('Sincronizar equipos', style: TextStyle(fontSize: 12)),
+          ),
+          OutlinedButton.icon(
+            onPressed: _portero,
+            icon: const Text('🧤'),
+            label: Text(s.minutosPortero == 0 ? 'Portero: sin aviso' : 'Portero: cada ${s.minutosPortero} min',
+                style: const TextStyle(fontSize: 12)),
+          ),
+          if (s.variosEncuentros)
+            TextButton(
+              onPressed: () async {
+                final r = await elegirConBisel(context, 'Encuentro', [
+                  for (final x in d.encuentros) ('${x.n}', '${d.equipo(x.local).nombre} – ${d.equipo(x.visitante).nombre}'),
+                ]);
+                if (r != null) s.elegirEncuentro(int.parse(r));
+              },
+              child: const Text('Cambiar encuentro', style: TextStyle(fontSize: 12)),
+            ),
+          const SizedBox(height: 6),
+          FilledButton.icon(
+            style: FilledButton.styleFrom(backgroundColor: Colors.green.shade600, minimumSize: const Size.fromHeight(44)),
+            onPressed: () {
+              vibrar(1);
               s.arrancarOParar();
             },
-            child: Column(children: [
-              Text(_mmss(s.tiempo),
-                  style: TextStyle(
-                      fontSize: 22,
-                      fontWeight: FontWeight.w800,
-                      color: s.enMarcha ? Colors.white : Colors.white54,
-                      fontFeatures: const [FontFeature.tabularFigures()])),
-              Text(s.enMarcha ? '${s.parte}ª parte' : (s.tiempo == Duration.zero ? 'toca para empezar' : 'pausa'),
-                  style: const TextStyle(fontSize: 10, color: Colors.white54)),
-            ]),
+            icon: const Icon(Icons.play_arrow),
+            label: const Text('Iniciar partido', style: TextStyle(fontWeight: FontWeight.w800)),
           ),
-          const SizedBox(height: 4),
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 14),
-              child: Row(children: [
-                Expanded(child: _Mitad(equipo: d.equipo(e.local), goles: s.goles(e.local), onTap: () => _gol(e.local))),
-                const SizedBox(width: 6),
-                Expanded(child: _Mitad(equipo: d.equipo(e.visitante), goles: s.goles(e.visitante), onTap: () => _gol(e.visitante))),
-              ]),
-            ),
-          ),
-          SizedBox(
-            height: 52,
-            child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              IconButton(
-                tooltip: 'Deshacer',
-                onPressed: ultimo == null
-                    ? null
-                    : () async {
-                        if (await _seguro(context, '¿Borrar?\n${s.describir(ultimo)}')) {
-                          s.deshacer();
-                          vibrar();
-                        }
-                      },
-                icon: const Icon(Icons.undo),
-              ),
-              if (s.pendientes > 0) const Icon(Icons.cloud_off, size: 16, color: Colors.orangeAccent),
-              IconButton(tooltip: 'Menú', onPressed: _menu, icon: const Icon(Icons.more_horiz)),
-            ]),
-          ),
-          const SizedBox(height: 6),
         ]),
-        if (_aviso != null || s.enviando)
-          Center(
-            child: Container(
-              margin: const EdgeInsets.all(28),
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-              decoration: BoxDecoration(color: const Color(0xEE202022), borderRadius: BorderRadius.circular(16)),
-              child: s.enviando
-                  ? const CircularProgressIndicator()
-                  : Text(_aviso!, textAlign: TextAlign.center, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+      );
+
+  /// Durante el partido: pantalla partida en dos, un toque = gol.
+  Widget _marcador(DatosArbitro d, EncuentroArbitro e) => Scaffold(
+        body: Stack(children: [
+          Row(children: [
+            Expanded(
+              child: _Mitad(
+                nombre: d.equipo(e.local).nombre,
+                goles: s.goles(e.local),
+                fondo: Colors.white,
+                izquierda: true,
+                onTap: () => _gol(e.local),
+              ),
+            ),
+            Expanded(
+              child: _Mitad(
+                nombre: d.equipo(e.visitante).nombre,
+                goles: s.goles(e.visitante),
+                fondo: _colorB(d.equipo(e.visitante)),
+                izquierda: false,
+                onTap: () => _gol(e.visitante),
+              ),
+            ),
+          ]),
+          // Arriba: tiempo (toque = pausa)
+          Align(
+            alignment: const Alignment(0, -0.86),
+            child: GestureDetector(
+              onTap: () {
+                vibrar();
+                s.arrancarOParar();
+              },
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.75), borderRadius: BorderRadius.circular(12)),
+                child: Text(s.enMarcha ? _mmss(s.tiempo) : '⏸ ${_mmss(s.tiempo)}',
+                    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, fontFeatures: [FontFeature.tabularFigures()])),
+              ),
             ),
           ),
+          // Abajo: deshacer · finalizar
+          Align(
+            alignment: const Alignment(0, 0.9),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              _BotonRedondo(icono: Icons.undo, onTap: s.ultimo == null ? null : _deshacer),
+              const SizedBox(width: 10),
+              _BotonRedondo(icono: Icons.flag, onTap: _finalizar, color: _rojo),
+            ]),
+          ),
+          if (s.pendientes > 0)
+            const Align(alignment: Alignment(0, -0.62), child: Icon(Icons.cloud_off, size: 14, color: Colors.orangeAccent)),
+          if (_aviso != null || s.enviando)
+            Center(
+              child: Container(
+                margin: const EdgeInsets.all(26),
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                decoration: BoxDecoration(color: const Color(0xF0202022), borderRadius: BorderRadius.circular(16)),
+                child: s.enviando
+                    ? const CircularProgressIndicator()
+                    : Text(_aviso!, textAlign: TextAlign.center, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800)),
+              ),
+            ),
+        ]),
+      );
+}
+
+class _Chapa extends StatelessWidget {
+  const _Chapa({required this.nombre, required this.n, required this.fondo});
+  final String nombre;
+  final int n;
+  final Color fondo;
+
+  @override
+  Widget build(BuildContext context) {
+    final texto = fondo.computeLuminance() > 0.5 ? Colors.black : Colors.white;
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
+      decoration: BoxDecoration(color: fondo, borderRadius: BorderRadius.circular(12)),
+      child: Column(children: [
+        Text(nombre, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: texto, fontSize: 11, fontWeight: FontWeight.w800)),
+        Text('$n jug.', style: TextStyle(color: texto, fontSize: 10)),
       ]),
     );
   }
 }
 
 class _Mitad extends StatelessWidget {
-  const _Mitad({required this.equipo, required this.goles, required this.onTap});
-  final EquipoArbitro equipo;
+  const _Mitad({required this.nombre, required this.goles, required this.fondo, required this.izquierda, required this.onTap});
+  final String nombre;
   final int goles;
+  final Color fondo;
+  final bool izquierda;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final fondo = Color(equipo.color);
     final texto = fondo.computeLuminance() > 0.5 ? Colors.black : Colors.white;
     return Material(
       color: fondo,
-      borderRadius: BorderRadius.circular(18),
-      clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
-        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4),
-            child: Text(equipo.nombre,
-                maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: texto, fontSize: 11, fontWeight: FontWeight.w700)),
-          ),
-          Text('$goles', style: TextStyle(color: texto, fontSize: 40, fontWeight: FontWeight.w900, height: 1.05)),
-          Text('+ gol', style: TextStyle(color: texto.withValues(alpha: 0.7), fontSize: 10)),
-        ]),
+        child: Padding(
+          // El nombre y el número hacia el centro: en la pantalla redonda los bordes no se ven
+          padding: EdgeInsets.only(left: izquierda ? 18 : 4, right: izquierda ? 4 : 18),
+          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+            Text(nombre, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: texto, fontSize: 11, fontWeight: FontWeight.w700)),
+            Text('$goles', style: TextStyle(color: texto, fontSize: 52, fontWeight: FontWeight.w900, height: 1.05)),
+          ]),
+        ),
       ),
     );
   }
+}
+
+class _BotonRedondo extends StatelessWidget {
+  const _BotonRedondo({required this.icono, required this.onTap, this.color = const Color(0xCC000000)});
+  final IconData icono;
+  final VoidCallback? onTap;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Material(
+        color: onTap == null ? Colors.black26 : color,
+        shape: const CircleBorder(side: BorderSide(color: Colors.white54)),
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: onTap,
+          child: Padding(padding: const EdgeInsets.all(7), child: Icon(icono, size: 18, color: Colors.white)),
+        ),
+      );
+}
+
+/// Al finalizar: resumen sencillo (goles de cada uno con el minuto) para compartir.
+class _Resumen extends StatelessWidget {
+  const _Resumen({required this.texto, required this.error, required this.sesion});
+  final String texto;
+  final String? error;
+  final SesionArbitro sesion;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        body: ListView(padding: _margen, children: [
+          Icon(error == null ? Icons.check_circle : Icons.cloud_off, color: error == null ? Colors.greenAccent : Colors.orangeAccent, size: 26),
+          Text(error == null ? 'Acta enviada' : 'Sin enviar',
+              textAlign: TextAlign.center, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800)),
+          if (error != null)
+            Text(error!, textAlign: TextAlign.center, style: const TextStyle(fontSize: 10, color: Colors.orangeAccent)),
+          const SizedBox(height: 6),
+          Text(texto.replaceAll('\nPachanga Fantasy', ''), style: const TextStyle(fontSize: 12)),
+          const SizedBox(height: 8),
+          FilledButton.icon(
+            onPressed: () async {
+              if (!await compartir(texto) && context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Compártelo desde el móvil: partido → Modo árbitro → Compartir')));
+              }
+            },
+            icon: const Icon(Icons.share, size: 18),
+            label: const Text('Compartir'),
+          ),
+          if (error != null)
+            TextButton(
+              onPressed: () async {
+                try {
+                  await sesion.enviar();
+                  vibrar(1);
+                  if (context.mounted) Navigator.pop(context, true);
+                } catch (_) {}
+              },
+              child: const Text('Reintentar envío'),
+            ),
+          TextButton(onPressed: () => Navigator.pop(context, error == null), child: const Text('Cerrar')),
+        ]),
+      );
 }

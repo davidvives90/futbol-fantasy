@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/liga_activa.dart';
+import '../../core/supabase.dart';
 import '../../core/utils.dart';
 import '../../data/providers.dart';
 import '../../data/repos/ligas_repo.dart';
@@ -64,7 +65,25 @@ class _UnirseScreenState extends ConsumerState<UnirseScreen> {
     }
     setState(() => _enviando = true);
     try {
-      final ligaId = await LigasRepo.unirse(codigo);
+      // 0096: con el código de la liga, si el admin ya te creó a mano, te quedas con esa ficha (no sales duplicado)
+      Map<String, dynamic>? info;
+      try {
+        info = ((await sb.rpc('invitacion_info', params: {'p_codigo': codigo})) as Map).cast<String, dynamic>();
+      } catch (_) {}
+      final fichas = [for (final f in (info?['fichas'] as List? ?? const [])) (f as Map).cast<String, dynamic>()];
+      final String ligaId;
+      if (info != null && info['tipo'] == 'liga' && fichas.isNotEmpty && mounted) {
+        final yaDentro = info['ya_dentro'] == true;
+        final elegido = await _elegirFicha(info['liga'] as String? ?? '', fichas, yaDentro);
+        if (elegido == null) return; // cerró sin elegir
+        if (elegido == '_nuevo') {
+          ligaId = yaDentro ? info['liga_id'] as String : await LigasRepo.unirse(codigo);
+        } else {
+          ligaId = (await sb.rpc('unirse_ficha', params: {'p_codigo': codigo, 'p_ficha': elegido})) as String;
+        }
+      } else {
+        ligaId = await LigasRepo.unirse(codigo);
+      }
       await ref.read(ligaActivaIdProvider.notifier).elegir(ligaId);
       refrescarLigas(ref);
       if (mounted) {
@@ -78,6 +97,48 @@ class _UnirseScreenState extends ConsumerState<UnirseScreen> {
       if (mounted) setState(() => _enviando = false);
     }
   }
+
+  /// «¿Ya estás en la lista?»: las fichas que el admin creó a mano. Devuelve su id, '_nuevo' o null (cerrado).
+  Future<String?> _elegirFicha(String liga, List<Map<String, dynamic>> fichas, bool yaDentro) =>
+      showModalBottomSheet<String>(
+        context: context,
+        isScrollControlled: true,
+        showDragHandle: true,
+        builder: (c) => SafeArea(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(c).height * 0.85),
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
+                child: Text(trf('¿Ya estás en la lista de {l}?', {'l': liga}), style: Theme.of(c).textTheme.titleLarge),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+                child: Text(tr(yaDentro
+                    ? 'Ya estás en la liga. Si el admin también te había creado a mano, elige tu nombre y se juntan las dos fichas.'
+                    : 'El admin ya ha creado a estos jugadores. Si eres uno, elige tu nombre: te quedas con tus partidos, pagos y estadísticas.')),
+              ),
+              Flexible(
+                child: ListView(shrinkWrap: true, children: [
+                  for (final f in fichas)
+                    ListTile(
+                      leading: const Icon(Icons.person_outline),
+                      title: Text('${f['nombre']}'),
+                      onTap: () => Navigator.pop(c, f['miembro_id'] as String),
+                    ),
+                ]),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                child: OutlinedButton(
+                  onPressed: () => Navigator.pop(c, '_nuevo'),
+                  child: Text(tr(yaDentro ? 'No estoy en la lista' : 'No estoy en la lista: entrar como nuevo')),
+                ),
+              ),
+            ]),
+          ),
+        ),
+      );
 
   @override
   Widget build(BuildContext context) {

@@ -68,7 +68,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
     // Solo 3 pestañas: Inicio · Fantasy · Liga. Clasificación (rama 2) y Caja (rama 3) se abren desde Liga.
     // Con el Fantasy desactivado en la liga, su pestaña desaparece (rama 1 del shell).
     final ligaAct = ref.watch(ligaActualProvider)?.liga;
-    final fantasy = (ligaAct?.fantasyActivo ?? true) && !(ligaAct != null && ref.watch(soloLoMioProvider(ligaAct.id)));
+    final fantasy = (ligaAct?.fantasyActivo ?? false) && !(ligaAct != null && ref.watch(soloLoMioProvider(ligaAct.id)));
     final ramas = [0, if (fantasy) 1, 4];
     const destinos = [
       (Icons.home_outlined, Icons.home, 'Inicio'),

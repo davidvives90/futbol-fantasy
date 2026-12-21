@@ -41,7 +41,24 @@ class PartidoDetalleScreen extends ConsumerWidget {
       loading: () => Scaffold(appBar: AppBar(), body: const Cargando()),
       error: (e, _) => Scaffold(appBar: AppBar(), body: ErrorVista(e)),
       data: (p) {
-        if (p == null || mi == null) {
+        if (p == null) {
+          return Scaffold(appBar: AppBar(), body: const Vacio('Partido no encontrado'));
+        }
+        // 0096: abierto desde un aviso, el partido puede ser de otra liga (o las ligas aún no han cargado al
+        // arrancar la app): se cambia a su liga antes de pintar; si no, los nombres de la convocatoria no salen.
+        if (mi == null || mi.liga.id != p.ligaId) {
+          final ligas = ref.watch(misLigasProvider);
+          final suya = ligas.valueOrNull?.any((l) => l.liga.id == p.ligaId) ?? false;
+          if (suya) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (!context.mounted) return;
+              final c = ProviderScope.containerOf(context, listen: false);
+              if (c.read(ligaActivaIdProvider) != p.ligaId) c.read(ligaActivaIdProvider.notifier).elegir(p.ligaId);
+            });
+          }
+          if (suya || (ligas.isLoading && !ligas.hasValue)) {
+            return Scaffold(appBar: AppBar(), body: const Cargando());
+          }
           return Scaffold(appBar: AppBar(), body: const Vacio('Partido no encontrado'));
         }
         final admin = mi.soyAdmin;

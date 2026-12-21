@@ -183,6 +183,13 @@ class SesionArbitro extends ChangeNotifier {
   int minutosParte = 25;
   bool _avisada = false;
 
+  /// Aviso de cambio de portero cada [minutosPortero] minutos de juego (0 = sin aviso).
+  int minutosPortero = 0;
+  int _avisosPortero = 0;
+
+  /// ¿Ha empezado el partido? (se ha pulsado «Iniciar»)
+  bool get iniciado => enMarcha || tiempo > Duration.zero;
+
   String get _clave => 'arbitro_$partidoId';
   bool get enMarcha => _inicio != null;
   Duration get tiempo => _acumulado + (_inicio == null ? Duration.zero : DateTime.now().difference(_inicio!));
@@ -265,6 +272,8 @@ class SesionArbitro extends ChangeNotifier {
       _acumulado = Duration(milliseconds: (m['acumulado'] as num?)?.toInt() ?? 0);
       parte = (m['parte'] as num?)?.toInt() ?? 1;
       minutosParte = (m['minutos_parte'] as num?)?.toInt() ?? 25;
+      minutosPortero = (m['minutos_portero'] as num?)?.toInt() ?? (prefs.getInt('arbitro_minutos_portero') ?? 0);
+      _avisosPortero = (m['avisos_portero'] as num?)?.toInt() ?? 0;
       _datosCrudos = m['datos'] as Map<String, dynamic>?;
     } catch (_) {}
   }
@@ -284,6 +293,8 @@ class SesionArbitro extends ChangeNotifier {
           'acumulado': _acumulado.inMilliseconds,
           'parte': parte,
           'minutos_parte': minutosParte,
+          'minutos_portero': minutosPortero,
+          'avisos_portero': _avisosPortero,
         }));
   }
 
@@ -374,6 +385,55 @@ class SesionArbitro extends ChangeNotifier {
     _avisada = false;
     _guardar();
     notifyListeners();
+  }
+
+  void cambiarMinutosPortero(int m) {
+    minutosPortero = m.clamp(0, 60);
+    _avisosPortero = minutosPortero == 0 ? 0 : tiempo.inMinutes ~/ minutosPortero;
+    prefs.setInt('arbitro_minutos_portero', minutosPortero); // el siguiente partido empieza con el mismo
+    _guardar();
+    notifyListeners();
+  }
+
+  /// true una vez cada [minutosPortero] minutos de juego (para vibrar: «cambio de portero»).
+  bool tocaCambioPortero() {
+    if (!enMarcha || minutosPortero <= 0) return false;
+    final k = tiempo.inMinutes ~/ minutosPortero;
+    if (k <= _avisosPortero) return false;
+    _avisosPortero = k;
+    _guardar();
+    return true;
+  }
+
+  /// Resumen para compartir: marcador y goles con su minuto.
+  String resumen() {
+    final d = datos;
+    if (d == null) return '';
+    final b = StringBuffer();
+    final encuentros = d.encuentros
+        .where((e) => !variosEncuentros || seguidos.contains(e.n) || eventos.any((x) => !x.borrado && x.n == e.n))
+        .toList();
+    for (final e in encuentros) {
+      if (b.isNotEmpty) b.writeln();
+      b.writeln('⚽ ${d.equipo(e.local).nombre} ${goles(e.local, n: e.n)} – ${goles(e.visitante, n: e.n)} ${d.equipo(e.visitante).nombre}');
+      final lista = eventos.where((x) => !x.borrado && x.n == e.n).toList()
+        ..sort((a, b) => (a.minuto ?? 999).compareTo(b.minuto ?? 999) != 0
+            ? (a.minuto ?? 999).compareTo(b.minuto ?? 999)
+            : a.creado.compareTo(b.creado));
+      for (final x in lista) {
+        final min = x.minuto == null ? '' : "${x.minuto}' ";
+        final autor = d.jugador(x.autorId)?.nombre;
+        final asis = d.jugador(x.asistenteId)?.nombre;
+        final equipo = d.equipo(x.equipo).nombre;
+        if (x.tipo == 'autogol') {
+          b.writeln('$min${autor == null ? 'Autogol' : 'Autogol de $autor'} ($equipo)');
+        } else {
+          b.writeln('$min${autor ?? 'Gol'}${asis == null ? '' : ' (asist. $asis)'} · $equipo');
+        }
+      }
+    }
+    b.write('\nPachanga Fantasy');
+    return b.toString();
   }
 
   /// true una sola vez, cuando se cumple el tiempo de la parte (para vibrar).

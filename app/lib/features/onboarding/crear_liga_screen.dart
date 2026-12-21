@@ -292,7 +292,8 @@ class _NuevaLigaState extends ConsumerState<_NuevaLiga> {
   void _aplicarNivel(String n) {
     final a = ajustesNivel(n);
     _nivel = n;
-    _fantasy = a['fantasy_activo'] as bool;
+    // 0096: toda liga nueva empieza sin Fantasy (se activa en las opciones o luego en Ajustes)
+    _fantasy = false;
     _postDetallado = a['valoracion_avanzada'] as bool;
     _xg = a['prediccion_activa'] as bool;
     _cesiones = a['cesiones_activas'] as bool;
@@ -325,7 +326,7 @@ class _NuevaLigaState extends ConsumerState<_NuevaLiga> {
                 'modo_equipos': _modoEquipos,
                 'capitanes_por_equipo': _capitanes,
               }
-            : const {}),
+            : {'fantasy_activo': _fantasy, 'cesiones_activas': false}),
         'modalidad': _formatos.firstWhere((f) => f.$1 == _jugadores).$4,
         if (_fantasy) 'modo_inicio': _mercado,
         if (_fantasy && double.tryParse(_valorBase.text.replaceAll(',', '.')) != null)

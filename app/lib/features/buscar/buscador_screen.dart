@@ -85,6 +85,7 @@ class _BuscadorScreenState extends ConsumerState<BuscadorScreen> {
     final ajustes = [
       for (final d in _destinos)
         if ((!d.$5 || (mi?.soyAdmin ?? false)) &&
+            (d.$4 != '/fantasy' || (mi?.liga.fantasyActivo ?? false)) &&
             (q.isEmpty || _norm('${tr(d.$2)} ${d.$2} ${d.$3}').contains(q)))
           d,
     ];

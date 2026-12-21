@@ -5,6 +5,7 @@ import 'package:arbitro_core/arbitro_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../../core/idioma.dart';
 import '../../core/liga_activa.dart';
@@ -299,7 +300,15 @@ class _ArbitroScreenState extends ConsumerState<ArbitroScreen> {
       ]);
     }
     return Scaffold(
-      appBar: AppBar(title: Text(tr('Modo árbitro'))),
+      appBar: AppBar(title: Text(tr('Modo árbitro')), actions: [
+        // 0096: resumen con los goles y su minuto (también lo apuntado desde el reloj)
+        if (d != null && e != null)
+          IconButton(
+            tooltip: tr('Compartir resumen'),
+            icon: const Icon(Icons.share_outlined),
+            onPressed: () => Share.share(s.resumen()),
+          ),
+      ]),
       body: cuerpo,
       bottomNavigationBar: d == null || e == null
           ? null
