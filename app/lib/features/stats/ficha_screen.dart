@@ -114,7 +114,7 @@ class FichaScreen extends ConsumerWidget {
           crossAxisCount: 3,
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
-          childAspectRatio: 1.4,
+          childAspectRatio: 1.1,
           children: [
             _Dato('Puntos', rend.puntosTotal.toStringAsFixed(0)),
             _Dato('Partidos', '${rend.partidos}'),
@@ -382,7 +382,7 @@ class _Extra extends StatelessWidget {
         crossAxisCount: 3,
         shrinkWrap: true,
         physics: const NeverScrollableScrollPhysics(),
-        childAspectRatio: 1.4,
+        childAspectRatio: 1.1,
         children: [
           _Dato('Invicto ahora', '${e['racha_invicto_actual'] ?? 0}'),
           _Dato('Mejor racha invicto', '${e['racha_invicto_max'] ?? 0}'),

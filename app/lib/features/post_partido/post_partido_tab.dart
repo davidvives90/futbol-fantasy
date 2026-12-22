@@ -638,7 +638,7 @@ class _PostPartidoTabState extends ConsumerState<PostPartidoTab> {
               physics: const NeverScrollableScrollPhysics(),
               mainAxisSpacing: 10,
               crossAxisSpacing: 10,
-              childAspectRatio: 0.9,
+              childAspectRatio: 0.78,
               children: [
                 for (final a in companeros)
                   Builder(builder: (context) {
