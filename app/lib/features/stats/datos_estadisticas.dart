@@ -15,12 +15,17 @@ class FilaPartido {
         derrotas = toInt(m['d']),
         puntos = toDouble(m['pts']) ?? 0,
         mvp = (m['mvp'] ?? false) as bool,
-        nota = toDouble(m['nota']);
+        nota = toDouble(m['nota']),
+        jugadas = {
+          for (final e in ((m['j'] as Map?) ?? const {}).entries) '${e.key}': toInt(e.value),
+        };
   final String partidoId, miembroId;
   final int goles, asistencias, victorias, empates, derrotas;
   final double puntos;
   final bool mvp;
   final double? nota;
+  /// 0101: jugadas de su deporte (canasta, rebote…), si no es fútbol.
+  final Map<String, int> jugadas;
 
   /// G / E / P del partido (con varios encuentros, el balance).
   String get resultado => victorias > derrotas ? 'G' : (derrotas > victorias ? 'P' : 'E');
@@ -48,6 +53,8 @@ class Importado {
 class DatosEstadisticas {
   DatosEstadisticas(Map<String, dynamic> m)
       : duracion = toInt(m['duracion'], 60),
+        unidad = (m['unidad'] as String?) ?? 'goles',
+        deporte = (m['deporte'] as String?) ?? 'futbol',
         partidos = [
           for (final x in (m['partidos'] as List? ?? const []))
             PartidoJugado(x['id'] as String, DateTime.parse(x['fecha'] as String).toLocal()),
@@ -59,6 +66,8 @@ class DatosEstadisticas {
         };
 
   final int duracion;
+  /// 0101: goles · puntos · carreras (lo que suma al marcador en su deporte).
+  final String unidad, deporte;
   /// Del más reciente al más antiguo.
   final List<PartidoJugado> partidos;
   final List<FilaPartido> filas;
@@ -119,6 +128,17 @@ class Resumen {
 
   /// Asistencia: de los partidos de la liga en el periodo, en cuántos jugó (sin contar el importado).
   int? get pctAsistencia => partidosLiga == 0 ? null : (100 * filas.length / partidosLiga).round();
+  /// 0101: total de cada jugada en el periodo.
+  Map<String, int> get jugadas {
+    final r = <String, int>{};
+    for (final f in filas) {
+      for (final e in f.jugadas.entries) {
+        r[e.key] = (r[e.key] ?? 0) + e.value;
+      }
+    }
+    return r;
+  }
+
   double? get mediaFantasy => filas.isEmpty ? null : filas.fold(0.0, (s, f) => s + f.puntos) / filas.length;
 }
 

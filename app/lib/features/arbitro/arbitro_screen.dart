@@ -156,6 +156,157 @@ class _ArbitroScreenState extends ConsumerState<ArbitroScreen> {
     ));
   }
 
+  // ---------- 0101: otros deportes ----------
+
+  void _avisar(EventoArbitro ev) {
+    HapticFeedback.mediumImpact();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text(s.describir(ev)),
+      action: SnackBarAction(label: tr('Deshacer'), onPressed: () => s.borrar(ev)),
+    ));
+  }
+
+  /// Una jugada que suma (canasta, triple, touchdown…) para [equipo]: ¿de quién? y, si hay, ¿asistencia?
+  Future<void> _jugada(int equipo, JugadaArbitro? j) async {
+    final d = s.datos!;
+    final titulo = j == null ? trf('Punto para {e}', {'e': d.equipo(equipo).nombre}) : trf('{j}: ¿de quién?', {'j': tr(j.nombre)});
+    final r = await _elegir(titulo, [
+      for (final x in d.de(equipo)) (x.id, x.etiqueta, Icons.person_outline),
+      ('_nose', tr('No sé quién'), Icons.help_outline),
+    ]);
+    if (r == null || !mounted) return;
+    final autor = r == '_nose' ? null : r;
+    String? asis;
+    final hayAsist = d.jugadas.any((x) => x.id == 'asistencia') || d.esFutbol;
+    if (hayAsist && (j?.valor ?? 1) > 0 && !d.porSets) {
+      final a = await _elegir(tr('¿Quién dio la asistencia?'), [
+        ('_sin', tr('Sin asistencia'), Icons.block),
+        for (final x in d.de(equipo).where((x) => x.id != autor)) (x.id, x.etiqueta, Icons.assistant_direction_outlined),
+      ]);
+      asis = (a == null || a == '_sin') ? null : a;
+    }
+    final ev = s.anotarJugada(equipo: equipo, jugada: j?.id, autorId: autor, asistenteId: asis);
+    _avisar(ev);
+    await _comprobarSet();
+  }
+
+  /// Deportes por sets: un toque en el equipo = punto; luego, cómo fue (opcional).
+  Future<void> _punto(int equipo) async {
+    final d = s.datos!;
+    final r = await _elegir(trf('Punto para {e}: ¿cómo fue?', {'e': d.equipo(equipo).nombre}), [
+      for (final x in d.puntuan) (x.id, tr(x.nombre), Icons.sports_volleyball),
+      ('_punto', tr('Punto (sin más)'), Icons.add),
+    ]);
+    if (r == null || !mounted) return;
+    if (r == '_punto') {
+      _avisar(s.anotarJugada(equipo: equipo));
+      await _comprobarSet();
+      return;
+    }
+    await _jugada(equipo, d.jugada(r));
+  }
+
+  Future<void> _comprobarSet() async {
+    final g = s.ganadorSet();
+    if (g == null || !mounted) return;
+    final d = s.datos!;
+    final a = s.actual!;
+    if (await confirmar(context, trf('Set para {e}', {'e': d.equipo(g).nombre}),
+        '${s.puntosSet(a.local)} – ${s.puntosSet(a.visitante)}', accion: tr('Cerrar set'))) {
+      s.ganarSet(g);
+      HapticFeedback.heavyImpact();
+    }
+  }
+
+  /// Jugada que no suma (rebote, falta, parada…): ¿quién? (de cualquiera de los dos equipos)
+  Future<void> _otra(JugadaArbitro j) async {
+    final d = s.datos!;
+    final a = s.actual!;
+    final r = await _elegir(trf('{j}: ¿de quién?', {'j': tr(j.nombre)}), [
+      for (final eq in [a.local, a.visitante])
+        for (final x in d.de(eq)) (x.id, '${x.etiqueta} · ${d.equipo(eq).nombre}', Icons.person_outline),
+    ]);
+    if (r == null) return;
+    final jug = d.jugador(r)!;
+    _avisar(s.anotarJugada(equipo: jug.equipo, jugada: j.id, autorId: jug.id));
+  }
+
+  Widget _marcadorDeporte(DatosArbitro d, EncuentroArbitro e) {
+    final t = Theme.of(context).textTheme;
+    final cs = Theme.of(context).colorScheme;
+    if (d.porSets) {
+      final sets = s.setsJugados();
+      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          Text(trf('Sets {l} – {v}', {'l': s.goles(e.local), 'v': s.goles(e.visitante)}),
+              style: t.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Wrap(spacing: 6, children: [
+              for (final x in sets) Chip(label: Text('${x.$1}–${x.$2}'), visualDensity: VisualDensity.compact),
+            ]),
+          ),
+        ]),
+        const SizedBox(height: 8),
+        SizedBox(
+          height: 190,
+          child: Row(children: [
+            Expanded(child: _Panel(equipo: d.equipo(e.local), goles: s.puntosSet(e.local), onTap: () => _punto(e.local))),
+            const SizedBox(width: 10),
+            Expanded(child: _Panel(equipo: d.equipo(e.visitante), goles: s.puntosSet(e.visitante), onTap: () => _punto(e.visitante))),
+          ]),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Text(tr('Toca un equipo para apuntar un punto'),
+              textAlign: TextAlign.center, style: t.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
+        ),
+      ]);
+    }
+    Widget columna(int eq) {
+      final equipo = d.equipo(eq);
+      final fondo = Color(equipo.color);
+      final claro = fondo.computeLuminance() > 0.5;
+      return Expanded(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Container(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            decoration: BoxDecoration(
+                color: fondo, borderRadius: BorderRadius.circular(20), border: claro ? Border.all(color: cs.outlineVariant) : null),
+            child: Column(children: [
+              Text(equipo.nombre, style: t.titleSmall?.copyWith(color: claro ? Colors.black87 : Colors.white)),
+              Text('${s.goles(eq)}',
+                  style: t.displayMedium?.copyWith(fontWeight: FontWeight.w800, color: claro ? Colors.black87 : Colors.white)),
+            ]),
+          ),
+          const SizedBox(height: 8),
+          for (final j in d.puntuan)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: FilledButton.tonal(
+                style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+                onPressed: () => _jugada(eq, j),
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  Text('+${j.valor}', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+                  Text(tr(j.nombre), style: const TextStyle(fontSize: 11), maxLines: 1, overflow: TextOverflow.ellipsis),
+                ]),
+              ),
+            ),
+          if (d.puntuan.isEmpty)
+            FilledButton.tonal(
+              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+              onPressed: () => _jugada(eq, null),
+              child: const Text('+1', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+            ),
+        ]),
+      );
+    }
+
+    return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [columna(e.local), const SizedBox(width: 10), columna(e.visitante)]);
+  }
+
   Future<void> _cambiarMinutos() async {
     final m = await _elegir(tr('Minutos por parte'), [
       for (final x in const [10, 15, 20, 25, 30, 35, 40, 45]) ('$x', '$x min', Icons.timer_outlined),
@@ -223,7 +374,7 @@ class _ArbitroScreenState extends ConsumerState<ArbitroScreen> {
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(_mmss(s.tiempo),
                         style: t.displaySmall?.copyWith(fontWeight: FontWeight.w800, fontFeatures: const [FontFeature.tabularFigures()])),
-                    Text(trf('{p}ª parte · {m} min', {'p': s.parte, 'm': s.minutosParte}),
+                    Text(trf(d.esFutbol ? '{p}ª parte · {m} min' : 'Periodo {p} · {m} min', {'p': s.parte, 'm': s.minutosParte}),
                         style: t.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
                   ]),
                 ),
@@ -235,13 +386,24 @@ class _ArbitroScreenState extends ConsumerState<ArbitroScreen> {
                 icon: Icon(s.enMarcha ? Icons.pause : Icons.play_arrow),
               ),
               const SizedBox(width: 4),
-              TextButton(onPressed: s.siguienteParte, child: Text(tr('Siguiente parte'))),
+              TextButton(onPressed: s.siguienteParte, child: Text(tr(d.esFutbol ? 'Siguiente parte' : 'Siguiente periodo'))),
             ]),
           ),
         ),
         const SizedBox(height: 8),
+        if (!d.esFutbol) ...[
+          _marcadorDeporte(d, e),
+          if (d.otras.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 4, bottom: 8),
+              child: Wrap(spacing: 8, runSpacing: 8, children: [
+                for (final j in d.otras)
+                  ActionChip(avatar: const Icon(Icons.add, size: 18), label: Text(tr(j.nombre)), onPressed: () => _otra(j)),
+              ]),
+            ),
+        ],
         // Marcador: un toque en un equipo = gol
-        SizedBox(
+        if (d.esFutbol) SizedBox(
           height: 190,
           child: Row(children: [
             Expanded(child: _Panel(equipo: d.equipo(e.local), goles: s.goles(e.local), onTap: () => _gol(e.local))),
@@ -249,7 +411,7 @@ class _ArbitroScreenState extends ConsumerState<ArbitroScreen> {
             Expanded(child: _Panel(equipo: d.equipo(e.visitante), goles: s.goles(e.visitante), onTap: () => _gol(e.visitante))),
           ]),
         ),
-        Padding(
+        if (d.esFutbol) Padding(
           padding: const EdgeInsets.symmetric(vertical: 8),
           child: Text(tr('Toca un equipo para apuntar un gol'),
               textAlign: TextAlign.center, style: t.bodySmall?.copyWith(color: cs.onSurfaceVariant)),

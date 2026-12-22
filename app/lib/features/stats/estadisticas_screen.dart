@@ -12,6 +12,7 @@ import '../../data/models.dart';
 import '../../data/providers.dart';
 import '../shell/home_shell.dart';
 import 'datos_estadisticas.dart';
+import '../../core/deportes.dart';
 
 /// 0099: Estadísticas sin clasificación. «Yo»: mis números de los últimos 5/10/15/25 partidos o de siempre,
 /// con gráficas. «Toda la liga»: una tabla de la A a la Z (sin puestos). Tocar a alguien abre su ficha.
@@ -126,6 +127,14 @@ class PanelJugador extends ConsumerWidget {
     }
     final en = datos.ultimos(n);
     final fechas = {for (final p in en) p.id: p.fecha};
+    // 0101: palabras y jugadas de su deporte («Puntos» en vez de «Goles»)
+    final futbol = datos.deporte == 'futbol';
+    final uni = tituloUnidad(datos.unidad);
+    final mi = ref.watch(ligaActualProvider);
+    final reglas = mi == null ? null : ref.watch(reglasLigaProvider((deporte: mi.liga.deporte, cambios: mi.liga.reglasDeporte)));
+    final nombreJugada = {for (final j in reglas?.jugadas ?? const <Jugada>[]) j.id: j.nombre};
+    final jugadas = r.jugadas.entries.where((e) => e.value > 0).toList()
+      ..sort((a, b) => b.value.compareTo(a.value));
 
     Widget grande(String valor, String etiqueta) => Expanded(
           child: Column(children: [
@@ -151,7 +160,7 @@ class PanelJugador extends ConsumerWidget {
         padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 8),
         decoration: BoxDecoration(color: cs.primary, borderRadius: BorderRadius.circular(24)),
         child: Row(children: [
-          grande('${r.goles}', tr('Goles')),
+          grande('${r.goles}', uni),
           grande('${r.asistencias}', tr('Asistencias')),
           grande('${r.jugados}', tr('Partidos')),
           grande(r.pctGanados == null ? '–' : '${r.pctGanados}%', tr('Ganados')),
@@ -168,9 +177,10 @@ class PanelJugador extends ConsumerWidget {
       Card(
         margin: const EdgeInsets.fromLTRB(16, 4, 16, 8),
         child: Column(children: [
-          dato(Icons.sports_soccer, 'Goles por partido', _num(r.golesPorPartido, dec: 2)),
-          dato(Icons.timer_outlined, 'Un gol cada', r.minutosPorGol == null ? '–' : '${r.minutosPorGol} min',
-              sub: trf('{m} min jugados', {'m': r.minutos})),
+          dato(Icons.sports_score, futbol ? 'Goles por partido' : trf('{u} por partido', {'u': uni}), _num(r.golesPorPartido, dec: 2)),
+          if (futbol)
+            dato(Icons.timer_outlined, 'Un gol cada', r.minutosPorGol == null ? '–' : '${r.minutosPorGol} min',
+                sub: trf('{m} min jugados', {'m': r.minutos})),
           dato(Icons.assistant_outlined, 'Asistencias por partido', _num(r.asistPorPartido, dec: 2)),
           dato(Icons.timer_outlined, 'Una asistencia cada', r.minutosPorAsistencia == null ? '–' : '${r.minutosPorAsistencia} min'),
           dato(Icons.event_available_outlined, 'Asistencia', r.pctAsistencia == null ? '–' : '${r.pctAsistencia}%',
@@ -180,6 +190,18 @@ class PanelJugador extends ConsumerWidget {
           if (fantasy) dato(Icons.shield_outlined, 'Media Fantasy', _num(r.mediaFantasy)),
         ]),
       ),
+      // 0101: cada jugada de su deporte (canastas, rebotes, aces…), en total y por partido
+      if (!futbol && jugadas.isNotEmpty) ...[
+        _Titulo(tr('Jugadas')),
+        Card(
+          margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+          child: Column(children: [
+            for (final e in jugadas)
+              dato(Icons.circle_outlined, tr(nombreJugada[e.key] ?? e.key), '${e.value}',
+                  sub: trf('{n} por partido', {'n': _num(e.value / (r.filas.isEmpty ? 1 : r.filas.length))})),
+          ]),
+        ),
+      ],
       if (r.importado != null)
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
@@ -187,7 +209,7 @@ class PanelJugador extends ConsumerWidget {
               style: t.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
         ),
       if (cronologico.length >= 2) ...[
-        _Titulo(tr('Goles y asistencias por partido')),
+        _Titulo(futbol ? tr('Goles y asistencias por partido') : trf('{u} y asistencias por partido', {'u': uni})),
         Card(
           margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
           child: Padding(
@@ -207,7 +229,7 @@ class PanelJugador extends ConsumerWidget {
               ),
               const SizedBox(height: 8),
               Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                _Leyenda(cs.primary, tr('Goles')),
+                _Leyenda(cs.primary, uni),
                 const SizedBox(width: 16),
                 _Leyenda(cs.primary.withValues(alpha: 0.35), tr('Asistencias')),
               ]),
@@ -242,7 +264,7 @@ class PanelJugador extends ConsumerWidget {
               leading: _Resultado(f.resultado),
               title: Text(fechas[f.partidoId] == null ? '' : DateFormat('EEE d MMM yyyy', idiomaActual).format(fechas[f.partidoId]!)),
               subtitle: Text([
-                if (f.goles > 0) trf('{n} goles', {'n': f.goles}),
+                if (f.goles > 0) futbol ? trf('{n} goles', {'n': f.goles}) : '${f.goles} ${uni.toLowerCase()}',
                 if (f.asistencias > 0) trf('{n} asist.', {'n': f.asistencias}),
                 if (f.mvp) 'MVP',
               ].join(' · ')),
@@ -421,7 +443,7 @@ class _TablaLigaState extends ConsumerState<TablaLiga> {
 
     final columnas = [
       (1, 'PJ'),
-      (2, 'G'),
+      (2, switch (widget.datos.unidad) { 'puntos' => 'Pts', 'carreras' => 'C', _ => 'G' }),
       (3, 'A'),
       (4, 'Gan.'),
       if (fantasy) (5, 'Fant.'),
@@ -550,3 +572,10 @@ class JugadorEstadisticasScreen extends ConsumerWidget {
     );
   }
 }
+
+/// «Goles» · «Puntos» · «Carreras»
+String tituloUnidad(String u) => switch (u) {
+      'puntos' => tr('Puntos'),
+      'carreras' => tr('Carreras'),
+      _ => tr('Goles'),
+    };

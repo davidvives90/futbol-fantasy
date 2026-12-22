@@ -1,5 +1,9 @@
 ## Novedades
 
-- **Base multideporte**: al crear una liga, primero eliges a qué jugáis: fútbol, fútbol sala, baloncesto, voleibol, waterpolo, fútbol americano, béisbol/softball, balonmano, rugby, hockey, ultimate u otro deporte, y su formato (5×5, 3×3, playa…).
-- **Reglas del deporte** (Liga → Reglas del deporte): periodos, si se puede empatar, faltas o exclusiones para eliminar y, en cada jugada (canasta, triple, rebote, ace, touchdown…), si se apunta y cuántos puntos da en el Fantasy. Solo el admin las cambia.
-- El Fantasy ya sabe puntuar las jugadas de cada deporte. Las ligas de fútbol siguen exactamente igual.
+- **Modo árbitro para todos los deportes** (móvil y reloj):
+  - Baloncesto, rugby, fútbol americano…: botones +1 / +2 / +3 (o los de cada jugada) por equipo; luego quién y, si hay, la asistencia.
+  - Jugadas que no suman (rebote, robo, falta, parada…): un botón para cada una.
+  - Voleibol: toca un equipo = punto; el set se cierra solo al llegar a 25 (el último a 15) con 2 de ventaja. El marcador son los sets.
+  - Reloj: toca el lado del equipo, elige la jugada y el jugador con el bisel.
+- **Estadísticas con las palabras de cada deporte**: «Puntos» o «Carreras» en vez de «Goles», y una lista con tus jugadas (canastas, rebotes, aces…) en total y por partido.
+- El Fantasy cuenta las jugadas apuntadas por el árbitro.

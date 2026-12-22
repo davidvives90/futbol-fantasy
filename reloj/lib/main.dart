@@ -418,9 +418,56 @@ class _PartidoState extends State<Partido> {
   /// Colores: el primer equipo en blanco y el segundo de color (el suyo, o rojo si también es claro).
   static Color _colorB(EquipoArbitro e) => Color(e.color).computeLuminance() > 0.6 ? _acento : Color(e.color);
 
+  /// 0101, otros deportes: toque en un equipo → (si hay varias) qué jugada con el bisel → quién → asistencia.
+  /// En deportes por sets, toque = punto (y, al llegar al final del set, se cierra solo).
+  Future<void> _jugada(int equipo) async {
+    final d = s.datos!;
+    vibrar();
+    if (d.porSets) {
+      final ev = s.anotarJugada(equipo: equipo);
+      _mostrar(s.describir(ev), segundos: 1);
+      final g = s.ganadorSet();
+      if (g != null) {
+        s.ganarSet(g);
+        vibrar(2);
+        _mostrar('Set para ${d.equipo(g).nombre}');
+      }
+      return;
+    }
+    JugadaArbitro? j;
+    if (d.puntuan.length > 1) {
+      final r = await elegirConBisel(context, d.equipo(equipo).nombre, [
+        for (final x in d.puntuan) (x.id, '+${x.valor} · ${x.nombre}'),
+      ]);
+      if (!mounted || r == null) return;
+      j = d.jugada(r);
+    } else if (d.puntuan.length == 1) {
+      j = d.puntuan.first;
+    }
+    final r = await elegirConBisel(context, j?.nombre ?? 'Punto', [
+      for (final x in d.de(equipo)) (x.id, x.etiqueta),
+      ('_nose', 'No sé quién'),
+    ]);
+    if (!mounted) return;
+    final autor = (r == null || r == '_nose') ? null : r;
+    String? asis;
+    if (r != null && d.jugadas.any((x) => x.id == 'asistencia')) {
+      final a = await elegirConBisel(context, 'Asistencia', [
+        ('_sin', 'Sin asistencia'),
+        for (final x in d.de(equipo).where((x) => x.id != autor)) (x.id, x.etiqueta),
+      ]);
+      if (!mounted) return;
+      asis = (a == null || a == '_sin') ? null : a;
+    }
+    final ev = s.anotarJugada(equipo: equipo, jugada: j?.id, autorId: autor, asistenteId: asis);
+    vibrar();
+    _mostrar('${ev.minuto == null ? '' : "${ev.minuto}' "}${s.describir(ev)}');
+  }
+
   /// Toque en un equipo: gol. Luego bisel para el goleador (o autogol) y para la asistencia.
   Future<void> _gol(int equipo) async {
     final d = s.datos!;
+    if (!d.esFutbol) return _jugada(equipo);
     final e = s.actual!;
     final rival = e.local == equipo ? e.visitante : e.local;
     vibrar();
@@ -562,7 +609,7 @@ class _PartidoState extends State<Partido> {
             Expanded(
               child: _Mitad(
                 nombre: d.equipo(e.local).nombre,
-                goles: s.goles(e.local),
+                goles: d.porSets ? s.puntosSet(e.local) : s.goles(e.local),
                 fondo: Colors.white,
                 izquierda: true,
                 onTap: () => _gol(e.local),
@@ -571,7 +618,7 @@ class _PartidoState extends State<Partido> {
             Expanded(
               child: _Mitad(
                 nombre: d.equipo(e.visitante).nombre,
-                goles: s.goles(e.visitante),
+                goles: d.porSets ? s.puntosSet(e.visitante) : s.goles(e.visitante),
                 fondo: _colorB(d.equipo(e.visitante)),
                 izquierda: false,
                 onTap: () => _gol(e.visitante),
@@ -589,7 +636,8 @@ class _PartidoState extends State<Partido> {
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
                 decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.75), borderRadius: BorderRadius.circular(12)),
-                child: Text(s.enMarcha ? _mmss(s.tiempo) : '⏸ ${_mmss(s.tiempo)}',
+                child: Text(
+                    '${d.porSets ? 'Sets ${s.goles(e.local)}-${s.goles(e.visitante)} · ' : ''}${s.enMarcha ? _mmss(s.tiempo) : '⏸ ${_mmss(s.tiempo)}'}',
                     style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, fontFeatures: [FontFeature.tabularFigures()])),
               ),
             ),

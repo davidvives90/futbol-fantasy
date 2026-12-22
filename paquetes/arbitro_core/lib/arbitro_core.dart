@@ -40,6 +40,8 @@ class EventoArbitro {
     required this.n,
     required this.equipo,
     required this.tipo,
+    this.jugada,
+    this.valor = 1,
     this.autorId,
     this.asistenteId,
     this.minuto,
@@ -51,8 +53,12 @@ class EventoArbitro {
   final String id;
   final int n, equipo;
 
-  /// 'gol' (de un jugador de [equipo]) o 'autogol' (de un rival, cuenta para [equipo])
+  /// 'gol' (de un jugador de [equipo]) o 'autogol' (de un rival, cuenta para [equipo]).
+  /// 0101, otros deportes: 'jugada' (una de la ficha; sin [jugada], un punto) o 'set' (set ganado por [equipo]).
   final String tipo;
+  final String? jugada;
+  /// Lo que suma al marcador (el servidor lo recalcula con la ficha del deporte).
+  final int valor;
   final String? autorId, asistenteId;
   final int? minuto;
   bool borrado, subido;
@@ -63,6 +69,8 @@ class EventoArbitro {
         'n': n,
         'equipo': equipo,
         'tipo': tipo,
+        'jugada': jugada,
+        'valor': valor,
         'autor_id': autorId,
         'asistente_id': asistenteId,
         'minuto': minuto,
@@ -77,6 +85,8 @@ class EventoArbitro {
         n: (m['n'] as num).toInt(),
         equipo: (m['equipo'] as num).toInt(),
         tipo: m['tipo'] as String,
+        jugada: m['jugada'] as String?,
+        valor: (m['valor'] as num?)?.toInt() ?? 1,
         autorId: m['autor_id'] as String?,
         asistenteId: m['asistente_id'] as String?,
         minuto: (m['minuto'] as num?)?.toInt(),
@@ -86,9 +96,36 @@ class EventoArbitro {
       );
 }
 
+class JugadaArbitro {
+  const JugadaArbitro(this.id, this.nombre, this.valor);
+  final String id, nombre;
+  final int valor;
+}
+
 class DatosArbitro {
   DatosArbitro._(this.partidoId, this.liga, this.fecha, this.estado, this.oficial, this.equipos, this.encuentros,
-      this.jugadores);
+      this.jugadores, this.deporte, this.reglas);
+
+  /// 0101: deporte de la liga y sus reglas (la ficha con lo que la liga haya cambiado).
+  final String deporte;
+  final Map<String, dynamic> reglas;
+  bool get esFutbol => deporte == 'futbol';
+  /// Voleibol y similares: el marcador son los sets; los puntos de cada set, aparte.
+  bool get porSets => reglas['marcador'] == 'sets';
+  String get unidad => (reglas['unidad'] as String?) ?? 'goles';
+  List<JugadaArbitro> get jugadas => [
+        for (final j in (reglas['jugadas'] as List? ?? const []))
+          if ((j as Map)['activa'] != false) JugadaArbitro(j['id'] as String, '${j['nombre']}', ((j['marcador'] as num?) ?? 0).toInt()),
+      ];
+  /// Las que suman al marcador (canasta, triple…), de menos a más.
+  List<JugadaArbitro> get puntuan => jugadas.where((j) => j.valor > 0).toList()..sort((a, b) => a.valor.compareTo(b.valor));
+  /// Las que no suman (rebote, falta…).
+  List<JugadaArbitro> get otras => jugadas.where((j) => j.valor == 0).toList();
+  JugadaArbitro? jugada(String? id) => id == null ? null : jugadas.where((j) => j.id == id).firstOrNull;
+  /// Sets: a cuántos puntos (y el último), y cuántos hay que ganar.
+  int get puntosSet => ((reglas['sets'] as Map?)?['a'] as num?)?.toInt() ?? 25;
+  int get puntosUltimoSet => ((reglas['sets'] as Map?)?['ultimo'] as num?)?.toInt() ?? 15;
+  int get setsParaGanar => ((((reglas['sets'] as Map?)?['al_mejor_de'] as num?)?.toInt() ?? 5) ~/ 2) + 1;
   final String partidoId, liga, estado;
   final DateTime fecha;
 
@@ -131,6 +168,8 @@ class DatosArbitro {
           JugadorArbitro((j as Map)['id'] as String, (j['nombre'] as String?) ?? '?', (j['dorsal'] as num?)?.toInt(),
               (j['equipo'] as num).toInt())
       ],
+      (m['deporte'] as String?) ?? 'futbol',
+      Map<String, dynamic>.from((m['reglas'] as Map?) ?? const {}),
     );
   }
 }
@@ -202,8 +241,54 @@ class SesionArbitro extends ChangeNotifier {
     return d.encuentros.where((e) => e.n == encuentro).firstOrNull ?? d.encuentros.first;
   }
 
-  int goles(int equipo, {int? n}) =>
-      eventos.where((e) => !e.borrado && e.n == (n ?? encuentro) && e.equipo == equipo).length;
+  /// Marcador de [equipo]: goles en fútbol; en otros deportes, la suma del valor de sus jugadas (o los sets ganados).
+  int goles(int equipo, {int? n}) {
+    final l = eventos.where((e) => !e.borrado && e.n == (n ?? encuentro) && e.equipo == equipo);
+    if (datos?.porSets ?? false) return l.where((e) => e.tipo == 'set').length;
+    return l.where((e) => e.tipo != 'set').fold(0, (s, e) => s + e.valor);
+  }
+
+  /// Deportes por sets: puntos de [equipo] en el set que se está jugando.
+  int puntosSet(int equipo, {int? n}) {
+    final del = eventos.where((e) => !e.borrado && e.n == (n ?? encuentro)).toList()
+      ..sort((a, b) => a.creado.compareTo(b.creado));
+    final i = del.lastIndexWhere((e) => e.tipo == 'set');
+    return del.skip(i + 1).where((e) => e.tipo == 'jugada' && e.equipo == equipo).fold(0, (s, e) => s + e.valor);
+  }
+
+  /// Sets ya jugados del encuentro: [(local, visitante)] con los puntos de cada uno.
+  List<(int, int)> setsJugados({int? n}) {
+    final a = actual;
+    if (a == null) return const [];
+    final del = eventos.where((e) => !e.borrado && e.n == (n ?? encuentro)).toList()
+      ..sort((a, b) => a.creado.compareTo(b.creado));
+    final r = <(int, int)>[];
+    var l = 0, v = 0;
+    for (final e in del) {
+      if (e.tipo == 'set') {
+        r.add((l, v));
+        l = 0;
+        v = 0;
+      } else if (e.tipo == 'jugada') {
+        if (e.equipo == a.local) l += e.valor;
+        if (e.equipo == a.visitante) v += e.valor;
+      }
+    }
+    return r;
+  }
+
+  /// ¿Se ha acabado el set? Devuelve el equipo que lo gana (a [puntosSet] con 2 de ventaja; el último, a menos).
+  int? ganadorSet() {
+    final d = datos, a = actual;
+    if (d == null || a == null || !d.porSets) return null;
+    final jugados = goles(a.local) + goles(a.visitante);
+    final ultimo = jugados + 1 >= d.setsParaGanar * 2 - 1;
+    final objetivo = ultimo ? d.puntosUltimoSet : d.puntosSet;
+    final pl = puntosSet(a.local), pv = puntosSet(a.visitante);
+    if (pl >= objetivo && pl - pv >= 2) return a.local;
+    if (pv >= objetivo && pv - pl >= 2) return a.visitante;
+    return null;
+  }
 
   List<EventoArbitro> get delEncuentro =>
       eventos.where((e) => !e.borrado && e.n == encuentro).toList()..sort((a, b) => b.creado.compareTo(a.creado));
@@ -215,6 +300,12 @@ class SesionArbitro extends ChangeNotifier {
     final d = datos;
     final autor = d?.jugador(e.autorId)?.nombre;
     final asis = d?.jugador(e.asistenteId)?.nombre;
+    if (e.tipo == 'set') return 'Set para ${d?.equipo(e.equipo).nombre ?? 'Equipo ${e.equipo}'}';
+    if (e.tipo == 'jugada') {
+      final j = d?.jugada(e.jugada)?.nombre ?? 'Punto';
+      final base = autor == null ? '$j (${d?.equipo(e.equipo).nombre ?? ''})' : '$j de $autor';
+      return asis == null ? base : '$base (asist. $asis)';
+    }
     if (e.tipo == 'autogol') return autor == null ? 'Autogol' : 'Autogol de $autor';
     final base = autor == null ? 'Gol' : 'Gol de $autor';
     return asis == null ? base : '$base (asist. $asis)';
@@ -307,6 +398,8 @@ class SesionArbitro extends ChangeNotifier {
           'fecha': d.fecha.toUtc().toIso8601String(),
           'estado': d.estado,
           'oficial': d.oficial,
+          'deporte': d.deporte,
+          'reglas': d.reglas,
           'equipaciones': [
             for (var i = 1; i <= d.equipos.length; i++)
               {'nombre': d.equipo(i).nombre, 'color': '#${(d.equipo(i).color & 0xFFFFFF).toRadixString(16).padLeft(6, '0')}'}
@@ -337,6 +430,39 @@ class SesionArbitro extends ChangeNotifier {
       asistenteId: tipo == 'gol' ? asistenteId : null,
       minuto: enMarcha || tiempo > Duration.zero ? tiempo.inMinutes + 1 : null,
     );
+    eventos.add(e);
+    seguidos.add(e.n);
+    _guardar();
+    notifyListeners();
+    unawaited(sincronizar());
+    return e;
+  }
+
+  /// 0101: apunta una jugada de la ficha (o un punto, sin [jugada]) para [equipo].
+  EventoArbitro anotarJugada({required int equipo, String? jugada, String? autorId, String? asistenteId}) {
+    final valor = jugada == null ? 1 : (datos?.jugada(jugada)?.valor ?? 0);
+    final e = EventoArbitro(
+      id: _uuid(),
+      n: actual?.n ?? encuentro,
+      equipo: equipo,
+      tipo: 'jugada',
+      jugada: jugada,
+      valor: valor,
+      autorId: autorId,
+      asistenteId: valor > 0 ? asistenteId : null,
+      minuto: enMarcha || tiempo > Duration.zero ? tiempo.inMinutes + 1 : null,
+    );
+    eventos.add(e);
+    seguidos.add(e.n);
+    _guardar();
+    notifyListeners();
+    unawaited(sincronizar());
+    return e;
+  }
+
+  /// 0101: set ganado por [equipo] (deportes por sets).
+  EventoArbitro ganarSet(int equipo) {
+    final e = EventoArbitro(id: _uuid(), n: actual?.n ?? encuentro, equipo: equipo, tipo: 'set');
     eventos.add(e);
     seguidos.add(e.n);
     _guardar();
@@ -415,7 +541,23 @@ class SesionArbitro extends ChangeNotifier {
         .toList();
     for (final e in encuentros) {
       if (b.isNotEmpty) b.writeln();
-      b.writeln('⚽ ${d.equipo(e.local).nombre} ${goles(e.local, n: e.n)} – ${goles(e.visitante, n: e.n)} ${d.equipo(e.visitante).nombre}');
+      b.writeln('${d.esFutbol ? '⚽ ' : ''}${d.equipo(e.local).nombre} ${goles(e.local, n: e.n)} – ${goles(e.visitante, n: e.n)} ${d.equipo(e.visitante).nombre}');
+      if (!d.esFutbol) {
+        if (d.porSets) {
+          final s = setsJugados(n: e.n);
+          if (s.isNotEmpty) b.writeln('Sets: ${s.map((x) => '${x.$1}-${x.$2}').join(' · ')}');
+        }
+        // Por jugador: lo que sumó al marcador
+        final pj = <String, int>{};
+        for (final x in eventos.where((x) => !x.borrado && x.n == e.n && x.tipo == 'jugada' && x.autorId != null && x.valor > 0)) {
+          pj[x.autorId!] = (pj[x.autorId!] ?? 0) + x.valor;
+        }
+        final orden = pj.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
+        for (final x in orden) {
+          b.writeln('${d.jugador(x.key)?.nombre ?? '?'}: ${x.value} ${d.unidad}');
+        }
+        continue;
+      }
       final lista = eventos.where((x) => !x.borrado && x.n == e.n).toList()
         ..sort((a, b) => (a.minuto ?? 999).compareTo(b.minuto ?? 999) != 0
             ? (a.minuto ?? 999).compareTo(b.minuto ?? 999)
