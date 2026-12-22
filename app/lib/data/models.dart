@@ -188,6 +188,8 @@ class Liga {
     this.avisosHumor = true,
     this.valoracionAvanzada = false,
     this.modalidad = 'f7',
+    this.deporte = 'futbol',
+    this.reglasDeporte = const {},
     this.recordatorioDeudas = 'mensual',
     this.bizumTelefono,
     this.color,
@@ -256,6 +258,10 @@ class Liga {
 
   /// 0032: 'f3' | 'sala' | 'f7' | 'f8' | 'f11' (decide qué reglas tiene el reglamento).
   final String modalidad;
+  /// 0100: deporte de la liga (catálogo `deportes`) y lo que la liga cambia de su ficha.
+  final String deporte;
+  final Map<String, dynamic> reglasDeporte;
+  bool get esFutbol => deporte == 'futbol';
   String get nombreModalidad => tr(nombresModalidad[modalidad] ?? modalidad);
 
   /// 0026: 'apertura' (vacía hasta X h después del partido anterior; todos pulsan «Voy») | 'clasica'.
@@ -430,6 +436,8 @@ class Liga {
       avisosHumor: (m['avisos_humor'] ?? true) as bool,
       valoracionAvanzada: (m['valoracion_avanzada'] ?? false) as bool,
       modalidad: (m['modalidad'] ?? 'f7') as String,
+      deporte: (m['deporte'] ?? 'futbol') as String,
+      reglasDeporte: Map<String, dynamic>.from((m['reglas_deporte'] as Map?) ?? const {}),
       recordatorioDeudas: (m['recordatorio_deudas'] ?? 'mensual') as String,
       bizumTelefono: m['bizum_telefono'] as String?,
       color: m['color'] as String?,

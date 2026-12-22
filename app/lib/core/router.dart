@@ -43,6 +43,7 @@ import '../features/auth/contrasena_screen.dart';
 import '../features/stats/estadisticas_screen.dart';
 import '../features/stats/ficha_screen.dart';
 import '../features/liga/reglamento_screen.dart';
+import '../features/liga/reglas_deporte_screen.dart';
 import '../features/liga/votaciones_screen.dart';
 import '../features/liga/asistencia_screen.dart';
 import '../features/stats/palmares_screen.dart';
@@ -126,6 +127,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/palmares', builder: (_, __) => const PalmaresScreen()),
       GoRoute(path: '/gala', builder: (_, s) => GalaScreen(temporadaId: s.uri.queryParameters['t'])),
       GoRoute(path: '/reglamento', builder: (_, __) => const ReglamentoScreen()),
+      GoRoute(path: '/reglas-deporte', builder: (_, __) => const ReglasDeporteScreen()),
       GoRoute(path: '/votaciones', builder: (_, __) => const VotacionesScreen()),
       GoRoute(path: '/asistencia', builder: (_, __) => const AsistenciaScreen()),
       GoRoute(path: '/liga/reglas', builder: (_, __) => const ReglasScreen()),

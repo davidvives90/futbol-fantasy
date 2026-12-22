@@ -11,6 +11,7 @@ import '../../core/liga_activa.dart';
 import '../../core/supabase.dart';
 import '../../data/repos/partidos_repo.dart';
 import '../../core/utils.dart';
+import '../../core/deportes.dart';
 import '../../data/models.dart';
 import '../../data/providers.dart';
 import '../../data/repos/ligas_repo.dart';
@@ -238,11 +239,14 @@ class _NuevaLiga extends ConsumerStatefulWidget {
 
 class _NuevaLigaState extends ConsumerState<_NuevaLiga> {
   int _paso = 0;
+  // 0100: deporte (la clave de la cuadrícula: el fútbol sala es fútbol con formato «sala») y su formato
+  String _claveDeporte = 'futbol', _deporte = 'futbol';
+  String? _formatoDeporte = 'f7';
   String _nivel = 'medio';
   final _nombre = TextEditingController();
   final _campo = TextEditingController();
   final _precio = TextEditingController();
-  int _jugadores = 5;
+  int _jugadores = 7;
   final _dias = <int>{1};
   TimeOfDay _hora = const TimeOfDay(hour: 21, minute: 0);
   bool _programar = true;
@@ -268,7 +272,7 @@ class _NuevaLigaState extends ConsumerState<_NuevaLiga> {
 
   List<String> get _pasos =>
       // Básico y medio: 3 pasos. El avanzado añade sus opciones y el tipo de mercado.
-      ['modo', 'liga', if (_nivel == 'avanzado') 'opciones', if (_nivel == 'avanzado' && _fantasy) 'mercado', 'cuando', 'fin'];
+      ['deporte', 'modo', 'liga', if (_nivel == 'avanzado') 'opciones', if (_nivel == 'avanzado' && _fantasy) 'mercado', 'cuando', 'fin'];
   String get _actual => _pasos[_paso];
 
   @override
@@ -327,7 +331,9 @@ class _NuevaLigaState extends ConsumerState<_NuevaLiga> {
                 'capitanes_por_equipo': _capitanes,
               }
             : {'fantasy_activo': _fantasy, 'cesiones_activas': false}),
-        'modalidad': _formatos.firstWhere((f) => f.$1 == _jugadores).$4,
+        if (_deporte == 'futbol') 'modalidad': _formatos.firstWhere((f) => f.$1 == _jugadores).$4,
+        if (_deporte != 'futbol') 'deporte': _deporte,
+        if (_deporte != 'futbol' && _formatoDeporte != null) 'reglas_deporte': {'formato': _formatoDeporte},
         if (_fantasy) 'modo_inicio': _mercado,
         if (_fantasy && double.tryParse(_valorBase.text.replaceAll(',', '.')) != null)
           'valor_base': double.parse(_valorBase.text.replaceAll(',', '.')).clamp(5, 500),
@@ -390,6 +396,43 @@ class _NuevaLigaState extends ConsumerState<_NuevaLiga> {
     final cs = Theme.of(context).colorScheme;
 
     final (titulo, cuerpo) = switch (_actual) {
+      'deporte' => (
+          '¿A qué jugáis?',
+          ListView(padding: const EdgeInsets.all(16), children: [
+            CuadriculaDeportes(
+              elegida: _claveDeporte,
+              onElegir: (o) => setState(() {
+                _claveDeporte = o.clave;
+                _deporte = o.deporte;
+                final d = ref.read(deportesProvider).valueOrNull?.where((x) => x.id == o.deporte).firstOrNull;
+                final f = d?.formatos.where((x) => x.id == o.formato).firstOrNull ?? d?.formatos.firstOrNull;
+                _formatoDeporte = f?.id;
+                if (f != null) _jugadores = f.jugadores;
+              }),
+            ),
+            const SizedBox(height: 16),
+            Builder(builder: (context) {
+              final d = ref.watch(deportesProvider).valueOrNull?.where((x) => x.id == _deporte).firstOrNull;
+              if (d == null || d.formatos.length < 2) return const SizedBox.shrink();
+              return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Tx('Formato', style: t.titleSmall),
+                const SizedBox(height: 8),
+                Wrap(spacing: 8, runSpacing: 8, children: [
+                  for (final f in d.formatos)
+                    ChoiceChip(
+                      label: Text(tr(f.nombre)),
+                      selected: (_formatoDeporte ?? d.formatos.first.id) == f.id,
+                      onSelected: (_) => setState(() {
+                        _formatoDeporte = f.id;
+                        _jugadores = f.jugadores;
+                        _claveDeporte = _deporte == 'futbol' && f.id == 'sala' ? 'futbol_sala' : _deporte;
+                      }),
+                    ),
+                ]),
+              ]);
+            }),
+          ]),
+        ),
       'modo' => (
           '¿Cómo queréis jugar?',
           ListView(padding: const EdgeInsets.all(16), children: [
@@ -421,18 +464,6 @@ class _NuevaLigaState extends ConsumerState<_NuevaLiga> {
               decoration: InputDecoration(labelText: tr('Nombre de la liga'), hintText: tr('Ej.: Los lunes del barrio')),
               onChanged: (_) => setState(() {}),
             ),
-            const SizedBox(height: 20),
-            Tx('¿A qué jugáis?', style: t.titleMedium),
-            const SizedBox(height: 8),
-            for (final (n, nombre, desc, _) in _formatos)
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: Icon(_jugadores == n ? Icons.radio_button_checked : Icons.radio_button_off,
-                    color: _jugadores == n ? cs.primary : null),
-                onTap: () => setState(() => _jugadores = n),
-                title: Text(tr(nombre)),
-                subtitle: Text(tr(desc)),
-              ),
           ]),
         ),
       'opciones' => (

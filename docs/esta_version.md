@@ -1,7 +1,5 @@
 ## Novedades
 
-- **Voy o No voy, sin «Duda»**: en las tarjetas del partido solo hay dos botones iguales. «No voy» va en ámbar para que se vea claro (ni rojo, ni gris).
-- **Fantasy más visual**: arriba, tus puntos de la temporada en grande, lo que sumaste en la última jornada, tu saldo y el valor de tu plantilla.
-- **Tus puntos por jornada** en una gráfica, con tu media.
-- **Tu plantilla sobre el césped**, con la foto de cada jugador y, en dorado, sus puntos del último partido.
-- **Más datos para fichar**: en la ficha de cada jugador del Fantasy ves sus estadísticas en la liga (últimos 5/10/15/25 o todo) con las gráficas de goles, asistencias y puntos.
+- **Base multideporte**: al crear una liga, primero eliges a qué jugáis: fútbol, fútbol sala, baloncesto, voleibol, waterpolo, fútbol americano, béisbol/softball, balonmano, rugby, hockey, ultimate u otro deporte, y su formato (5×5, 3×3, playa…).
+- **Reglas del deporte** (Liga → Reglas del deporte): periodos, si se puede empatar, faltas o exclusiones para eliminar y, en cada jugada (canasta, triple, rebote, ace, touchdown…), si se apunta y cuántos puntos da en el Fantasy. Solo el admin las cambia.
+- El Fantasy ya sabe puntuar las jugadas de cada deporte. Las ligas de fútbol siguen exactamente igual.

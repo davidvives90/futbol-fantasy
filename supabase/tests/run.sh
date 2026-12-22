@@ -59,8 +59,8 @@ aplicar tests/escenario_idioma.sql
 aplicar tests/escenario_fantasy_sencillo.sql
 aplicar tests/escenario_mas_sencillo.sql
 aplicar tests/escenario_responder_aviso.sql
-# 6. v0.6: convocatoria sencilla (0041+)
-for f in migrations/00*.sql; do
+# 6. v0.6: convocatoria sencilla (0041+, y desde 0100 también)
+for f in migrations/0*.sql; do
   n=$(basename "$f" | cut -c1-4)
   if [ "$n" -ge 41 ] 2>/dev/null; then aplicar "$f"; fi
 done
@@ -102,3 +102,4 @@ PGOPTIONS="" aplicar tests/escenario_0096.sql
 PGOPTIONS="" aplicar tests/escenario_0097.sql
 PGOPTIONS="" aplicar tests/escenario_0098.sql
 PGOPTIONS="" aplicar tests/escenario_0099.sql
+PGOPTIONS="" aplicar tests/escenario_0100.sql

@@ -20,6 +20,7 @@ import '../../core/avatar.dart';
 import '../../core/info.dart';
 import '../../core/contactos.dart';
 import '../../core/ui.dart';
+import '../../core/deportes.dart';
 import '../../core/guia_tactil.dart';
 import '../onboarding/guias_tactiles.dart';
 import '../perfil/perfil_screen.dart' show PerfilCuerpo;
@@ -98,6 +99,13 @@ class _MiLiga extends ConsumerWidget {
           GuiaObjetivo(id: 'liga.datos', child: _Datos(mi: mi)),
           _Accesos(mi: mi),
           const Seccion('La liga'),
+          // 0100: reglas del deporte (formato, periodos, qué se apunta y cuánto vale en el Fantasy)
+          Opcion(
+            icono: iconoDeporte(mi.liga.deporte),
+            titulo: 'Reglas del deporte',
+            texto: mi.liga.esFutbol ? tr('Fútbol · formato y partido') : tr('Formato, partido y qué se apunta'),
+            onTap: () => context.push('/reglas-deporte'),
+          ),
           GuiaObjetivo(id: 'liga.reglamento', child: Opcion(
             icono: Icons.gavel_outlined,
             titulo: 'Reglamento',
