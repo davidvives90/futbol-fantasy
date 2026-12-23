@@ -428,6 +428,9 @@ class _AjustesLigaScreenState extends ConsumerState<AjustesLigaScreen> {
             texto: 'Elige en la agenda: se crea su ficha y le llega su enlace por WhatsApp',
             onTap: () => invitarDesdeAgenda(context, ref, mi),
           ),
+        // 0106: gente de fuera (liga abierta en «Buscar»)
+        opcion(Icons.travel_explore, 'Gente de fuera',
+            mi.liga.publica ? 'Liga abierta: sale en «Buscar»' : 'Cerrada · puedes abrir un solo partido', '/liga/abierta'),
         // 0102: espectadores (solo Fantasy)
         opcion(Icons.visibility_outlined, 'Espectadores',
             mi.liga.espectadoresPermitidos ? 'Permitidos · solo juegan al Fantasy' : 'Gente que solo juega al Fantasy',

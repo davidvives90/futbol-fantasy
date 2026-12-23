@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/deportes.dart';
 import '../../core/analitica.dart';
 import '../../core/apertura.dart';
 import '../../core/guia_tactil.dart';
@@ -382,6 +383,21 @@ class TarjetaProximo extends ConsumerWidget {
                   overflow: TextOverflow.ellipsis,
                   style: t.bodyLarge?.copyWith(color: suave),
                 ),
+                // 0105: cada deporte con sus palabras (pista, piscina; petos, gorros…)
+                Builder(builder: (context) {
+                  final liga = (ref.watch(misLigasProvider).valueOrNull ?? const <MiLiga>[])
+                      .where((l) => l.liga.id == cita.ligaId)
+                      .firstOrNull
+                      ?.liga;
+                  if (liga == null || liga.esFutbol) return const SizedBox.shrink();
+                  final r = ref.watch(reglasLigaProvider((deporte: liga.deporte, cambios: liga.reglasDeporte)));
+                  if (r == null) return const SizedBox.shrink();
+                  return Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Text(trf('{d} en {l} · trae {m}', {'d': tr(r.deporte.nombre), 'l': tr(r.lugar), 'm': tr(r.material)}),
+                        style: t.bodySmall?.copyWith(color: suave)),
+                  );
+                }),
                 const SizedBox(height: 20),
                 Row(children: [
                   Text(trf('{n} de {p}', {'n': ocupadas, 'p': cita.plazas}),

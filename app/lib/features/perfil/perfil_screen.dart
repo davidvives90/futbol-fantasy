@@ -26,6 +26,7 @@ import '../../core/cache.dart';
 import 'avisos_prefs_screen.dart';
 import '../../core/guias.dart';
 import '../../core/ui.dart';
+import '../../core/deportes.dart';
 
 /// Pantalla suelta de Mi perfil (ruta /perfil). El contenido es [PerfilCuerpo], que también es la pestaña «Mi perfil» de Liga.
 class PerfilScreen extends StatelessWidget {
@@ -94,6 +95,9 @@ class PerfilCuerpo extends ConsumerWidget {
           ),
         ),
 
+        // 0105: en deportes que no son fútbol, la posición es la del deporte (una o dos)
+        if (!mi.liga.esFutbol) _MisPosiciones(mi: mi),
+
         // 0084: quien entró con un enlace no tiene contraseña: su enlace es la forma de volver a entrar
         if (ref.watch(_cuentaEnlaceProvider).valueOrNull == true) _MiEnlace(ligaId: mi.liga.id),
 
@@ -114,6 +118,18 @@ class PerfilCuerpo extends ConsumerWidget {
           icono: Icons.add_circle_outline,
           titulo: 'Crear o unirse a otra liga',
           onTap: () => context.push('/onboarding'),
+        ),
+        Opcion(
+          icono: Icons.travel_explore,
+          titulo: 'Buscar partido o liga',
+          texto: 'Partidos de tu ciudad que necesitan gente y ligas abiertas',
+          onTap: () => context.push('/buscar'),
+        ),
+        Opcion(
+          icono: Icons.event_available_outlined,
+          titulo: 'Disponible para jugar',
+          texto: 'Tu ciudad, deportes, días y hora',
+          onTap: () => context.push('/disponible'),
         ),
 
         // 13: «Tu temporada» aparece cuando ya hay temporada que contar
@@ -436,6 +452,68 @@ class _MiEnlace extends ConsumerWidget {
                 if (context.mounted) mostrarOk(context, tr('Enlace copiado'));
               },
             ),
+          ]),
+        ]),
+      ),
+    );
+  }
+}
+
+
+/// 0105: mis posiciones en el deporte de la liga activa (una o dos).
+class _MisPosiciones extends ConsumerStatefulWidget {
+  const _MisPosiciones({required this.mi});
+  final MiLiga mi;
+
+  @override
+  ConsumerState<_MisPosiciones> createState() => _MisPosicionesState();
+}
+
+class _MisPosicionesState extends ConsumerState<_MisPosiciones> {
+  late List<String> _sel = [...widget.mi.yo.posiciones];
+
+  @override
+  Widget build(BuildContext context) {
+    final r = ref.watch(reglasLigaProvider((deporte: widget.mi.liga.deporte, cambios: widget.mi.liga.reglasDeporte)));
+    if (r == null || r.posiciones.isEmpty) return const SizedBox.shrink();
+    final t = Theme.of(context).textTheme;
+    return Card(
+      margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            Icon(iconoDeporte(widget.mi.liga.deporte), size: 20),
+            const SizedBox(width: 8),
+            Text(tr('¿Dónde juegas?'), style: t.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+          ]),
+          const SizedBox(height: 4),
+          Text(tr('Elige una o dos. Sirve para hacer equipos nivelados y para tu alineación del Fantasy.'), style: t.bodySmall),
+          const SizedBox(height: 10),
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            for (final p in r.posiciones)
+              FilterChip(
+                label: Text(tr(p.nombre)),
+                selected: _sel.contains(p.id),
+                onSelected: (v) async {
+                  final antes = [..._sel];
+                  setState(() {
+                    if (v) {
+                      if (_sel.length >= 2) _sel.removeAt(0);
+                      _sel.add(p.id);
+                    } else {
+                      _sel.remove(p.id);
+                    }
+                  });
+                  final ok = await ejecutar(context, () => sb.rpc('mis_posiciones', params: {'p_liga': widget.mi.liga.id, 'p_posiciones': _sel}));
+                  if (!ok && mounted) {
+                    setState(() => _sel = antes);
+                  } else {
+                    refrescarLigas(ref);
+                    ref.invalidate(miembrosProvider(widget.mi.liga.id));
+                  }
+                },
+              ),
           ]),
         ]),
       ),

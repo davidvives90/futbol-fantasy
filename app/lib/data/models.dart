@@ -192,6 +192,7 @@ class Liga {
     this.valoracionAvanzada = false,
     this.modalidad = 'f7',
     this.deporte = 'futbol',
+    this.nivelJuego,
     this.reglasDeporte = const {},
     this.recordatorioDeudas = 'mensual',
     this.bizumTelefono,
@@ -263,6 +264,9 @@ class Liga {
   final String modalidad;
   /// 0100: deporte de la liga (catálogo `deportes`) y lo que la liga cambia de su ficha.
   final String deporte;
+
+  /// 0106: nivel de juego que se anuncia en «Buscar» (tranquilo · medio · alto).
+  final String? nivelJuego;
   final Map<String, dynamic> reglasDeporte;
   bool get esFutbol => deporte == 'futbol';
   String get nombreModalidad => tr(nombresModalidad[modalidad] ?? modalidad);
@@ -446,6 +450,7 @@ class Liga {
       valoracionAvanzada: (m['valoracion_avanzada'] ?? false) as bool,
       modalidad: (m['modalidad'] ?? 'f7') as String,
       deporte: (m['deporte'] ?? 'futbol') as String,
+      nivelJuego: m['nivel_juego'] as String?,
       reglasDeporte: Map<String, dynamic>.from((m['reglas_deporte'] as Map?) ?? const {}),
       recordatorioDeudas: (m['recordatorio_deudas'] ?? 'mensual') as String,
       bizumTelefono: m['bizum_telefono'] as String?,
@@ -655,10 +660,14 @@ class Miembro {
     this.perfil,
     this.rango = RangoMiembro.reserva,
     this.espectador = false,
+    this.posiciones = const [],
   });
 
   /// 0102: juega al Fantasy de la liga pero no los partidos.
   final bool espectador;
+
+  /// 0105: posiciones del deporte de la liga (una o dos). En fútbol se usa [posicion].
+  final List<String> posiciones;
 
   /// Rango en la liga (v0.3): fijo, reserva o invitado.
   final RangoMiembro rango;
@@ -687,7 +696,7 @@ class Miembro {
 
   /// Select con el perfil embebido (FK miembros.perfil_id → perfiles.id).
   /// Columnas explícitas: `token_invitacion` y `contacto` no son legibles (ver `enlaces_invitacion`).
-  static const select = 'id, liga_id, perfil_id, nombre_provisional, posicion, rol, estado, rango, espectador, invitado_por, unido_en, '
+  static const select = 'id, liga_id, perfil_id, nombre_provisional, posicion, rol, estado, rango, espectador, posiciones, invitado_por, unido_en, '
       'perfil:perfiles!miembros_perfil_id_fkey(id, nombre, apodo, avatar_url, posicion, telefono, fecha_nacimiento, dorsal)';
 
   factory Miembro.fromMap(Map<String, dynamic> m) => Miembro(
@@ -701,6 +710,7 @@ class Miembro {
         perfil: m['perfil'] == null ? null : Perfil.fromMap(m['perfil'] as Map<String, dynamic>),
         rango: rangoDe(m['rango']) ?? RangoMiembro.reserva,
         espectador: (m['espectador'] ?? false) as bool,
+        posiciones: [for (final x in (m['posiciones'] as List? ?? const [])) x as String],
       );
 }
 
@@ -713,7 +723,19 @@ class MiLiga {
 }
 
 class Partido {
+  /// 0106: plazas abiertas a gente de fuera (solo este partido).
+  final int plazasPublicas;
+  final DateTime? publicoHasta;
+  final bool publicoAprobar;
+  final String? publicoNivel;
+  final double? publicoPrecio;
+
   Partido({
+    this.plazasPublicas = 0,
+    this.publicoHasta,
+    this.publicoAprobar = true,
+    this.publicoNivel,
+    this.publicoPrecio,
     required this.id,
     required this.ligaId,
     required this.fechaHora,
@@ -784,6 +806,11 @@ class Partido {
         costeExtra: toDouble(m['coste_extra']) ?? 0,
         costeNota: m['coste_nota'] as String?,
         costeAuto: (m['coste_auto'] as bool?) ?? true,
+        plazasPublicas: toInt(m['plazas_publicas'], 0),
+        publicoHasta: m['publico_hasta'] == null ? null : DateTime.parse(m['publico_hasta'] as String),
+        publicoAprobar: (m['publico_aprobar'] as bool?) ?? true,
+        publicoNivel: m['publico_nivel'] as String?,
+        publicoPrecio: toDouble(m['publico_precio']),
       );
 }
 

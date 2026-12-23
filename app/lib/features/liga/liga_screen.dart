@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../data/repos/buscar_repo.dart';
 import 'marca_liga_screen.dart' show LogoLiga;
 import '../../core/idioma.dart';
 import 'package:flutter/services.dart';
@@ -687,6 +688,9 @@ class _Miembros extends ConsumerWidget {
     final numFijos = activos.where((m) => m.rango == RangoMiembro.fijo).length;
     final plazasFijas = mi.liga.plazasFijas ?? mi.liga.plazas;
 
+    final fiabilidad = mi.soyAdmin && solicitudes.isNotEmpty
+        ? (ref.watch(fiabilidadSolicitudesProvider(mi.liga.id)).valueOrNull ?? const <String, dynamic>{})
+        : const <String, dynamic>{};
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       if (mi.soyAdmin && solicitudes.isNotEmpty) ...[
         Padding(padding: const EdgeInsets.fromLTRB(16, 24, 16, 4), child: Text('Solicitudes (${solicitudes.length})', style: t.titleSmall)),
@@ -697,6 +701,8 @@ class _Miembros extends ConsumerWidget {
             subtitle: Text([
               if (m.espectador) tr('Quiere entrar como espectador (solo Fantasy)'),
               etiquetaPosicion(m.posicion),
+              // 0106: fiabilidad (solo la ven los admins)
+              if (fiabilidad[m.id] != null) textoFiabilidad(Map<String, dynamic>.from(fiabilidad[m.id] as Map)),
               if (textoEdad(m) != null) textoEdad(m)!,
             ].join(' · ')),
             trailing: Row(mainAxisSize: MainAxisSize.min, children: [

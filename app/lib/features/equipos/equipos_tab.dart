@@ -65,6 +65,7 @@ class _EquiposTabState extends ConsumerState<EquiposTab> {
           nombre: miembros[i.miembroId]?.nombre ?? '…',
           rating: ratings[i.miembroId] ?? 50,
           habilidadPortero: porteria[i.miembroId],
+          posicion: widget.mi.liga.esFutbol ? null : miembros[i.miembroId]?.posiciones.firstOrNull,
         ),
     ];
   }

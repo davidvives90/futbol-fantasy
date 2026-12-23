@@ -2,7 +2,11 @@ import 'dart:math';
 
 /// Jugador tal como lo ve el algoritmo de balanceo.
 class JugadorBalanceo {
-  const JugadorBalanceo({required this.id, required this.nombre, required this.rating, this.habilidadPortero});
+  const JugadorBalanceo({required this.id, required this.nombre, required this.rating, this.habilidadPortero, this.posicion});
+
+  /// 0105: posición principal en el deporte de la liga (baloncesto, vóley…). Si la hay, los equipos
+  /// se reparten también por posición: que cada uno tenga sus colocadores, sus pívots…
+  final String? posicion;
   final String id;
   final String nombre;
 
@@ -100,6 +104,9 @@ class Reparto {
 /// Pequeño a propósito: lo que manda es la fuerza total.
 const pesoPorteria = 0.15;
 
+/// 0105: peso de repartir mal una posición (por cada jugador de diferencia).
+const pesoPosicion = 6.0;
+
 /// Coste de un reparto: diferencia de fuerza entre el equipo más fuerte y el más débil
 /// (comparando la media por jugador escalada al tamaño mayor, para que un equipo con
 /// un jugador más no salga siempre como "el fuerte"). Si todos tienen habilidad de portero
@@ -119,6 +126,13 @@ double costeReparto(List<List<JugadorBalanceo>> equipos) {
         if (e.isNotEmpty) e.fold<double>(0, (s, j) => s + j.habilidadPortero!) / e.length,
     ];
     if (medias.length > 1) coste += pesoPorteria * (medias.reduce(max) - medias.reduce(min));
+  }
+
+  // 0105: cada posición repartida a partes iguales (cada jugador de más en un equipo cuesta como 6 puntos de nivel)
+  final posiciones = {for (final j in todos) if (j.posicion != null) j.posicion!};
+  for (final pos in posiciones) {
+    final cuenta = [for (final e in equipos) e.where((j) => j.posicion == pos).length];
+    coste += pesoPosicion * (cuenta.reduce(max) - cuenta.reduce(min));
   }
   return coste;
 }

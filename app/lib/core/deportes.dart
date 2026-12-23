@@ -69,6 +69,20 @@ class ReglasDeporte {
   Map? get sets => _r['sets'] as Map?;
   bool get portero => (_r['portero'] ?? false) as bool;
   String? get formatoId => _r['formato'] as String?;
+  /// 0105: posiciones del deporte (id, nombre).
+  List<({String id, String nombre})> get posiciones => [
+        for (final p in (_r['posiciones'] as List? ?? const []))
+          (id: (p as Map)['id'] as String, nombre: p['nombre'] as String),
+      ];
+  String nombrePosicion(String id) => posiciones.where((p) => p.id == id).firstOrNull?.nombre ?? id;
+
+  /// 0105: campo · pista · piscina
+  String get lugar => (_r['lugar'] ?? 'campo') as String;
+  /// 0105: petos · gorros · guante
+  String get material => (_r['material'] ?? 'petos') as String;
+  /// 0105: parte · cuarto · set · parcial · entrada
+  String get periodo => (_r['periodo'] ?? 'parte') as String;
+
   FormatoDeporte? get formato =>
       deporte.formatos.where((f) => f.id == formatoId).firstOrNull ?? deporte.formatos.firstOrNull;
 }

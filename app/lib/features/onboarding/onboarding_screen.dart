@@ -39,7 +39,7 @@ class OnboardingScreen extends ConsumerWidget {
         child: ListView(padding: const EdgeInsets.all(16), children: [
         Text('¡Hola, $nombre!', style: t.headlineSmall),
         const SizedBox(height: 4),
-        const Tx('Para empezar, crea tu liga o únete a la de tus amigos.'),
+        const Tx('Busca un partido cerca, únete a la liga de tus amigos o crea la tuya.'),
         if (solicitudes.isNotEmpty) ...[
           const SizedBox(height: 16),
           Card(
@@ -64,10 +64,16 @@ class OnboardingScreen extends ConsumerWidget {
           onTap: () => context.push('/unirse'),
         ),
         _Opcion(
-          icono: Icons.search,
-          titulo: 'Buscar ligas públicas',
-          texto: 'Busca por nombre o ciudad y solicita entrar.',
-          onTap: () => context.push('/buscar-ligas'),
+          icono: Icons.travel_explore,
+          titulo: 'Buscar partido o liga',
+          texto: 'Partidos de tu ciudad que necesitan gente y ligas abiertas.',
+          onTap: () => context.push('/buscar'),
+        ),
+        _Opcion(
+          icono: Icons.event_available_outlined,
+          titulo: 'Estoy disponible para jugar',
+          texto: 'Los admins de ligas de tu ciudad te podrán invitar.',
+          onTap: () => context.push('/disponible'),
         ),
         const SizedBox(height: 32),
         Center(

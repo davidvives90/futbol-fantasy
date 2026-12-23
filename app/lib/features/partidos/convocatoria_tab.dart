@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../buscar/plazas_admin.dart';
 import '../../core/apertura.dart';
 import '../../core/idioma.dart';
 import '../liga/asistencia_screen.dart';
@@ -109,6 +110,8 @@ class ConvocatoriaTab extends ConsumerWidget {
                         : null),
             ]),
           ),
+          // 0106: el admin puede abrir plazas de este partido a gente de fuera
+          PlazasPublicasAdmin(partido: partido, mi: mi),
           // El tiempo previsto a la hora del partido (y «¿Se juega?» si puede llover)
           if (partido.estado.antesDeJugar)
             Padding(

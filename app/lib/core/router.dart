@@ -56,6 +56,9 @@ import '../features/privacidad/consentimiento.dart';
 import '../features/liga/importar_historial_screen.dart';
 import '../features/liga/marca_liga_screen.dart';
 import '../features/torneos/torneos_screen.dart';
+import '../features/buscar/buscar_screen.dart';
+import '../features/buscar/disponible_screen.dart';
+import '../features/buscar/liga_abierta_screen.dart';
 import '../features/torneos/crear_torneo_screen.dart';
 import '../features/torneos/torneo_screen.dart';
 
@@ -126,6 +129,9 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/liga/jugadores', builder: (_, __) => const JugadoresLigaScreen()),
       GoRoute(path: '/liga/normas', builder: (_, __) => const NormasLigaScreen()),
       GoRoute(path: '/torneos', builder: (_, __) => const TorneosScreen()),
+      GoRoute(path: '/buscar', builder: (_, __) => const BuscarScreen()),
+      GoRoute(path: '/disponible', builder: (_, __) => const DisponibleScreen()),
+      GoRoute(path: '/liga/abierta', builder: (_, __) => const LigaAbiertaScreen()),
       GoRoute(path: '/torneos/nuevo', builder: (_, __) => const CrearTorneoScreen()),
       GoRoute(path: '/torneos/:id', builder: (_, s) => TorneoScreen(id: s.pathParameters['id']!)),
       GoRoute(path: '/liga/equipaciones', builder: (_, __) => const EquipacionesScreen()),

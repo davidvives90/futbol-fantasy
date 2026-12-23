@@ -17,6 +17,7 @@ import '../../core/supabase.dart';
 import '../stats/estadisticas_screen.dart' show PintorLinea;
 import '../../core/info.dart';
 import '../../core/guias.dart';
+import '../../core/deportes.dart';
 
 
 /// Saldo, plantilla (fichas propias + la recibida en cesión) y alineación del próximo partido.
@@ -123,6 +124,8 @@ class MiEquipoTab extends ConsumerWidget {
         // Toca a un jugador para ver su ficha (estadísticas, gráficas, cláusula, vender…).
         if (propias.isNotEmpty)
           _Campo(
+            deporte: mi.liga.deporte,
+            reglas: ref.watch(reglasLigaProvider((deporte: mi.liga.deporte, cambios: mi.liga.reglasDeporte))),
             jugadores: [
               for (final j in propias)
                 (
@@ -264,8 +267,21 @@ typedef _JugadorCampo = ({Miembro? miembro, String id, double precio, double? ul
 
 /// La plantilla con fotos sobre un césped sencillo, en filas de 3.
 class _Campo extends StatelessWidget {
-  const _Campo({required this.jugadores});
+  const _Campo({required this.jugadores, this.deporte = 'futbol', this.reglas});
   final List<_JugadorCampo> jugadores;
+
+  /// 0105: cada deporte con su superficie (césped, parqué, pista, piscina) y, fuera del fútbol,
+  /// la posición del jugador bajo su nombre.
+  final String deporte;
+  final ReglasDeporte? reglas;
+
+  Color get _fondo => switch (deporte) {
+        'baloncesto' => const Color(0xFF8A5A2B),
+        'voleibol' || 'balonmano' => const Color(0xFF2C5A8C),
+        'waterpolo' => const Color(0xFF1B6C94),
+        'hockey' => const Color(0xFF2F4F6F),
+        _ => const Color(0xFF1F5A3A),
+      };
 
   @override
   Widget build(BuildContext context) {
@@ -275,11 +291,11 @@ class _Campo extends StatelessWidget {
       margin: const EdgeInsets.only(top: 4, bottom: 8),
       padding: const EdgeInsets.fromLTRB(8, 18, 8, 10),
       decoration: BoxDecoration(
-        color: const Color(0xFF1F5A3A),
+        color: _fondo,
         borderRadius: BorderRadius.circular(24),
       ),
       child: CustomPaint(
-        painter: _LineasCampo(),
+        painter: _LineasCampo(deporte),
         child: Wrap(
           alignment: WrapAlignment.center,
           runSpacing: 14,
@@ -314,7 +330,12 @@ class _Campo extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: t.labelLarge?.copyWith(color: Colors.white, fontWeight: FontWeight.w800)),
-                    Text(millones(j.precio), style: t.labelSmall?.copyWith(color: Colors.white.withValues(alpha: 0.8))),
+                    if (deporte != 'futbol' && reglas != null && (j.miembro?.posiciones.isNotEmpty ?? false))
+                      Text(tr(reglas!.nombrePosicion(j.miembro!.posiciones.first)),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: t.labelSmall?.copyWith(color: Colors.white, fontWeight: FontWeight.w700)),
+                    Text(millones(j.precio), style: t.labelSmall?.copyWith(color: Colors.white.withValues(alpha: 0.85))),
                     if (j.nota.isNotEmpty)
                       Text(j.nota,
                           maxLines: 1,
@@ -331,18 +352,42 @@ class _Campo extends StatelessWidget {
 }
 
 class _LineasCampo extends CustomPainter {
+  _LineasCampo([this.deporte = 'futbol']);
+  final String deporte;
+
   @override
   void paint(Canvas canvas, Size size) {
     final p = Paint()
-      ..color = Colors.white.withValues(alpha: 0.14)
+      ..color = Colors.white.withValues(alpha: 0.16)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.5;
-    canvas.drawLine(Offset(0, size.height / 2), Offset(size.width, size.height / 2), p);
-    canvas.drawCircle(Offset(size.width / 2, size.height / 2), size.shortestSide * 0.16, p);
+    final w = size.width, h = size.height;
+    switch (deporte) {
+      case 'baloncesto':
+        // Media pista: zona, tiro libre y línea de triple
+        final zona = Rect.fromLTWH(w * 0.34, 0, w * 0.32, h * 0.36);
+        canvas.drawRect(zona, p);
+        canvas.drawCircle(Offset(w / 2, h * 0.36), w * 0.1, p);
+        canvas.drawArc(Rect.fromCenter(center: Offset(w / 2, 0), width: w * 0.86, height: h * 1.1), 0, 3.1416, false, p);
+      case 'voleibol':
+        // La red en medio y las líneas de 3 metros
+        canvas.drawLine(Offset(0, h / 2), Offset(w, h / 2), p..strokeWidth = 3);
+        p.strokeWidth = 1.5;
+        canvas.drawLine(Offset(0, h * 0.33), Offset(w, h * 0.33), p);
+        canvas.drawLine(Offset(0, h * 0.67), Offset(w, h * 0.67), p);
+      case 'waterpolo':
+        // Calles de la piscina
+        for (var i = 1; i < 4; i++) {
+          canvas.drawLine(Offset(0, h * i / 4), Offset(w, h * i / 4), p);
+        }
+      default:
+        canvas.drawLine(Offset(0, h / 2), Offset(w, h / 2), p);
+        canvas.drawCircle(Offset(w / 2, h / 2), size.shortestSide * 0.16, p);
+    }
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(covariant _LineasCampo oldDelegate) => oldDelegate.deporte != deporte;
 }
 
 extension on String {
