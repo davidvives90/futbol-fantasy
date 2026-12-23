@@ -257,7 +257,23 @@ class TarjetaProximo extends ConsumerWidget {
     );
 
     final Widget respuesta;
-    if (cerrada) {
+    if (mi?.yo.espectador ?? false) {
+      // 0102: un espectador no juega: en su lugar, su alineación del Fantasy
+      respuesta = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        etiqueta(Icons.visibility_outlined, tr('Espectador')),
+        const SizedBox(height: 12),
+        if (mi!.liga.fantasyActivo)
+          FilledButton.icon(
+            style: botonPrincipal,
+            onPressed: () async {
+              await ref.read(ligaActivaIdProvider.notifier).elegir(cita.ligaId);
+              if (context.mounted) context.go('/fantasy');
+            },
+            icon: const Icon(Icons.shield_outlined),
+            label: Text(tr('Hacer mi alineación')),
+          ),
+      ]);
+    } else if (cerrada) {
       respuesta = Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.10), borderRadius: BorderRadius.circular(16)),
@@ -532,7 +548,11 @@ class _TarjetaCita extends ConsumerWidget {
       }
     }
     final Widget acciones;
-    if (sit == _Situacion.cerrada) {
+    final soyEspectador = ref.watch(misLigasProvider).valueOrNull?.where((l) => l.liga.id == cita.ligaId).firstOrNull
+            ?.yo.espectador ?? false;
+    if (soyEspectador) {
+      acciones = Text(tr('Eres espectador: juegas al Fantasy desde la grada'), style: t.bodySmall);
+    } else if (sit == _Situacion.cerrada) {
       acciones = Text(textoApertura(abre!, aleatoria), style: t.bodySmall);
     } else if (llenoSinMi) {
       acciones = SizedBox(

@@ -179,6 +179,9 @@ class Liga {
     this.duracionPartidoMin = 60,
     this.horasAperturaConvocatoria = 2,
     this.aperturaAleatoria = true,
+    this.espectadoresPermitidos = false,
+    this.espectadoresMax = 10,
+    this.espectadoresAprobacion = true,
     this.horasReservaFijos = 24,
     this.fantasyActivo = true,
     this.prediccionActiva = true,
@@ -269,6 +272,9 @@ class Liga {
   final int duracionPartidoMin, horasAperturaConvocatoria, horasReservaFijos;
   /// 0098: se abre a una hora al azar en las 3 horas siguientes al partido anterior.
   final bool aperturaAleatoria;
+  /// 0102: espectadores (solo Fantasy).
+  final bool espectadoresPermitidos, espectadoresAprobacion;
+  final int espectadoresMax;
   bool get conApertura => modoConvocatoria == 'apertura' || modoConvocatoria == 'turnos';
 
   /// 0026: la liga puede usar solo convocatorias. 0028: resultado esperado (xG).
@@ -427,6 +433,9 @@ class Liga {
       duracionPartidoMin: toInt(m['duracion_partido_min'], 60),
       horasAperturaConvocatoria: toInt(m['horas_apertura_convocatoria'], 2),
       aperturaAleatoria: (m['apertura_aleatoria'] ?? true) as bool,
+      espectadoresPermitidos: (m['espectadores_permitidos'] ?? false) as bool,
+      espectadoresMax: toInt(m['espectadores_max'], 10),
+      espectadoresAprobacion: (m['espectadores_aprobacion'] ?? true) as bool,
       horasReservaFijos: toInt(m['horas_reserva_fijos'], 24),
       fantasyActivo: (m['fantasy_activo'] ?? true) as bool,
       prediccionActiva: (m['prediccion_activa'] ?? true) as bool,
@@ -645,7 +654,11 @@ class Miembro {
     required this.estado,
     this.perfil,
     this.rango = RangoMiembro.reserva,
+    this.espectador = false,
   });
+
+  /// 0102: juega al Fantasy de la liga pero no los partidos.
+  final bool espectador;
 
   /// Rango en la liga (v0.3): fijo, reserva o invitado.
   final RangoMiembro rango;
@@ -674,7 +687,7 @@ class Miembro {
 
   /// Select con el perfil embebido (FK miembros.perfil_id → perfiles.id).
   /// Columnas explícitas: `token_invitacion` y `contacto` no son legibles (ver `enlaces_invitacion`).
-  static const select = 'id, liga_id, perfil_id, nombre_provisional, posicion, rol, estado, rango, invitado_por, unido_en, '
+  static const select = 'id, liga_id, perfil_id, nombre_provisional, posicion, rol, estado, rango, espectador, invitado_por, unido_en, '
       'perfil:perfiles!miembros_perfil_id_fkey(id, nombre, apodo, avatar_url, posicion, telefono, fecha_nacimiento, dorsal)';
 
   factory Miembro.fromMap(Map<String, dynamic> m) => Miembro(
@@ -687,6 +700,7 @@ class Miembro {
         estado: _enum(EstadoMiembro.values, m['estado'], EstadoMiembro.activo),
         perfil: m['perfil'] == null ? null : Perfil.fromMap(m['perfil'] as Map<String, dynamic>),
         rango: rangoDe(m['rango']) ?? RangoMiembro.reserva,
+        espectador: (m['espectador'] ?? false) as bool,
       );
 }
 

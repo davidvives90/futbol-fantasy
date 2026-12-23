@@ -374,7 +374,7 @@ class _AjustesLigaScreenState extends ConsumerState<AjustesLigaScreen> {
         (Icons.insights_outlined, 'Pronóstico del partido', 'La app estima goles y probabilidades', () => activar('prediccion_activa', 'Pronóstico del partido')),
     ].take(2).toList();
 
-    final lista = ListView(padding: const EdgeInsets.only(bottom: 32), children: [
+    final lista = ListView(padding: const EdgeInsets.only(bottom: 32), children: agruparEnTarjetas([
         if (sugerencias.isNotEmpty) ...[
           grupo('Sugerencias para tu liga'),
           for (final (icono, titulo, texto, accion) in sugerencias)
@@ -428,6 +428,10 @@ class _AjustesLigaScreenState extends ConsumerState<AjustesLigaScreen> {
             texto: 'Elige en la agenda: se crea su ficha y le llega su enlace por WhatsApp',
             onTap: () => invitarDesdeAgenda(context, ref, mi),
           ),
+        // 0102: espectadores (solo Fantasy)
+        opcion(Icons.visibility_outlined, 'Espectadores',
+            mi.liga.espectadoresPermitidos ? 'Permitidos · solo juegan al Fantasy' : 'Gente que solo juega al Fantasy',
+            '/liga/espectadores'),
         Opcion(
           icono: Icons.person_add_alt,
           titulo: 'Jugadores sin la app',
@@ -597,7 +601,7 @@ class _AjustesLigaScreenState extends ConsumerState<AjustesLigaScreen> {
             ),
           ),
         ),
-      ]);
+      ]));
     if (widget.enPestana) return lista;
     return Scaffold(appBar: AppBar(title: const Tx('Ajustes de la liga')), body: lista);
   }

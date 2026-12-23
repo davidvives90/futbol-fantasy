@@ -44,6 +44,7 @@ import '../features/stats/estadisticas_screen.dart';
 import '../features/stats/ficha_screen.dart';
 import '../features/liga/reglamento_screen.dart';
 import '../features/liga/reglas_deporte_screen.dart';
+import '../features/liga/espectadores_screen.dart';
 import '../features/liga/votaciones_screen.dart';
 import '../features/liga/asistencia_screen.dart';
 import '../features/stats/palmares_screen.dart';
@@ -118,6 +119,9 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/crear-liga', builder: (_, __) => const SinPublicidad(child: CrearLigaScreen())),
       GoRoute(path: '/liga/editar', builder: (_, __) => const CrearLigaScreen(editar: true)),
       GoRoute(path: '/liga/ajustes', builder: (_, __) => const AjustesLigaScreen()),
+      GoRoute(path: '/liga/espectadores', builder: (_, __) => const EspectadoresScreen()),
+      GoRoute(path: '/liga/jugadores', builder: (_, __) => const JugadoresLigaScreen()),
+      GoRoute(path: '/liga/normas', builder: (_, __) => const NormasLigaScreen()),
       GoRoute(path: '/liga/equipaciones', builder: (_, __) => const EquipacionesScreen()),
       GoRoute(path: '/liga/marca', builder: (_, __) => const MarcaLigaScreen()),
       GoRoute(path: '/guia', builder: (_, __) => const GuiaScreen()),

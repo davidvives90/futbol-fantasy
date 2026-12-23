@@ -5,7 +5,7 @@ reset role;
 select set_config('request.jwt.claim.sub', '', false);
 select t_check((select count(*) from deportes) >= 11, 'catálogo de deportes');
 select t_check((select count(*) from ligas where deporte <> 'futbol') = 0, 'las ligas existentes siguen siendo de fútbol');
-select id as li from ligas order by id limit 1 \gset
+select l.id as li from ligas l where exists (select 1 from miembros m where m.liga_id = l.id and m.rol <> 'admin' and m.perfil_id is not null) order by l.id limit 1 \gset
 -- Una liga de fútbol: sin jugadas, puntos_jugadas = 0
 select t_check(jsonb_array_length(reglas_deporte(:'li') -> 'jugadas') = 0, 'fútbol: sin jugadas extra');
 update ligas set deporte = 'baloncesto', reglas_deporte = '{"periodos": 2, "jugadas": {"triple": {"fantasy": 4}, "falta": {"activa": false}}}' where id = :'li';

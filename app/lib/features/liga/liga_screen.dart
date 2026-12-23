@@ -23,7 +23,6 @@ import '../../core/ui.dart';
 import '../../core/deportes.dart';
 import '../../core/guia_tactil.dart';
 import '../onboarding/guias_tactiles.dart';
-import '../perfil/perfil_screen.dart' show PerfilCuerpo;
 
 /// 0084: enlaces cortos, fáciles de leer en WhatsApp (pachangafantasy.com/i/K7M2QXA)
 String enlaceCorto(String ruta, String codigo) => 'pachangafantasy.com/$ruta/$codigo';
@@ -34,11 +33,12 @@ String _textoInvitacion(String liga, String? nombre, String codigo) => codigo.le
         {'n': nombre ?? '', 'l': liga, 'e': enlaceCorto('i', codigo)}).replaceFirst(', !', '!')
     : trf('¡Únete a «{l}» en Pachanga Fantasy! ⚽\n{e}', {'l': liga, 'e': enlaceCorto('i', codigo)});
 
-/// Tercera pestaña: «Mi liga» (lo de todos), «Mi perfil» (lo tuyo) y «Ajustes» (solo administradores).
+/// Rediseño: la pestaña Liga, sencilla. Cabecera, cuatro recuadros (partidos, caja, jugadores, reglas),
+/// «Mi perfil y avisos» y «Me lesiono…». Los ajustes, solo para el admin, con la rueda de arriba.
 class LigaScreen extends ConsumerWidget {
   const LigaScreen({super.key, this.pestana});
 
-  /// 'perfil' o 'ajustes' para abrir directamente esa pestaña.
+  /// 'perfil' o 'ajustes' para abrir directamente esa pantalla.
   final String? pestana;
 
   @override
@@ -46,32 +46,24 @@ class LigaScreen extends ConsumerWidget {
     final mi = ref.watch(ligaActualProvider);
     if (mi == null) return const Scaffold(body: Cargando());
     final admin = mi.soyAdmin;
-    // 3: «Ajustes» ya no es una pestaña: el admin lo abre con «Gestionar»
-    if (pestana == 'ajustes' && admin) {
+    if ((pestana == 'ajustes' && admin) || pestana == 'perfil') {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (context.mounted) context.push('/liga/ajustes');
+        if (context.mounted) context.push(pestana == 'perfil' ? '/perfil' : '/liga/ajustes');
       });
     }
-    final pestanas = ['liga', 'perfil'];
-    final inicial = pestanas.indexOf(pestana ?? 'liga').clamp(0, pestanas.length - 1);
-    return DefaultTabController(
-      key: ValueKey('${mi.liga.id}-$admin-$pestana'),
-      length: pestanas.length,
-      initialIndex: inicial,
-      child: Scaffold(
-        appBar: LigaAppBar(
-          mostrarPerfil: false,
-          actions: [if (admin) BotonGestionar(onPressed: () => context.push('/liga/ajustes'))],
-          bottom: TabBar(tabs: [
-            Tab(icon: const Icon(Icons.groups_outlined), text: tr('Mi liga')),
-            Tab(icon: const GuiaObjetivo(id: 'liga.perfil', child: Icon(Icons.person_outline)), text: tr('Mi perfil')),
-          ]),
-        ),
-        body: TabBarView(children: [
-          _MiLiga(mi: mi),
-          const PerfilCuerpo(conEditar: true),
-        ]),
+    return Scaffold(
+      appBar: LigaAppBar(
+        mostrarPerfil: false,
+        actions: [
+          if (admin)
+            IconButton(
+              tooltip: tr('Ajustes de la liga'),
+              icon: const Icon(Icons.settings_outlined),
+              onPressed: () => context.push('/liga/ajustes'),
+            ),
+        ],
       ),
+      body: _MiLiga(mi: mi),
     );
   }
 }
@@ -84,7 +76,58 @@ class _MiLiga extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final liga = mi.liga;
-    final miembros = ref.watch(miembrosProvider(liga.id));
+    final t = Theme.of(context).textTheme;
+    final cs = Theme.of(context).colorScheme;
+    final miembros = ref.watch(miembrosProvider(liga.id)).valueOrNull ?? const <Miembro>[];
+    final jugadores = miembros
+        .where((m) => !m.espectador && (m.estado == EstadoMiembro.activo || m.estado == EstadoMiembro.pendiente_registro))
+        .length;
+    final solicitudes = miembros.where((m) => m.estado == EstadoMiembro.solicitud).length;
+    final jugados = (ref.watch(partidosProvider(liga.id)).valueOrNull ?? const <Partido>[])
+        .where((p) => p.estado == EstadoPartido.cerrado)
+        .length;
+    final saldos = ref.watch(saldosProvider(liga.id)).valueOrNull ?? const [];
+    final miSaldo = saldos.where((s) => s.miembroId == mi.yo.id).firstOrNull?.saldo ?? 0;
+    final debo = miSaldo < -0.005;
+
+    Widget recuadro(IconData icono, String valor, String etiqueta, VoidCallback onTap,
+            {String? guia, Color? fondo, Color? color, String? aviso}) =>
+        Expanded(
+          child: GuiaObjetivo(
+            id: guia,
+            child: Card(
+              margin: const EdgeInsets.all(5),
+              color: fondo,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(20),
+                onTap: onTap,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Row(children: [
+                      Icon(icono, color: color ?? cs.primary),
+                      const Spacer(),
+                      if (aviso != null)
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                          decoration: BoxDecoration(color: cs.primary, borderRadius: BorderRadius.circular(10)),
+                          child: Text(aviso, style: t.labelSmall?.copyWith(color: cs.onPrimary, fontWeight: FontWeight.w800)),
+                        ),
+                    ]),
+                    const SizedBox(height: 12),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(valor, style: t.headlineMedium?.copyWith(fontWeight: FontWeight.w800, color: color)),
+                    ),
+                    Text(etiqueta, maxLines: 1, overflow: TextOverflow.ellipsis, style: t.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),
+                  ]),
+                ),
+              ),
+            ),
+          ),
+        );
+
     return DisparadorGuia(
       id: 'liga',
       ancla: 'liga.datos',
@@ -95,70 +138,151 @@ class _MiLiga extends ConsumerWidget {
           ref.invalidate(miembrosProvider(liga.id));
           refrescarLigas(ref);
         },
-        child: ListView(padding: const EdgeInsets.only(bottom: 32), children: [
+        child: ListView(padding: const EdgeInsets.fromLTRB(0, 0, 0, 32), children: [
           GuiaObjetivo(id: 'liga.datos', child: _Datos(mi: mi)),
-          _Accesos(mi: mi),
-          const Seccion('La liga'),
-          // 0100: reglas del deporte (formato, periodos, qué se apunta y cuánto vale en el Fantasy)
-          Opcion(
-            icono: iconoDeporte(mi.liga.deporte),
-            titulo: 'Reglas del deporte',
-            texto: mi.liga.esFutbol ? tr('Fútbol · formato y partido') : tr('Formato, partido y qué se apunta'),
-            onTap: () => context.push('/reglas-deporte'),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 11),
+            child: Column(children: [
+              Row(children: [
+                recuadro(Icons.insights_outlined, '$jugados', tr('Partidos jugados'), () => context.go('/clasificacion'),
+                    guia: 'liga.clasificacion'),
+                recuadro(
+                  Icons.account_balance_wallet_outlined,
+                  debo ? euros(-miSaldo) : tr('Al día'),
+                  debo ? tr('Debes en la caja') : tr('Caja'),
+                  () => context.go('/caja'),
+                  guia: 'liga.caja',
+                  fondo: debo ? null : AppColores.of(context).exito.withValues(alpha: 0.10),
+                  color: debo ? AppColores.of(context).aviso : AppColores.of(context).exito,
+                ),
+              ]),
+              Row(children: [
+                recuadro(Icons.groups_outlined, '$jugadores', tr('Jugadores'), () => context.push('/liga/jugadores'),
+                    aviso: mi.soyAdmin && solicitudes > 0 ? '$solicitudes' : null),
+                recuadro(Icons.description_outlined, tr('Reglas'), tr('Lo acordado'), () => context.push('/liga/normas'),
+                    guia: 'liga.reglamento'),
+              ]),
+            ]),
           ),
-          GuiaObjetivo(id: 'liga.reglamento', child: Opcion(
-            icono: Icons.gavel_outlined,
-            titulo: 'Reglamento',
-            texto: '${mi.liga.nombreModalidad}: cesión, saques, cambios, calzado…',
-            onTap: () => context.push('/reglamento'),
-          )),
-          Opcion(
-            icono: Icons.how_to_vote_outlined,
-            titulo: 'Votaciones',
-            texto: 'Lo que se decide entre todos',
-            onTap: () => context.push('/votaciones'),
+          const SizedBox(height: 8),
+          Card(
+            margin: const EdgeInsets.symmetric(horizontal: 16),
+            child: GuiaObjetivo(
+              id: 'liga.perfil',
+              child: ListTile(
+                leading: AvatarMiembro(mi.yo, radio: 16),
+                title: Tx('Mi perfil y avisos', style: t.titleMedium),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => context.push('/perfil'),
+              ),
+            ),
           ),
-          GuiaObjetivo(id: 'liga.asistencia', child: Opcion(
-            icono: Icons.event_busy_outlined,
-            titulo: 'Asistencia y bajas',
-            texto: 'Quién viene, quién falta y quién está lesionado',
-            onTap: () => context.push('/asistencia'),
-          )),
-          Opcion(
-            icono: Icons.menu_book_outlined,
-            titulo: 'Guía y normas de la liga',
-            texto: 'Lo acordado, cómo puntúa y cómo funciona el Fantasy',
-            onTap: () => context.push('/guia'),
+          GuiaObjetivo(
+            id: 'liga.asistencia',
+            child: ListTile(
+              contentPadding: const EdgeInsets.symmetric(horizontal: 32),
+              title: Tx('Me lesiono o voy a faltar una temporada', style: t.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => registrarBaja(context, ref, mi),
+            ),
           ),
-          miembros.when(
-            loading: () => const Cargando(),
-            error: (e, _) => ErrorVista(e, onRetry: () => ref.invalidate(miembrosProvider(liga.id))),
-            data: (lista) => _Miembros(mi: mi, miembros: lista),
-          ),
-          const Seccion('Invitar'),
-          _Invitar(mi: mi),
-          const SizedBox(height: 16),
+          const SizedBox(height: 24),
           Center(
             child: TextButton.icon(
               style: AppButtons.peligroTexto(context),
               icon: const Icon(Icons.logout, size: 18),
               label: const Tx('Abandonar la liga'),
               onPressed: () async {
-              if (!await confirmar(context, 'Abandonar ${liga.nombre}',
-                  'Dejarás de ver sus partidos. Tu historial y tus deudas se conservan.', accion: 'Abandonar', tipo: TipoConfirmacion.peligro)) {
-                return;
-              }
-              if (!context.mounted) return;
-              final ok = await ejecutar(context, () => LigasRepo.abandonar(liga.id), ok: 'Has salido de la liga');
-              if (ok) {
-                await ref.read(ligaActivaIdProvider.notifier).elegir(null);
-                refrescarLigas(ref);
-              }
-            },
+                if (!await confirmar(context, 'Abandonar ${liga.nombre}',
+                    'Dejarás de ver sus partidos. Tu historial y tus deudas se conservan.',
+                    accion: 'Abandonar', tipo: TipoConfirmacion.peligro)) {
+                  return;
+                }
+                if (!context.mounted) return;
+                final ok = await ejecutar(context, () => LigasRepo.abandonar(liga.id), ok: 'Has salido de la liga');
+                if (ok) {
+                  await ref.read(ligaActivaIdProvider.notifier).elegir(null);
+                  refrescarLigas(ref);
+                }
+              },
             ),
           ),
         ]),
-    ));
+      ),
+    );
+  }
+}
+
+/// Liga › Jugadores: solicitudes, la lista (fijos, reservas, invitados y espectadores) e invitar.
+class JugadoresLigaScreen extends ConsumerWidget {
+  const JugadoresLigaScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final mi = ref.watch(ligaActualProvider);
+    if (mi == null) return const Scaffold(body: Cargando());
+    final miembros = ref.watch(miembrosProvider(mi.liga.id));
+    return Scaffold(
+      appBar: AppBar(title: const Tx('Jugadores')),
+      body: RefreshIndicator(
+        onRefresh: () async => ref.invalidate(miembrosProvider(mi.liga.id)),
+        child: ListView(padding: const EdgeInsets.only(bottom: 32), children: [
+          Opcion(
+            icono: Icons.event_busy_outlined,
+            titulo: 'Asistencia y bajas',
+            texto: 'Quién viene, quién falta y quién está lesionado',
+            onTap: () => context.push('/asistencia'),
+          ),
+          miembros.when(
+            loading: () => const Cargando(),
+            error: (e, _) => ErrorVista(e, onRetry: () => ref.invalidate(miembrosProvider(mi.liga.id))),
+            data: (lista) => _Miembros(mi: mi, miembros: lista),
+          ),
+          const Seccion('Invitar'),
+          _Invitar(mi: mi),
+        ]),
+      ),
+    );
+  }
+}
+
+/// Liga › Reglas: todo lo acordado en un sitio.
+class NormasLigaScreen extends ConsumerWidget {
+  const NormasLigaScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final mi = ref.watch(ligaActualProvider);
+    if (mi == null) return const Scaffold(body: Cargando());
+    return Scaffold(
+      appBar: AppBar(title: const Tx('Reglas')),
+      body: ListView(padding: const EdgeInsets.symmetric(vertical: 8), children: [
+        Opcion(
+          icono: iconoDeporte(mi.liga.deporte),
+          titulo: 'Reglas del deporte',
+          texto: mi.liga.esFutbol ? tr('Fútbol · formato y partido') : tr('Formato, partido y qué se apunta'),
+          onTap: () => context.push('/reglas-deporte'),
+        ),
+        Opcion(
+          icono: Icons.gavel_outlined,
+          titulo: 'Reglamento',
+          texto: '${mi.liga.nombreModalidad}: cesión, saques, cambios, calzado…',
+          onTap: () => context.push('/reglamento'),
+        ),
+        Opcion(
+          icono: Icons.menu_book_outlined,
+          titulo: 'Guía y normas de la liga',
+          texto: 'Lo acordado, cómo puntúa y cómo funciona el Fantasy',
+          onTap: () => context.push('/guia'),
+        ),
+        Opcion(
+          icono: Icons.how_to_vote_outlined,
+          titulo: 'Votaciones',
+          texto: 'Lo que se decide entre todos',
+          onTap: () => context.push('/votaciones'),
+        ),
+      ]),
+    );
   }
 }
 
@@ -498,6 +622,16 @@ class _Miembros extends ConsumerWidget {
         if (rango == m.rango) return;
         op = () => LigasRepo.cambiarRango(m.id, rango);
         ok = '${m.nombre} ahora es ${rango.etiqueta.toLowerCase()}';
+      case 'espectador' || 'jugador':
+        final esp = accion == 'espectador';
+        if (esp &&
+            !await confirmar(context, trf('Pasar a {n} a espectador', {'n': m.nombre}),
+                tr('Sale de los próximos partidos y del mercado del Fantasy (si nadie lo tiene fichado). Seguirá jugando al Fantasy.'),
+                accion: tr('Pasar a espectador'))) {
+          return;
+        }
+        op = () => LigasRepo.cambiarEspectador(m.id, esp);
+        ok = esp ? trf('{n} ahora es espectador', {'n': m.nombre}) : trf('{n} vuelve a jugar', {'n': m.nombre});
       case 'baja':
         // Lesión o ausencia larga: no se le apunta solo hasta que vuelva
         await registrarBaja(context, ref, mi, miembroId: m.id);
@@ -525,8 +659,11 @@ class _Miembros extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final solicitudes = miembros.where((m) => m.estado == EstadoMiembro.solicitud).toList();
+    // 0102: los espectadores, aparte (no juegan)
+    final espectadores = miembros.where((m) => m.espectador && m.estado == EstadoMiembro.activo).toList()
+      ..sort((a, b) => a.nombre.toLowerCase().compareTo(b.nombre.toLowerCase()));
     final activos = miembros
-        .where((m) => m.estado == EstadoMiembro.activo || m.estado == EstadoMiembro.pendiente_registro)
+        .where((m) => !m.espectador && (m.estado == EstadoMiembro.activo || m.estado == EstadoMiembro.pendiente_registro))
         .toList()
       ..sort((a, b) {
         if (a.esAdmin != b.esAdmin) return a.esAdmin ? -1 : 1;
@@ -547,7 +684,11 @@ class _Miembros extends ConsumerWidget {
           ListTile(
             leading: AvatarMiembro(m),
             title: Text(m.nombre),
-            subtitle: Text([etiquetaPosicion(m.posicion), if (textoEdad(m) != null) textoEdad(m)!].join(' · ')),
+            subtitle: Text([
+              if (m.espectador) tr('Quiere entrar como espectador (solo Fantasy)'),
+              etiquetaPosicion(m.posicion),
+              if (textoEdad(m) != null) textoEdad(m)!,
+            ].join(' · ')),
             trailing: Row(mainAxisSize: MainAxisSize.min, children: [
               IconButton(
                 tooltip: tr('Rechazar'),
@@ -621,6 +762,7 @@ class _Miembros extends ConsumerWidget {
                     if (m.id != mi.yo.id) ...[
                       const PopupMenuDivider(),
                       const PopupMenuItem(value: 'baja', child: Tx('Baja larga (lesión…)')),
+                      const PopupMenuItem(value: 'espectador', child: Tx('Pasar a espectador')),
                       const PopupMenuItem(value: 'invitar', child: Tx('Enviar su enlace')),
                       if (m.registrado && !m.esAdmin) const PopupMenuItem(value: 'admin', child: Tx('Nombrar administrador')),
                       if (m.esAdmin) const PopupMenuItem(value: 'quitar_admin', child: Tx('Quitar administrador')),
@@ -630,57 +772,30 @@ class _Miembros extends ConsumerWidget {
                 )
               : null,
         ),
+      if (espectadores.isNotEmpty) ...[
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 20, 16, 4),
+          child: Text(trf('Espectadores ({n}) · solo Fantasy', {'n': espectadores.length}), style: t.titleSmall),
+        ),
+        for (final m in espectadores)
+          ListTile(
+            leading: AvatarMiembro(m),
+            title: Text(m.nombre + (m.id == mi.yo.id ? ' (tú)' : '')),
+            subtitle: Tx('Espectador'),
+            trailing: mi.soyAdmin && m.id != mi.yo.id
+                ? PopupMenuButton<String>(
+                    onSelected: (a) => _accion(context, ref, m, a),
+                    itemBuilder: (_) => [
+                      const PopupMenuItem(value: 'jugador', child: Tx('Pasar a jugador')),
+                      const PopupMenuItem(value: 'expulsar', child: Tx('Expulsar')),
+                    ],
+                  )
+                : null,
+          ),
+      ],
     ]);
   }
 }
 
 
 
-/// Clasificación y Caja (antes pestañas propias): dos accesos grandes arriba de Liga.
-/// Caja solo aparece si la liga mueve dinero (precio, saldo o admin).
-class _Accesos extends ConsumerWidget {
-  const _Accesos({required this.mi});
-  final MiLiga mi;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final saldos = ref.watch(saldosProvider(mi.liga.id)).valueOrNull ?? const [];
-    final miSaldo = saldos.where((s) => s.miembroId == mi.yo.id).firstOrNull?.saldo ?? 0;
-    final usaCaja = mi.soyAdmin || mi.liga.precioEstimado != null || miSaldo.abs() > 0.005;
-    final cs = Theme.of(context).colorScheme;
-    final t = Theme.of(context).textTheme;
-    Widget acceso(IconData icono, String titulo, String sub, String ruta, {Color? color, String? guia}) => Expanded(
-          child: GuiaObjetivo(id: guia, child: Card(
-            margin: const EdgeInsets.all(4),
-            child: InkWell(
-              borderRadius: BorderRadius.circular(12),
-              onTap: () => context.go(ruta),
-              child: Padding(
-                padding: const EdgeInsets.all(14),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Icon(icono, color: color ?? cs.primary),
-                  const SizedBox(height: 8),
-                  Text(tr(titulo), style: t.titleMedium),
-                  Text(sub, style: t.bodySmall?.copyWith(color: color ?? cs.onSurfaceVariant)),
-                ]),
-              ),
-            ),
-          )),
-        );
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-      child: Row(children: [
-        acceso(Icons.insights_outlined, 'Estadísticas', tr('Goles, asistencias y gráficas'), '/clasificacion', guia: 'liga.clasificacion'),
-        if (usaCaja)
-          acceso(
-            Icons.account_balance_wallet_outlined,
-            'Caja',
-            miSaldo < -0.005 ? trf('Debes {x}', {'x': euros(-miSaldo)}) : tr('Al día'),
-            '/caja',
-            guia: 'liga.caja',
-            color: miSaldo < -0.005 ? AppColores.of(context).aviso : null,
-          ),
-      ]),
-    );
-  }
-}

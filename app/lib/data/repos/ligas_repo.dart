@@ -101,6 +101,15 @@ class LigasRepo {
   }
 
   /// v0.3: fijo / reserva / invitado. Al pasar a fijo, el backend lo inscribe en los partidos futuros abiertos.
+  /// 0102: entrar como espectador (solo Fantasy). Devuelve la liga y si queda pendiente de aprobar.
+  static Future<({String ligaId, bool pendiente})> unirseEspectador(String codigo) async {
+    final r = Map<String, dynamic>.from(await sb.rpc('unirse_espectador', params: {'p_codigo': codigo}) as Map);
+    return (ligaId: r['liga_id'] as String, pendiente: r['estado'] == 'solicitud');
+  }
+
+  static Future<void> cambiarEspectador(String miembroId, bool espectador) =>
+      sb.rpc('cambiar_espectador', params: {'p_miembro': miembroId, 'p_espectador': espectador});
+
   static Future<void> cambiarRango(String miembroId, RangoMiembro rango) async {
     await sb.rpc('cambiar_rango', params: {'p_miembro': miembroId, 'p_rango': rango.name});
   }

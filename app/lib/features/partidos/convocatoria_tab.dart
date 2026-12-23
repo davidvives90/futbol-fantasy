@@ -69,59 +69,45 @@ class ConvocatoriaTab extends ConsumerWidget {
 
         return ListView(padding: const EdgeInsets.only(bottom: 32), children: [
           const AvisoGuia('partido'),
-          // «Van» = los que han confirmado. Las plazas reservadas (fijos sin contestar, en duda) se ven aparte
-          ListTile(
-            title: Text(trf('Van {n} de {p}', {'n': conf.length, 'p': partido.plazas}),
-                style: Theme.of(context).textTheme.titleLarge),
-            subtitle: Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(4),
-                  child: Stack(children: [
-                    LinearProgressIndicator(
-                      minHeight: 6,
-                      color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.3),
-                      value: partido.plazas == 0 ? 0 : (ocupadas / partido.plazas).clamp(0.0, 1.0).toDouble(),
-                    ),
-                    LinearProgressIndicator(
-                      minHeight: 6,
-                      backgroundColor: Colors.transparent,
-                      value: partido.plazas == 0 ? 0 : (conf.length / partido.plazas).clamp(0.0, 1.0).toDouble(),
-                    ),
-                  ]),
-                ),
-                if (pend.isNotEmpty || duda.isNotEmpty) ...[
-                  const SizedBox(height: 4),
-                  Text(
-                    [
-                      if (pend.isNotEmpty) trf('{n} sin confirmar', {'n': pend.length}),
-                      if (duda.isNotEmpty) trf('{n} en duda', {'n': duda.length}),
-                    ].join(' · '),
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
-                ],
-              ]),
+          // Rediseño: arriba, tu respuesta («Vas · Cambiar») y tres números: apuntados, libres y precio
+          if (mi.yo.espectador)
+            Card(
+              margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+              child: ListTile(
+                leading: const Icon(Icons.visibility_outlined),
+                title: const Tx('Eres espectador'),
+                subtitle: const Tx('Ves la convocatoria, pero no juegas: tú juegas al Fantasy.'),
+              ),
+            )
+          else if (puedoContestar && (abreEn == null || mia != null))
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+              child: _MiRespuesta(partido: partido, mi: mi, actual: mia?.estado, puesto: puesto),
             ),
-            trailing: liga.facturaMensual
-                ? Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.end, children: [
-                    Text(precioNoFijo == null ? tr('Cuota') : euros(precioNoFijo), style: Theme.of(context).textTheme.titleMedium),
-                    Text(tr(precioNoFijo == null ? 'reservas: variable' : 'reservas e invitados')),
-                  ])
-                : Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.end, children: [
-                    Text(euros(importe), style: AppTheme.numero(context, size: 22)),
-                    const Tx('por jugador'),
-                    // 0074: de dónde sale: coste del partido y si lleva luz o un extra
-                    if (partido.costeTotal > 0)
-                      Text(
-                        [
-                          trf('{e} el partido', {'e': euros(partido.costeTotal)}),
-                          if (partido.conLuz) tr('con luz'),
-                          if ((partido.costeNota ?? '').isNotEmpty) partido.costeNota!,
-                        ].join(' · '),
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
-                  ]),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+            child: Row(children: [
+              _Numero(trf('{n}/{p}', {'n': conf.length, 'p': partido.plazas}), tr('apuntados')),
+              _Numero('${(partido.plazas - ocupadas).clamp(0, 999)}', tr('libres'),
+                  sub: pend.isNotEmpty || duda.isNotEmpty
+                      ? [
+                          if (pend.isNotEmpty) trf('{n} sin confirmar', {'n': pend.length}),
+                          if (duda.isNotEmpty) trf('{n} en duda', {'n': duda.length}),
+                        ].join(' · ')
+                      : null),
+              if (liga.facturaMensual)
+                _Numero(precioNoFijo == null ? tr('Cuota') : euros(precioNoFijo),
+                    tr(precioNoFijo == null ? 'reservas: variable' : 'reservas e invitados'))
+              else
+                _Numero(euros(importe), tr('por jugador'),
+                    sub: partido.costeTotal > 0
+                        ? [
+                            trf('{e} el partido', {'e': euros(partido.costeTotal)}),
+                            if (partido.conLuz) tr('con luz'),
+                            if ((partido.costeNota ?? '').isNotEmpty) partido.costeNota!,
+                          ].join(' · ')
+                        : null),
+            ]),
           ),
           // El tiempo previsto a la hora del partido (y «¿Se juega?» si puede llover)
           if (partido.estado.antesDeJugar)
@@ -159,12 +145,7 @@ class ConvocatoriaTab extends ConsumerWidget {
                     : null,
               ),
             ),
-          if (puedoContestar)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
-              child: SelectorAsistencia(partido: partido, mi: mi, actual: mia?.estado, puesto: puesto),
-            ),
-          if (puedoContestar && soyFijo)
+          if (puedoContestar && soyFijo && !mi.yo.espectador)
             Align(
               child: TextButton.icon(
                 icon: const Icon(Icons.healing, size: 18),
@@ -424,6 +405,96 @@ class _AnadirJugador extends ConsumerWidget {
             await ejecutar(context, () => PartidosRepo.cambiarEstado(partido.id, elegido.id, EstadoInscripcion.confirmado));
           }
         },
+      ),
+    );
+  }
+}
+
+
+/// Rediseño: tu respuesta en una línea («Vas · Cambiar»). Sin responder, los botones Voy / No voy.
+class _MiRespuesta extends StatefulWidget {
+  const _MiRespuesta({required this.partido, required this.mi, required this.actual, this.puesto});
+  final Partido partido;
+  final MiLiga mi;
+  final EstadoInscripcion? actual;
+  final int? puesto;
+
+  @override
+  State<_MiRespuesta> createState() => _MiRespuestaState();
+}
+
+class _MiRespuestaState extends State<_MiRespuesta> {
+  bool _cambiando = false;
+
+  @override
+  void didUpdateWidget(covariant _MiRespuesta old) {
+    super.didUpdateWidget(old);
+    if (old.actual != widget.actual) _cambiando = false;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final a = widget.actual;
+    final respondido = a == EstadoInscripcion.confirmado || a == EstadoInscripcion.baja || a == EstadoInscripcion.espera;
+    if (!respondido || _cambiando) {
+      return SelectorAsistencia(partido: widget.partido, mi: widget.mi, actual: a, puesto: widget.puesto);
+    }
+    final t = Theme.of(context).textTheme;
+    final cs = Theme.of(context).colorScheme;
+    final (color, sobre, icono, titulo, sub) = switch (a) {
+      EstadoInscripcion.confirmado =>
+        (AppColores.of(context).exito, Colors.white, Icons.check, tr('Vas'), tr('Te avisamos si cambia algo')),
+      EstadoInscripcion.espera => (
+          cs.primary,
+          cs.onPrimary,
+          Icons.hourglass_top,
+          widget.puesto == null ? tr('Suplente') : trf('Suplente nº {n}', {'n': widget.puesto}),
+          tr('Entras si queda sitio: te avisamos')
+        ),
+      _ => (colorNoVoy, textoNoVoy, Icons.close, tr('No vas'), tr('Si cambias de idea, aún puedes apuntarte')),
+    };
+    return Card(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 14, 8, 14),
+        child: Row(children: [
+          CircleAvatar(radius: 22, backgroundColor: color, child: Icon(icono, color: sobre)),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(titulo, style: t.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+              Text(sub, style: t.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
+            ]),
+          ),
+          TextButton(onPressed: () => setState(() => _cambiando = true), child: Text(tr('Cambiar'))),
+        ]),
+      ),
+    );
+  }
+}
+
+/// Un número grande con su etiqueta (apuntados · libres · por jugador).
+class _Numero extends StatelessWidget {
+  const _Numero(this.valor, this.etiqueta, {this.sub});
+  final String valor, etiqueta;
+  final String? sub;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final cs = Theme.of(context).colorScheme;
+    return Expanded(
+      child: Card(
+        margin: const EdgeInsets.symmetric(horizontal: 4),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 6),
+          child: Column(children: [
+            FittedBox(child: Text(valor, style: t.headlineSmall?.copyWith(fontWeight: FontWeight.w800))),
+            Text(etiqueta, textAlign: TextAlign.center, style: t.labelMedium?.copyWith(color: cs.onSurfaceVariant)),
+            if (sub != null)
+              Text(sub!, textAlign: TextAlign.center, maxLines: 2, style: t.labelSmall?.copyWith(color: cs.onSurfaceVariant)),
+          ]),
+        ),
       ),
     );
   }

@@ -297,3 +297,36 @@ class TituloSeccion extends StatelessWidget {
           ),
       ]);
 }
+
+/// Rediseño: ajustes agrupados. Cada [Seccion] y las filas que la siguen (hasta la próxima sección)
+/// van juntas en una tarjeta. Lo que ya es una tarjeta o un bloque con su propio margen se queda igual.
+List<Widget> agruparEnTarjetas(List<Widget> hijos) {
+  final r = <Widget>[];
+  List<Widget>? grupo;
+  void cerrar() {
+    final g = grupo;
+    if (g != null && g.isNotEmpty) {
+      r.add(Card(
+        margin: const EdgeInsets.fromLTRB(16, 0, 16, 4),
+        clipBehavior: Clip.antiAlias,
+        child: Column(children: g),
+      ));
+    }
+    grupo = null;
+  }
+
+  for (final h in hijos) {
+    if (h is Seccion) {
+      cerrar();
+      r.add(h);
+      grupo = [];
+    } else if (grupo != null && h is! Card && h is! Padding && h is! Center) {
+      grupo!.add(h);
+    } else {
+      cerrar();
+      r.add(h);
+    }
+  }
+  cerrar();
+  return r;
+}

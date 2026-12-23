@@ -1,9 +1,13 @@
-## Novedades
+# Novedades de esta versión
 
-- **Modo árbitro para todos los deportes** (móvil y reloj):
-  - Baloncesto, rugby, fútbol americano…: botones +1 / +2 / +3 (o los de cada jugada) por equipo; luego quién y, si hay, la asistencia.
-  - Jugadas que no suman (rebote, robo, falta, parada…): un botón para cada una.
-  - Voleibol: toca un equipo = punto; el set se cierra solo al llegar a 25 (el último a 15) con 2 de ventaja. El marcador son los sets.
-  - Reloj: toca el lado del equipo, elige la jugada y el jugador con el bisel.
-- **Estadísticas con las palabras de cada deporte**: «Puntos» o «Carreras» en vez de «Goles», y una lista con tus jugadas (canastas, rebotes, aces…) en total y por partido.
-- El Fantasy cuenta las jugadas apuntadas por el árbitro.
+## Espectadores
+- Cada liga puede permitir **espectadores**: gente que juega al Fantasy de la liga pero no viene a jugar.
+- Se configura en Ajustes › Jugadores › Espectadores: permitirlos, máximo y si el admin aprueba a cada uno.
+- Al entrar con el código, se elige «Vengo a jugar» o «Solo Fantasy (espectador)».
+- Los espectadores no salen en la convocatoria, ni en los equipos, ni en el mercado. En Inicio ven «Hacer mi alineación».
+- El admin puede pasar a alguien de jugador a espectador y al revés desde la lista de jugadores.
+
+## Rediseño sencillo
+- **Partido**: arriba, tu respuesta en una línea («Vas · Cambiar» o «No vas · Cambiar») y tres números: apuntados, libres y precio por jugador.
+- **Liga**: sin pestañas. Cabecera con el campo y cuatro recuadros: partidos jugados, caja, jugadores y reglas. La rueda de ajustes solo la ve el admin.
+- **Ajustes**: las opciones van agrupadas en tarjetas.

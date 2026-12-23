@@ -71,6 +71,24 @@ class _UnirseScreenState extends ConsumerState<UnirseScreen> {
         info = ((await sb.rpc('invitacion_info', params: {'p_codigo': codigo})) as Map).cast<String, dynamic>();
       } catch (_) {}
       final fichas = [for (final f in (info?['fichas'] as List? ?? const [])) (f as Map).cast<String, dynamic>()];
+      // 0102: si la liga admite espectadores, ¿vienes a jugar o solo al Fantasy?
+      if (info != null && info['tipo'] == 'liga' && info['espectadores'] == true && info['ya_dentro'] != true && mounted) {
+        final modo = await _elegirModo(info['liga'] as String? ?? '');
+        if (modo == null) return;
+        if (modo == 'espectador') {
+          final r = await LigasRepo.unirseEspectador(codigo);
+          refrescarLigas(ref);
+          if (!mounted) return;
+          if (r.pendiente) {
+            mostrarOk(context, tr('Solicitud enviada: el administrador tiene que aceptarte'));
+            context.go('/');
+          } else {
+            await ref.read(ligaActivaIdProvider.notifier).elegir(r.ligaId);
+            if (mounted) context.go('/');
+          }
+          return;
+        }
+      }
       final String ligaId;
       if (info != null && info['tipo'] == 'liga' && fichas.isNotEmpty && mounted) {
         final yaDentro = info['ya_dentro'] == true;
@@ -97,6 +115,33 @@ class _UnirseScreenState extends ConsumerState<UnirseScreen> {
       if (mounted) setState(() => _enviando = false);
     }
   }
+
+  /// 0102: jugar o solo Fantasy (espectador).
+  Future<String?> _elegirModo(String liga) => showModalBottomSheet<String>(
+        context: context,
+        showDragHandle: true,
+        builder: (c) => SafeArea(
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+              child: Text(trf('¿Cómo entras en {l}?', {'l': liga}), style: Theme.of(c).textTheme.titleLarge),
+            ),
+            ListTile(
+              leading: const Icon(Icons.sports_soccer),
+              title: Tx('Vengo a jugar'),
+              subtitle: Tx('Te apuntas a los partidos y juegas al Fantasy'),
+              onTap: () => Navigator.pop(c, 'jugador'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.shield_outlined),
+              title: Tx('Solo Fantasy (espectador)'),
+              subtitle: Tx('Fichas, alineas y sumas puntos desde la grada. No sales en las convocatorias.'),
+              onTap: () => Navigator.pop(c, 'espectador'),
+            ),
+            const SizedBox(height: 8),
+          ]),
+        ),
+      );
 
   /// «¿Ya estás en la lista?»: las fichas que el admin creó a mano. Devuelve su id, '_nuevo' o null (cerrado).
   Future<String?> _elegirFicha(String liga, List<Map<String, dynamic>> fichas, bool yaDentro) =>
