@@ -448,7 +448,7 @@ class _MiRespuestaState extends State<_MiRespuesta> {
           cs.primary,
           cs.onPrimary,
           Icons.hourglass_top,
-          widget.puesto == null ? tr('Suplente') : trf('Suplente nº {n}', {'n': widget.puesto}),
+          widget.puesto == null ? tr('Suplente') : trf('Suplente nº {n}', {'n': widget.puesto!}),
           tr('Entras si queda sitio: te avisamos')
         ),
       _ => (colorNoVoy, textoNoVoy, Icons.close, tr('No vas'), tr('Si cambias de idea, aún puedes apuntarte')),
