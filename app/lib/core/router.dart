@@ -55,6 +55,9 @@ import 'supabase.dart';
 import '../features/privacidad/consentimiento.dart';
 import '../features/liga/importar_historial_screen.dart';
 import '../features/liga/marca_liga_screen.dart';
+import '../features/torneos/torneos_screen.dart';
+import '../features/torneos/crear_torneo_screen.dart';
+import '../features/torneos/torneo_screen.dart';
 
 /// Notifica a go_router cada vez que cambia la sesión.
 class _AuthRefresh extends ChangeNotifier {
@@ -122,6 +125,9 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/liga/espectadores', builder: (_, __) => const EspectadoresScreen()),
       GoRoute(path: '/liga/jugadores', builder: (_, __) => const JugadoresLigaScreen()),
       GoRoute(path: '/liga/normas', builder: (_, __) => const NormasLigaScreen()),
+      GoRoute(path: '/torneos', builder: (_, __) => const TorneosScreen()),
+      GoRoute(path: '/torneos/nuevo', builder: (_, __) => const CrearTorneoScreen()),
+      GoRoute(path: '/torneos/:id', builder: (_, s) => TorneoScreen(id: s.pathParameters['id']!)),
       GoRoute(path: '/liga/equipaciones', builder: (_, __) => const EquipacionesScreen()),
       GoRoute(path: '/liga/marca', builder: (_, __) => const MarcaLigaScreen()),
       GoRoute(path: '/guia', builder: (_, __) => const GuiaScreen()),

@@ -177,6 +177,16 @@ class _MiLiga extends ConsumerWidget {
               ),
             ),
           ),
+          Card(
+            margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+            child: ListTile(
+              leading: Icon(Icons.emoji_events_outlined, color: cs.primary),
+              title: Tx('Torneos', style: t.titleMedium),
+              subtitle: const Tx('Inscribe la liga como equipo o organiza uno'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => context.push('/torneos'),
+            ),
+          ),
           GuiaObjetivo(
             id: 'liga.asistencia',
             child: ListTile(
