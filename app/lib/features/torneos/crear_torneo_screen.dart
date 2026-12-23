@@ -32,6 +32,7 @@ class _CrearTorneoScreenState extends ConsumerState<CrearTorneoScreen> {
   final _nombre = TextEditingController();
   final _cuota = TextEditingController(text: '0');
   String _deporte = 'futbol';
+  String _formato = 'liga';
   int _vueltas = 1, _victoria = 3, _empate = 1, _derrota = 0, _min = 8, _max = 14;
   final _desempates = ['directo', 'diferencia', 'goles_favor', 'juego_limpio'];
   final _divisiones = [_Division('Primera')];
@@ -58,14 +59,21 @@ class _CrearTorneoScreenState extends ConsumerState<CrearTorneoScreen> {
         'jugadores_min': _min,
         'jugadores_max': _max,
         'inscripcion_hasta': _hasta?.toIso8601String().substring(0, 10),
-        'divisiones': [
-          for (final (i, d) in _divisiones.indexed)
-            {
-              'nombre': d.ctrl.text.trim().isEmpty ? trf('División {n}', {'n': i + 1}) : d.ctrl.text.trim(),
-              'suben': i == 0 ? 0 : d.suben,
-              'bajan': i == _divisiones.length - 1 ? 0 : d.bajan,
-            },
-        ],
+        'formato': _formato,
+        'divisiones': _formato == 'eliminatoria'
+            ? [
+                {'nombre': tr('Cuadro')}
+              ]
+            : [
+                for (final (i, d) in _divisiones.indexed)
+                  {
+                    'nombre': d.ctrl.text.trim().isEmpty
+                        ? (_formato == 'grupos' ? trf('Grupo {g}', {'g': String.fromCharCode(65 + i)}) : trf('División {n}', {'n': i + 1}))
+                        : d.ctrl.text.trim(),
+                    'suben': i == 0 || _formato != 'liga' ? 0 : d.suben,
+                    'bajan': i == _divisiones.length - 1 || _formato != 'liga' ? 0 : d.bajan,
+                  },
+              ],
       });
     });
     if (!mounted) return;
@@ -101,15 +109,32 @@ class _CrearTorneoScreenState extends ConsumerState<CrearTorneoScreen> {
           onChanged: (v) => setState(() => _deporte = v ?? 'futbol'),
         ),
         const Seccion('Formato'),
-        Card(
-          margin: EdgeInsets.zero,
-          child: ListTile(
-            leading: const Icon(Icons.table_rows_outlined),
-            title: const Tx('Liga: todos contra todos'),
-            subtitle: const Tx('Grupos, eliminatorias y playoffs llegan en la próxima versión'),
+        for (final (f, titulo, texto, icono) in [
+          ('liga', 'Liga', 'Todos contra todos, con divisiones, ascensos y descensos', Icons.table_rows_outlined),
+          ('grupos', 'Grupos + eliminatorias', 'Como un Mundial: los mejores de cada grupo pasan al cuadro', Icons.grid_view_outlined),
+          ('eliminatoria', 'Eliminatoria', 'Pierdes y fuera, desde el principio', Icons.account_tree_outlined),
+        ])
+          Card(
+            margin: const EdgeInsets.only(bottom: 8),
+            color: _formato == f ? cs.primaryContainer : null,
+            child: ListTile(
+              leading: Icon(icono, color: _formato == f ? cs.onPrimaryContainer : cs.primary),
+              title: Text(tr(titulo), style: TextStyle(fontWeight: FontWeight.w700, color: _formato == f ? cs.onPrimaryContainer : null)),
+              subtitle: Text(tr(texto), style: TextStyle(color: _formato == f ? cs.onPrimaryContainer : null)),
+              trailing: _formato == f ? Icon(Icons.check_circle, color: cs.onPrimaryContainer) : null,
+              onTap: () => setState(() {
+                _formato = f;
+                if (f == 'grupos') {
+                  for (final (i, d) in _divisiones.indexed) {
+                    d.ctrl.text = trf('Grupo {g}', {'g': String.fromCharCode(65 + i)});
+                  }
+                  if (_divisiones.length < 2) _divisiones.add(_Division(trf('Grupo {g}', {'g': 'B'})));
+                }
+              }),
+            ),
           ),
-        ),
-        const SizedBox(height: 10),
+        if (_formato != 'eliminatoria') ...[
+        const SizedBox(height: 4),
         SegmentedButton<int>(
           segments: [
             ButtonSegment(value: 1, label: Text(tr('Solo ida'))),
@@ -118,7 +143,7 @@ class _CrearTorneoScreenState extends ConsumerState<CrearTorneoScreen> {
           selected: {_vueltas},
           onSelectionChanged: (s) => setState(() => _vueltas = s.first),
         ),
-        const Seccion('Divisiones'),
+        Seccion(_formato == 'grupos' ? 'Grupos' : 'Divisiones'),
         for (final (i, d) in _divisiones.indexed)
           Card(
             margin: const EdgeInsets.only(bottom: 8),
@@ -139,13 +164,13 @@ class _CrearTorneoScreenState extends ConsumerState<CrearTorneoScreen> {
                       onPressed: () => setState(() => _divisiones.removeAt(i)),
                     ),
                 ]),
-                if (i > 0)
+                if (i > 0 && _formato == 'liga')
                   _Contador(
                       texto: trf('Suben a {d}', {'d': _divisiones[i - 1].ctrl.text}),
                       valor: d.suben,
                       max: 6,
                       onCambio: (v) => setState(() => d.suben = v)),
-                if (i < _divisiones.length - 1)
+                if (i < _divisiones.length - 1 && _formato == 'liga')
                   _Contador(
                       texto: trf('Bajan a {d}', {'d': _divisiones[i + 1].ctrl.text}),
                       valor: d.bajan,
@@ -159,8 +184,12 @@ class _CrearTorneoScreenState extends ConsumerState<CrearTorneoScreen> {
             alignment: Alignment.centerLeft,
             child: TextButton.icon(
               icon: const Icon(Icons.add),
-              label: const Tx('Añadir división'),
+              label: Tx(_formato == 'grupos' ? 'Añadir grupo' : 'Añadir división'),
               onPressed: () => setState(() {
+                if (_formato == 'grupos') {
+                  _divisiones.add(_Division(trf('Grupo {g}', {'g': String.fromCharCode(65 + _divisiones.length)})));
+                  return;
+                }
                 final nombres = ['Primera', 'Segunda', 'Tercera', 'Cuarta', 'Quinta', 'Sexta'];
                 final n = tr(nombres[_divisiones.length]);
                 if (_divisiones.length == 1) _divisiones.first.bajan = 2;
@@ -193,6 +222,7 @@ class _CrearTorneoScreenState extends ConsumerState<CrearTorneoScreen> {
               ),
           ],
         ),
+        ],
         const Seccion('Inscripción'),
         TextField(
           controller: _cuota,

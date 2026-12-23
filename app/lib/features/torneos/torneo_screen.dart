@@ -32,9 +32,10 @@ class TorneoScreen extends ConsumerWidget {
         final divisiones = _l(d['divisiones']);
         final equipos = _l(d['equipos']);
         final partidos = _l(d['partidos']);
+        final asistencia = _l(d['asistencia']);
         return DefaultTabController(
-          length: 3,
-          initialIndex: partidos.isEmpty ? 2 : 0,
+          length: 4,
+          initialIndex: partidos.isEmpty ? 3 : 0,
           child: Scaffold(
             appBar: AppBar(
               title: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -55,6 +56,30 @@ class TorneoScreen extends ConsumerWidget {
                       if (v == 'terminar' || v == 'reabrir') {
                         await ejecutar(context, () => TorneosRepo.editar(id, {'estado': v == 'terminar' ? 'terminado' : 'en_curso'}));
                         ref.invalidate(torneoProvider(id));
+                      } else if (v == 'temporada') {
+                        final ctrl = TextEditingController(text: t['nombre'] as String);
+                        final nombre = await showDialog<String>(
+                          context: context,
+                          builder: (c) => AlertDialog(
+                            title: const Tx('Nueva temporada'),
+                            content: Column(mainAxisSize: MainAxisSize.min, children: [
+                              Text(tr('Se crea un torneo igual con los mismos equipos. Suben y bajan según la clasificación, y este se da por terminado.')),
+                              const SizedBox(height: 12),
+                              TextField(controller: ctrl, maxLength: 60, decoration: InputDecoration(labelText: tr('Nombre'))),
+                            ]),
+                            actions: [
+                              TextButton(onPressed: () => Navigator.pop(c), child: const Tx('Cancelar')),
+                              FilledButton(onPressed: () => Navigator.pop(c, ctrl.text.trim()), child: const Tx('Crear')),
+                            ],
+                          ),
+                        );
+                        if (nombre == null || !context.mounted) return;
+                        String? nuevo;
+                        if (await ejecutar(context, () async => nuevo = await TorneosRepo.nuevaTemporada(id, nombre))) {
+                          ref.invalidate(misTorneosProvider);
+                          ref.invalidate(torneoProvider(id));
+                          if (context.mounted && nuevo != null) context.pushReplacement('/torneos/$nuevo');
+                        }
                       } else if (v == 'borrar') {
                         if (!await confirmar(context, 'Borrar el torneo', 'Se borran sus equipos, partidos y resultados. No se puede deshacer.',
                             accion: 'Borrar', tipo: TipoConfirmacion.peligro)) {
@@ -70,22 +95,34 @@ class TorneoScreen extends ConsumerWidget {
                     itemBuilder: (_) => [
                       if (t['estado'] == 'en_curso') PopupMenuItem(value: 'terminar', child: Text(tr('Dar por terminado'))),
                       if (t['estado'] == 'terminado') PopupMenuItem(value: 'reabrir', child: Text(tr('Reabrir'))),
+                      if (t['formato'] != 'eliminatoria' && partidos.any((p) => p['fase'] == 'liga'))
+                        PopupMenuItem(
+                            value: 'temporada',
+                            child: Text(tr(t['formato'] == 'liga' ? 'Nueva temporada (ascensos y descensos)' : 'Nueva edición'))),
                       PopupMenuItem(value: 'borrar', child: Text(tr('Borrar el torneo'))),
                     ],
                   ),
               ],
-              bottom: TabBar(tabs: [Tab(text: tr('Clasificación')), Tab(text: tr('Calendario')), Tab(text: tr('Equipos'))]),
+              bottom: TabBar(isScrollable: true, tabAlignment: TabAlignment.start, tabs: [
+                Tab(text: tr(t['formato'] == 'eliminatoria' ? 'Cuadro' : 'Clasificación')),
+                Tab(text: tr('Calendario')),
+                Tab(text: tr('Jugadores')),
+                Tab(text: tr('Equipos')),
+              ]),
             ),
             body: RefreshIndicator(
               onRefresh: () async {
                 ref.invalidate(torneoProvider(id));
+                ref.invalidate(jugadoresTorneoProvider(id));
                 for (final dv in divisiones) {
                   ref.invalidate(clasificacionTorneoProvider(dv['id'] as String));
                 }
               },
               child: TabBarView(children: [
-                _Clasificacion(torneo: t, divisiones: divisiones, equipos: equipos),
-                _Calendario(torneoId: id, torneo: t, divisiones: divisiones, equipos: equipos, partidos: partidos),
+                _Clasificacion(torneo: t, divisiones: divisiones, equipos: equipos, partidos: partidos),
+                _Calendario(
+                    torneoId: id, torneo: t, divisiones: divisiones, equipos: equipos, partidos: partidos, asistencia: asistencia),
+                _Jugadores(torneoId: id),
                 _Equipos(torneoId: id, torneo: t, divisiones: divisiones, equipos: equipos),
               ]),
             ),
@@ -96,16 +133,19 @@ class TorneoScreen extends ConsumerWidget {
   }
 }
 
-/// Chips para elegir división (si hay más de una).
+const cuadro = '__cuadro';
+
+/// Chips para elegir división (si hay más de una) y el cuadro de playoffs.
 class _SelectorDivision extends StatelessWidget {
-  const _SelectorDivision({required this.divisiones, required this.elegida, required this.onElegir});
+  const _SelectorDivision({required this.divisiones, required this.elegida, required this.onElegir, this.conCuadro = false});
   final List<Map<String, dynamic>> divisiones;
+  final bool conCuadro;
   final String? elegida;
   final ValueChanged<String> onElegir;
 
   @override
   Widget build(BuildContext context) {
-    if (divisiones.length < 2) return const SizedBox(height: 8);
+    if (divisiones.length < 2 && !conCuadro) return const SizedBox(height: 8);
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
@@ -119,6 +159,13 @@ class _SelectorDivision extends StatelessWidget {
               onSelected: (_) => onElegir(d['id'] as String),
             ),
           ),
+        if (conCuadro)
+          ChoiceChip(
+            avatar: const Icon(Icons.account_tree_outlined, size: 18),
+            label: Text(tr('Playoffs')),
+            selected: elegida == cuadro,
+            onSelected: (_) => onElegir(cuadro),
+          ),
       ]),
     );
   }
@@ -127,9 +174,9 @@ class _SelectorDivision extends StatelessWidget {
 // ─────────────────────────── Clasificación ───────────────────────────
 
 class _Clasificacion extends ConsumerStatefulWidget {
-  const _Clasificacion({required this.torneo, required this.divisiones, required this.equipos});
+  const _Clasificacion({required this.torneo, required this.divisiones, required this.equipos, required this.partidos});
   final Map<String, dynamic> torneo;
-  final List<Map<String, dynamic>> divisiones, equipos;
+  final List<Map<String, dynamic>> divisiones, equipos, partidos;
 
   @override
   ConsumerState<_Clasificacion> createState() => _ClasificacionState();
@@ -142,6 +189,15 @@ class _ClasificacionState extends ConsumerState<_Clasificacion> {
   Widget build(BuildContext context) {
     final divs = widget.divisiones;
     if (divs.isEmpty) return const SizedBox();
+    final playoffs = widget.partidos.where((p) => p['fase'] == 'playoff').toList();
+    final eliminatoria = widget.torneo['formato'] == 'eliminatoria';
+    if (eliminatoria || (_div == cuadro && playoffs.isNotEmpty)) {
+      return ListView(padding: const EdgeInsets.only(bottom: 48), children: [
+        if (!eliminatoria)
+          _SelectorDivision(divisiones: divs, elegida: cuadro, conCuadro: true, onElegir: (v) => setState(() => _div = v)),
+        _Cuadro(torneo: widget.torneo, equipos: widget.equipos, partidos: playoffs),
+      ]);
+    }
     final div = divs.firstWhere((d) => d['id'] == _div, orElse: () => divs.first);
     final i = divs.indexOf(div);
     final suben = (div['suben'] as num?)?.toInt() ?? 0; // suben a la de arriba
@@ -151,7 +207,8 @@ class _ClasificacionState extends ConsumerState<_Clasificacion> {
     final cs = Theme.of(context).colorScheme;
     final colores = AppColores.of(context);
     return ListView(padding: const EdgeInsets.only(bottom: 48), children: [
-      _SelectorDivision(divisiones: divs, elegida: div['id'] as String, onElegir: (v) => setState(() => _div = v)),
+      _SelectorDivision(
+          divisiones: divs, elegida: div['id'] as String, conCuadro: playoffs.isNotEmpty, onElegir: (v) => setState(() => _div = v)),
       filas.when(
         loading: () => const Padding(padding: EdgeInsets.all(32), child: Cargando()),
         error: (e, _) => ErrorVista(e, onRetry: () => ref.invalidate(clasificacionTorneoProvider(div['id'] as String))),
@@ -377,13 +434,35 @@ class _Destacado extends StatelessWidget {
 // ─────────────────────────── Calendario ───────────────────────────
 
 class _Calendario extends ConsumerStatefulWidget {
-  const _Calendario({required this.torneoId, required this.torneo, required this.divisiones, required this.equipos, required this.partidos});
+  const _Calendario(
+      {required this.torneoId,
+      required this.torneo,
+      required this.divisiones,
+      required this.equipos,
+      required this.partidos,
+      required this.asistencia});
   final String torneoId;
   final Map<String, dynamic> torneo;
-  final List<Map<String, dynamic>> divisiones, equipos, partidos;
+  final List<Map<String, dynamic>> divisiones, equipos, partidos, asistencia;
 
   @override
   ConsumerState<_Calendario> createState() => _CalendarioState();
+}
+
+String nombreRonda(int r) => switch (r) {
+      0 => 'Partido por el 3.er puesto',
+      2 => 'Final',
+      4 => 'Semifinales',
+      8 => 'Cuartos de final',
+      16 => 'Octavos de final',
+      _ => 'Dieciseisavos de final',
+    };
+
+/// «2 · 1», con los penaltis si los hubo.
+String marcador(Map<String, dynamic> p) {
+  if (p['goles_local'] == null) return tr('vs');
+  final base = '${p['goles_local']} · ${p['goles_visitante']}';
+  return p['penaltis_local'] == null ? base : '$base\n(${p['penaltis_local']}-${p['penaltis_visitante']} ${tr('pen.')})';
 }
 
 class _CalendarioState extends ConsumerState<_Calendario> {
@@ -391,34 +470,115 @@ class _CalendarioState extends ConsumerState<_Calendario> {
 
   void _refrescar() {
     ref.invalidate(torneoProvider(widget.torneoId));
+    ref.invalidate(jugadoresTorneoProvider(widget.torneoId));
     for (final d in widget.divisiones) {
       ref.invalidate(clasificacionTorneoProvider(d['id'] as String));
     }
   }
 
+  Widget _fila(Map<String, dynamic> p, Map<Object?, String> nombre, Set<Object?> mios) {
+    final t = Theme.of(context).textTheme;
+    final cs = Theme.of(context).colorScheme;
+    return InkWell(
+      onTap: () => _abrir(p, nombre),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+        child: Column(children: [
+          Row(children: [
+            Expanded(
+              child: Text(nombre[p['local']] ?? '—',
+                  textAlign: TextAlign.right,
+                  maxLines: 2,
+                  style: t.bodyMedium?.copyWith(fontWeight: mios.contains(p['local']) ? FontWeight.w800 : FontWeight.w600)),
+            ),
+            Container(
+              width: 72,
+              margin: const EdgeInsets.symmetric(horizontal: 10),
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              decoration: BoxDecoration(
+                color: p['goles_local'] == null ? cs.surfaceContainerHighest : cs.primary,
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Text(
+                marcador(p),
+                textAlign: TextAlign.center,
+                style: t.titleSmall
+                    ?.copyWith(fontWeight: FontWeight.w800, color: p['goles_local'] == null ? cs.onSurfaceVariant : cs.onPrimary),
+              ),
+            ),
+            Expanded(
+              child: Text(nombre[p['visitante']] ?? '—',
+                  maxLines: 2,
+                  style: t.bodyMedium?.copyWith(fontWeight: mios.contains(p['visitante']) ? FontWeight.w800 : FontWeight.w600)),
+            ),
+          ]),
+          const SizedBox(height: 4),
+          Text(
+            [
+              if (p['vuelta'] == true) tr('Vuelta') else if (p['fase'] == 'playoff' && widget.torneo['playoff_ida_vuelta'] == true && (p['ronda'] as num) > 2) tr('Ida'),
+              if (p['fecha_hora'] != null) fechaHora(DateTime.parse(p['fecha_hora'] as String)) else tr('Sin fecha'),
+              if (p['campo'] != null) p['campo'] as String,
+            ].join(' · '),
+            style: t.bodySmall?.copyWith(color: cs.onSurfaceVariant),
+          ),
+        ]),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final organizo = widget.torneo['organizo'] == true;
+    final eliminatoria = widget.torneo['formato'] == 'eliminatoria';
     final t = Theme.of(context).textTheme;
     final cs = Theme.of(context).colorScheme;
+    final colores = AppColores.of(context);
     final nombre = {for (final e in widget.equipos) e['id']: e['nombre'] as String};
     final mios = {for (final e in widget.equipos) if (e['mio'] == true) e['id']};
-    final hayResultados = widget.partidos.any((p) => p['goles_local'] != null);
+    final juego = {for (final e in widget.equipos) if (e['juego'] == true) e['id']};
+    final liga = widget.partidos.where((p) => p['fase'] != 'playoff').toList();
+    final playoffs = widget.partidos.where((p) => p['fase'] == 'playoff').toList();
+    final hayResultadosLiga = liga.any((p) => p['goles_local'] != null);
+    final ligaAcabada = liga.isNotEmpty && liga.every((p) => p['goles_local'] != null);
+    final playoffEmpezado = playoffs.any((p) => p['goles_local'] != null);
     final divs = widget.divisiones;
     final div = divs.isEmpty ? null : divs.firstWhere((d) => d['id'] == _div, orElse: () => divs.first);
-    final ps = widget.partidos.where((p) => div == null || divs.length < 2 || p['division_id'] == div['id']).toList();
+    final ps = liga.where((p) => div == null || divs.length < 2 || p['division_id'] == div['id']).toList();
     final jornadas = <int, List<Map<String, dynamic>>>{};
     for (final p in ps) {
       jornadas.putIfAbsent((p['jornada'] as num).toInt(), () => []).add(p);
     }
+    final rondas = <int, List<Map<String, dynamic>>>{};
+    for (final p in playoffs) {
+      rondas.putIfAbsent((p['ronda'] as num).toInt(), () => []).add(p);
+    }
+    final ordenRondas = rondas.keys.toList()..sort((a, b) => (b == 0 ? 3 : b).compareTo(a == 0 ? 3 : a));
+
+    // Mi próximo partido (si juego en una liga inscrita): Voy / No voy
+    final ahora = DateTime.now();
+    final proximo = widget.partidos
+        .where((p) =>
+            p['goles_local'] == null &&
+            (juego.contains(p['local']) || juego.contains(p['visitante'])) &&
+            (p['fecha_hora'] == null || DateTime.parse(p['fecha_hora'] as String).isAfter(ahora.subtract(const Duration(hours: 3)))))
+        .toList()
+      ..sort((a, b) => (a['fecha_hora'] as String? ?? '9').compareTo(b['fecha_hora'] as String? ?? '9'));
 
     return ListView(padding: const EdgeInsets.only(bottom: 48), children: [
-      if (organizo && !hayResultados)
+      if (proximo.isNotEmpty) _MiPartido(
+        partido: proximo.first,
+        nombre: nombre,
+        juego: juego,
+        equipos: widget.equipos,
+        asistencia: widget.asistencia,
+        onCambio: _refrescar,
+      ),
+      if (organizo && !eliminatoria && !hayResultadosLiga && !playoffEmpezado)
         Card(
           margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
           child: ListTile(
             leading: const Icon(Icons.auto_awesome_outlined),
-            title: Tx(widget.partidos.isEmpty ? 'Crear el calendario' : 'Rehacer el calendario'),
+            title: Tx(liga.isEmpty ? 'Crear el calendario' : 'Rehacer el calendario'),
             subtitle: const Tx('Todos contra todos, con días, horas y campos. Luego puedes mover cualquier partido.'),
             trailing: const Icon(Icons.chevron_right),
             onTap: () async {
@@ -432,12 +592,61 @@ class _CalendarioState extends ConsumerState<_Calendario> {
             },
           ),
         ),
-      if (div != null) _SelectorDivision(divisiones: divs, elegida: div['id'] as String, onElegir: (v) => setState(() => _div = v)),
-      if (ps.isEmpty)
+      if (organizo && !playoffEmpezado && (eliminatoria || ligaAcabada))
+        Card(
+          margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+          color: playoffs.isEmpty ? cs.primaryContainer : null,
+          child: ListTile(
+            leading: const Icon(Icons.account_tree_outlined),
+            title: Tx(eliminatoria
+                ? (playoffs.isEmpty ? 'Crear el cuadro' : 'Rehacer el cuadro')
+                : (playoffs.isEmpty ? 'Crear los playoffs' : 'Rehacer los playoffs')),
+            subtitle: Tx(eliminatoria
+                ? 'Sorteo de cruces, ida y vuelta y 3.er puesto'
+                : 'Pasan los mejores de cada división o grupo: 1.º contra último y cruzados entre grupos'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () async {
+              final n = await showModalBottomSheet<int>(
+                context: context,
+                isScrollControlled: true,
+                showDragHandle: true,
+                builder: (_) => _GenerarPlayoffs(
+                    torneoId: widget.torneoId, eliminatoria: eliminatoria, divisiones: divs.length, torneo: widget.torneo),
+              );
+              if (n != null) _refrescar();
+            },
+          ),
+        ),
+      if (playoffs.isNotEmpty) ...[
+        for (final r in ordenRondas) ...[
+          Seccion(nombreRonda(r)),
+          Card(
+            margin: const EdgeInsets.symmetric(horizontal: 16),
+            clipBehavior: Clip.antiAlias,
+            color: r == 2 ? colores.exitoClaro : null,
+            child: Column(children: [
+              for (final (k, p) in (rondas[r]!..sort((a, b) => ((a['llave'] as num) * 2 + (a['vuelta'] == true ? 1 : 0))
+                      .compareTo((b['llave'] as num) * 2 + (b['vuelta'] == true ? 1 : 0))))
+                  .indexed) ...[
+                if (k > 0) const Divider(height: 1),
+                _fila(p, nombre, mios),
+              ],
+            ]),
+          ),
+        ],
+        if (!eliminatoria && liga.isNotEmpty) Seccion(tr('Liga')),
+      ],
+      if (div != null && liga.isNotEmpty)
+        _SelectorDivision(divisiones: divs, elegida: div['id'] as String, onElegir: (v) => setState(() => _div = v)),
+      if (widget.partidos.isEmpty)
         Padding(
           padding: const EdgeInsets.all(32),
-          child: Text(tr(organizo ? 'Acepta los equipos y crea el calendario.' : 'El organizador aún no ha creado el calendario.'),
-              textAlign: TextAlign.center, style: t.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),
+          child: Text(
+              tr(organizo
+                  ? (eliminatoria ? 'Acepta los equipos y crea el cuadro.' : 'Acepta los equipos y crea el calendario.')
+                  : 'El organizador aún no ha creado el calendario.'),
+              textAlign: TextAlign.center,
+              style: t.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),
         ),
       for (final j in jornadas.keys.toList()..sort()) ...[
         Seccion(trf('Jornada {n}', {'n': j})),
@@ -447,50 +656,7 @@ class _CalendarioState extends ConsumerState<_Calendario> {
           child: Column(children: [
             for (final (k, p) in jornadas[j]!.indexed) ...[
               if (k > 0) const Divider(height: 1),
-              InkWell(
-                onTap: organizo ? () => _editar(p, nombre) : null,
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
-                  child: Column(children: [
-                    Row(children: [
-                      Expanded(
-                        child: Text(nombre[p['local']] ?? '—',
-                            textAlign: TextAlign.right,
-                            maxLines: 2,
-                            style: t.bodyMedium?.copyWith(fontWeight: mios.contains(p['local']) ? FontWeight.w800 : FontWeight.w600)),
-                      ),
-                      Container(
-                        width: 64,
-                        margin: const EdgeInsets.symmetric(horizontal: 10),
-                        padding: const EdgeInsets.symmetric(vertical: 4),
-                        decoration: BoxDecoration(
-                          color: p['goles_local'] == null ? cs.surfaceContainerHighest : cs.primary,
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Text(
-                          p['goles_local'] == null ? tr('vs') : '${p['goles_local']} · ${p['goles_visitante']}',
-                          textAlign: TextAlign.center,
-                          style: t.titleSmall?.copyWith(
-                              fontWeight: FontWeight.w800, color: p['goles_local'] == null ? cs.onSurfaceVariant : cs.onPrimary),
-                        ),
-                      ),
-                      Expanded(
-                        child: Text(nombre[p['visitante']] ?? '—',
-                            maxLines: 2,
-                            style: t.bodyMedium?.copyWith(fontWeight: mios.contains(p['visitante']) ? FontWeight.w800 : FontWeight.w600)),
-                      ),
-                    ]),
-                    const SizedBox(height: 4),
-                    Text(
-                      [
-                        if (p['fecha_hora'] != null) fechaHora(DateTime.parse(p['fecha_hora'] as String)) else tr('Sin fecha'),
-                        if (p['campo'] != null) p['campo'] as String,
-                      ].join(' · '),
-                      style: t.bodySmall?.copyWith(color: cs.onSurfaceVariant),
-                    ),
-                  ]),
-                ),
-              ),
+              _fila(p, nombre, mios),
             ],
           ]),
         ),
@@ -498,14 +664,649 @@ class _CalendarioState extends ConsumerState<_Calendario> {
     ]);
   }
 
-  Future<void> _editar(Map<String, dynamic> p, Map<Object?, String> nombre) async {
+  Future<void> _abrir(Map<String, dynamic> p, Map<Object?, String> nombre) async {
     final cambio = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
-      builder: (_) => _EditarPartido(partido: p, local: nombre[p['local']] ?? '—', visitante: nombre[p['visitante']] ?? '—'),
+      builder: (_) => _PartidoSheet(
+        partido: p,
+        torneo: widget.torneo,
+        local: nombre[p['local']] ?? '—',
+        visitante: nombre[p['visitante']] ?? '—',
+      ),
     );
     if (cambio == true) _refrescar();
+  }
+}
+
+/// Tu próximo partido del torneo: Voy / No voy y cuántos van de tu equipo.
+class _MiPartido extends StatelessWidget {
+  const _MiPartido(
+      {required this.partido,
+      required this.nombre,
+      required this.juego,
+      required this.equipos,
+      required this.asistencia,
+      required this.onCambio});
+  final Map<String, dynamic> partido;
+  final Map<Object?, String> nombre;
+  final Set<Object?> juego;
+  final List<Map<String, dynamic>> equipos, asistencia;
+  final VoidCallback onCambio;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final cs = Theme.of(context).colorScheme;
+    final colores = AppColores.of(context);
+    final miEq = juego.contains(partido['local']) ? partido['local'] : partido['visitante'];
+    final rival = miEq == partido['local'] ? partido['visitante'] : partido['local'];
+    final a = asistencia.where((x) => x['partido'] == partido['id'] && x['equipo'] == miEq).firstOrNull;
+    final mi = a?['mi'] as bool?;
+    final van = (a?['van'] as num?)?.toInt() ?? 0;
+    final plantilla = (equipos.where((e) => e['id'] == miEq).firstOrNull?['jugadores'] as num?)?.toInt() ?? 0;
+    Future<void> responder(bool va) async {
+      if (await ejecutar(context, () => TorneosRepo.responder(partido['id'] as String, va))) onCambio();
+    }
+
+    return Card(
+      margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      color: cs.primary,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(
+            [
+              partido['fase'] == 'playoff'
+                  ? tr(nombreRonda((partido['ronda'] as num).toInt())).toUpperCase()
+                  : trf('Jornada {n}', {'n': partido['jornada']}).toUpperCase(),
+              if (partido['fecha_hora'] != null) fechaHora(DateTime.parse(partido['fecha_hora'] as String)).toUpperCase(),
+              if (partido['campo'] != null) (partido['campo'] as String).toUpperCase(),
+            ].join(' · '),
+            style: t.labelSmall?.copyWith(color: cs.onPrimary.withValues(alpha: 0.8), letterSpacing: 0.6),
+          ),
+          const SizedBox(height: 6),
+          Text(trf('{a} contra {b}', {'a': nombre[miEq] ?? '', 'b': nombre[rival] ?? ''}),
+              style: t.titleLarge?.copyWith(color: cs.onPrimary, fontWeight: FontWeight.w800)),
+          const SizedBox(height: 12),
+          Row(children: [
+            Expanded(
+              child: FilledButton.icon(
+                style: FilledButton.styleFrom(
+                  backgroundColor: mi == true ? colores.exito : cs.onPrimary,
+                  foregroundColor: mi == true ? Colors.white : cs.primary,
+                  minimumSize: const Size.fromHeight(44),
+                ),
+                icon: const Icon(Icons.check),
+                label: const Tx('Voy'),
+                onPressed: () => responder(true),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: FilledButton.icon(
+                style: FilledButton.styleFrom(
+                  backgroundColor: mi == false ? colorNoVoy : cs.onPrimary.withValues(alpha: 0.15),
+                  foregroundColor: mi == false ? textoNoVoy : cs.onPrimary,
+                  minimumSize: const Size.fromHeight(44),
+                ),
+                icon: const Icon(Icons.close),
+                label: const Tx('No voy'),
+                onPressed: () => responder(false),
+              ),
+            ),
+          ]),
+          const SizedBox(height: 8),
+          Text(
+            plantilla > 0 ? trf('{n} de {p} de la plantilla confirmados', {'n': van, 'p': plantilla}) : trf('{n} confirmados', {'n': van}),
+            style: t.bodySmall?.copyWith(color: cs.onPrimary.withValues(alpha: 0.85)),
+          ),
+        ]),
+      ),
+    );
+  }
+}
+
+/// Un partido: goleadores, y (organizador) resultado y fecha; (delegado) los goles de su equipo.
+class _PartidoSheet extends ConsumerWidget {
+  const _PartidoSheet({required this.partido, required this.torneo, required this.local, required this.visitante});
+  final Map<String, dynamic> partido, torneo;
+  final String local, visitante;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final t = Theme.of(context).textTheme;
+    final cs = Theme.of(context).colorScheme;
+    final id = partido['id'] as String;
+    final organizo = torneo['organizo'] == true;
+    final goles = ref.watch(golesPartidoTorneoProvider(id));
+    Future<void> editarGoles(String equipo, String nombre) async {
+      final ok = await showModalBottomSheet<bool>(
+        context: context,
+        isScrollControlled: true,
+        showDragHandle: true,
+        builder: (_) => _GolesEditor(
+          partidoId: id,
+          equipoId: equipo,
+          equipo: nombre,
+          actuales: [
+            for (final f in _l(goles.valueOrNull?['filas'])) if (f['equipo_id'] == equipo) f,
+          ],
+        ),
+      );
+      if (ok == true) {
+        ref.invalidate(golesPartidoTorneoProvider(id));
+        ref.invalidate(jugadoresTorneoProvider(torneo['id'] as String));
+      }
+    }
+
+    Widget lista(String equipo) {
+      final filas = [for (final f in _l(goles.valueOrNull?['filas'])) if (f['equipo_id'] == equipo) f];
+      if (filas.isEmpty) return Text('—', style: t.bodySmall?.copyWith(color: cs.onSurfaceVariant));
+      return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        for (final f in filas)
+          Text(
+            [
+              f['nombre'] as String,
+              if ((f['goles'] as num) > 0) '⚽' * (f['goles'] as num).toInt().clamp(0, 6),
+              if ((f['asistencias'] as num) > 0) trf('{n} asist.', {'n': f['asistencias']}),
+            ].join(' '),
+            style: t.bodySmall,
+          ),
+      ]);
+    }
+
+    return Padding(
+      padding: EdgeInsets.fromLTRB(16, 0, 16, 24 + MediaQuery.of(context).viewInsets.bottom),
+      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Expanded(child: Text(local, textAlign: TextAlign.right, style: t.titleMedium?.copyWith(fontWeight: FontWeight.w800))),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: Text(marcador(partido), textAlign: TextAlign.center, style: t.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+          ),
+          Expanded(child: Text(visitante, style: t.titleMedium?.copyWith(fontWeight: FontWeight.w800))),
+        ]),
+        const SizedBox(height: 12),
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Expanded(child: Align(alignment: Alignment.topRight, child: lista(partido['local'] as String))),
+          const SizedBox(width: 24),
+          Expanded(child: lista(partido['visitante'] as String)),
+        ]),
+        const SizedBox(height: 12),
+        if (goles.valueOrNull?['puedo_local'] == true)
+          OutlinedButton.icon(
+            icon: const Icon(Icons.sports_soccer),
+            label: Text(trf('Goles de {e}', {'e': local})),
+            onPressed: () => editarGoles(partido['local'] as String, local),
+          ),
+        if (goles.valueOrNull?['puedo_visitante'] == true)
+          OutlinedButton.icon(
+            icon: const Icon(Icons.sports_soccer),
+            label: Text(trf('Goles de {e}', {'e': visitante})),
+            onPressed: () => editarGoles(partido['visitante'] as String, visitante),
+          ),
+        if (organizo) ...[
+          const SizedBox(height: 4),
+          FilledButton.icon(
+            icon: const Icon(Icons.scoreboard_outlined),
+            label: const Tx('Resultado, fecha y campo'),
+            onPressed: () async {
+              final ok = await showModalBottomSheet<bool>(
+                context: context,
+                isScrollControlled: true,
+                showDragHandle: true,
+                builder: (_) => _EditarPartido(
+                  partido: partido,
+                  local: local,
+                  visitante: visitante,
+                  penaltis: partido['fase'] == 'playoff' &&
+                      (partido['vuelta'] == true || torneo['playoff_ida_vuelta'] != true || (partido['ronda'] as num) <= 2),
+                ),
+              );
+              if (ok == true && context.mounted) Navigator.pop(context, true);
+            },
+          ),
+        ],
+      ]),
+    );
+  }
+}
+
+/// Goleadores y asistentes de un equipo en un partido.
+class _GolesEditor extends StatefulWidget {
+  const _GolesEditor({required this.partidoId, required this.equipoId, required this.equipo, required this.actuales});
+  final String partidoId, equipoId, equipo;
+  final List<Map<String, dynamic>> actuales;
+
+  @override
+  State<_GolesEditor> createState() => _GolesEditorState();
+}
+
+class _GolesEditorState extends State<_GolesEditor> {
+  List<Map<String, dynamic>>? _plantilla;
+  late final List<Map<String, dynamic>> _filas = [
+    for (final f in widget.actuales)
+      {'miembro_id': f['miembro_id'], 'nombre': f['nombre'], 'goles': f['goles'], 'asistencias': f['asistencias']},
+  ];
+  final _nuevo = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    TorneosRepo.plantilla(widget.equipoId).then((p) {
+      if (mounted) setState(() => _plantilla = p);
+    }).catchError((_) {
+      if (mounted) setState(() => _plantilla = const []);
+    });
+  }
+
+  Map<String, dynamic> _fila(Map<String, dynamic> j) {
+    final existe = _filas.where((f) =>
+        (j['miembro_id'] != null && f['miembro_id'] == j['miembro_id']) ||
+        (j['miembro_id'] == null && (f['nombre'] as String).toLowerCase() == (j['nombre'] as String).toLowerCase()));
+    if (existe.isNotEmpty) return existe.first;
+    final f = {'miembro_id': j['miembro_id'], 'nombre': j['nombre'], 'goles': 0, 'asistencias': 0};
+    _filas.add(f);
+    return f;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final jugadores = <Map<String, dynamic>>[
+      ...?_plantilla,
+      for (final f in _filas)
+        if (!(_plantilla ?? const []).any((p) =>
+            (p['miembro_id'] != null && p['miembro_id'] == f['miembro_id']) ||
+            (p['miembro_id'] == null && (p['nombre'] as String).toLowerCase() == (f['nombre'] as String).toLowerCase())))
+          {'miembro_id': f['miembro_id'], 'nombre': f['nombre']},
+    ];
+    Widget contador(Map<String, dynamic> j, String campo, IconData icono) {
+      final f = _fila(j);
+      final v = (f[campo] as num).toInt();
+      return Row(mainAxisSize: MainAxisSize.min, children: [
+        Icon(icono, size: 16),
+        IconButton(
+            visualDensity: VisualDensity.compact,
+            icon: const Icon(Icons.remove, size: 18),
+            onPressed: v > 0 ? () => setState(() => f[campo] = v - 1) : null),
+        SizedBox(width: 18, child: Text('$v', textAlign: TextAlign.center)),
+        IconButton(
+            visualDensity: VisualDensity.compact,
+            icon: const Icon(Icons.add, size: 18),
+            onPressed: () => setState(() => f[campo] = v + 1)),
+      ]);
+    }
+
+    return Padding(
+      padding: EdgeInsets.fromLTRB(16, 0, 16, 24 + MediaQuery.of(context).viewInsets.bottom),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.8),
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text(trf('Goles de {e}', {'e': widget.equipo}), style: t.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+          Text(tr('⚽ goles · 👟 asistencias'), style: t.bodySmall),
+          const SizedBox(height: 8),
+          if (_plantilla == null)
+            const Padding(padding: EdgeInsets.all(24), child: Cargando())
+          else
+            Flexible(
+              child: ListView(shrinkWrap: true, children: [
+                for (final j in jugadores)
+                  Row(children: [
+                    Expanded(child: Text(j['nombre'] as String, maxLines: 2, overflow: TextOverflow.ellipsis)),
+                    contador(j, 'goles', Icons.sports_soccer),
+                    contador(j, 'asistencias', Icons.directions_run),
+                  ]),
+                Row(children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _nuevo,
+                      textCapitalization: TextCapitalization.words,
+                      decoration: InputDecoration(hintText: tr('Otro jugador (nombre)')),
+                    ),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.person_add_alt),
+                    onPressed: () {
+                      final n = _nuevo.text.trim();
+                      if (n.isEmpty) return;
+                      setState(() {
+                        _fila({'miembro_id': null, 'nombre': n});
+                        _nuevo.clear();
+                      });
+                    },
+                  ),
+                ]),
+              ]),
+            ),
+          const SizedBox(height: 12),
+          BotonPrincipal(
+            texto: 'Guardar',
+            onPressed: () async {
+              final filas = [for (final f in _filas) if ((f['goles'] as num) + (f['asistencias'] as num) > 0) f];
+              if (await ejecutar(context, () => TorneosRepo.guardarGoles(widget.partidoId, widget.equipoId, filas)) && context.mounted) {
+                Navigator.pop(context, true);
+              }
+            },
+          ),
+        ]),
+      ),
+    );
+  }
+}
+
+class _GenerarPlayoffs extends StatefulWidget {
+  const _GenerarPlayoffs({required this.torneoId, required this.eliminatoria, required this.divisiones, required this.torneo});
+  final String torneoId;
+  final bool eliminatoria;
+  final int divisiones;
+  final Map<String, dynamic> torneo;
+
+  @override
+  State<_GenerarPlayoffs> createState() => _GenerarPlayoffsState();
+}
+
+class _GenerarPlayoffsState extends State<_GenerarPlayoffs> {
+  late int _por = widget.divisiones > 1 ? 2 : 4;
+  late bool _idaVuelta = widget.torneo['playoff_ida_vuelta'] == true;
+  late bool _tercer = widget.torneo['playoff_tercer'] == true;
+  DateTime _fecha = DateTime.now().add(const Duration(days: 7));
+  TimeOfDay _hora = const TimeOfDay(hour: 10, minute: 0);
+  final _campo = TextEditingController();
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final total = _por * widget.divisiones;
+    final valido = widget.eliminatoria || [2, 4, 8, 16, 32].contains(total);
+    return Padding(
+      padding: EdgeInsets.fromLTRB(20, 0, 20, 24 + MediaQuery.of(context).viewInsets.bottom),
+      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text(tr(widget.eliminatoria ? 'Cuadro' : 'Playoffs'), style: t.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+        const SizedBox(height: 8),
+        if (!widget.eliminatoria) ...[
+          Row(children: [
+            Expanded(child: Text(tr(widget.divisiones > 1 ? 'Pasan de cada grupo o división' : 'Entran'))),
+            IconButton(icon: const Icon(Icons.remove_circle_outline), onPressed: _por > 1 ? () => setState(() => _por--) : null),
+            Text('$_por', style: t.titleMedium),
+            IconButton(icon: const Icon(Icons.add_circle_outline), onPressed: _por < 16 ? () => setState(() => _por++) : null),
+          ]),
+          Text(
+            valido ? trf('{n} equipos en el cuadro', {'n': total}) : trf('Salen {n}: tienen que ser 2, 4, 8, 16 o 32', {'n': total}),
+            style: t.bodySmall?.copyWith(color: valido ? null : AppColores.of(context).aviso),
+          ),
+        ] else
+          Text(tr('Se sortean los cruces entre los equipos aceptados (tienen que ser 2, 4, 8, 16 o 32).'), style: t.bodySmall),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: const Tx('Ida y vuelta'),
+          subtitle: const Tx('La final siempre es a partido único'),
+          value: _idaVuelta,
+          onChanged: (v) => setState(() => _idaVuelta = v),
+        ),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: const Tx('Partido por el 3.er puesto'),
+          value: _tercer,
+          onChanged: (v) => setState(() => _tercer = v),
+        ),
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          leading: const Icon(Icons.event_outlined),
+          title: const Tx('Primera ronda'),
+          subtitle: Text('${fechaCorta(_fecha)} · ${_hora.format(context)}'),
+          onTap: () async {
+            final hoy = DateTime.now();
+            final d = await showDatePicker(context: context, firstDate: hoy, lastDate: hoy.add(const Duration(days: 365)), initialDate: _fecha);
+            if (d == null || !context.mounted) return;
+            final h = await showTimePicker(context: context, initialTime: _hora);
+            setState(() {
+              _fecha = d;
+              if (h != null) _hora = h;
+            });
+          },
+        ),
+        TextField(controller: _campo, decoration: InputDecoration(labelText: tr('Campo'))),
+        const SizedBox(height: 6),
+        Text(tr('Cada ronda se crea sola cuando acaba la anterior, una semana después. Puedes mover cualquier partido.'),
+            style: t.bodySmall?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant)),
+        const SizedBox(height: 16),
+        BotonPrincipal(
+          texto: widget.eliminatoria ? 'Crear el cuadro' : 'Crear los playoffs',
+          onPressed: !valido
+              ? null
+              : () async {
+                  int n = 0;
+                  final f = DateTime(_fecha.year, _fecha.month, _fecha.day, _hora.hour, _hora.minute);
+                  final ok = await ejecutar(context, () async {
+                    n = await TorneosRepo.playoffs(widget.torneoId,
+                        porDivision: _por,
+                        idaVuelta: _idaVuelta,
+                        tercer: _tercer,
+                        fecha: f,
+                        campo: _campo.text.trim().isEmpty ? null : _campo.text.trim());
+                  });
+                  if (ok && context.mounted) {
+                    mostrarOk(context, trf('{n} equipos en el cuadro', {'n': n}));
+                    Navigator.pop(context, n);
+                  }
+                },
+        ),
+      ]),
+    );
+  }
+}
+
+/// El cuadro: cada ronda con sus llaves (ida, vuelta, global y quién pasa).
+class _Cuadro extends StatelessWidget {
+  const _Cuadro({required this.torneo, required this.equipos, required this.partidos});
+  final Map<String, dynamic> torneo;
+  final List<Map<String, dynamic>> equipos, partidos;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final cs = Theme.of(context).colorScheme;
+    final colores = AppColores.of(context);
+    final nombre = {for (final e in equipos) e['id']: e['nombre'] as String};
+    final mios = {for (final e in equipos) if (e['mio'] == true) e['id']};
+    if (partidos.isEmpty) {
+      return Padding(
+        padding: const EdgeInsets.all(32),
+        child: Text(tr('El cuadro se crea cuando acaba la liga (o, en una eliminatoria, cuando están los equipos).'),
+            textAlign: TextAlign.center, style: t.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),
+      );
+    }
+    final rondas = <int, Map<int, List<Map<String, dynamic>>>>{};
+    for (final p in partidos) {
+      rondas.putIfAbsent((p['ronda'] as num).toInt(), () => {}).putIfAbsent((p['llave'] as num).toInt(), () => []).add(p);
+    }
+    final orden = rondas.keys.toList()..sort((a, b) => (b == 0 ? 3 : b).compareTo(a == 0 ? 3 : a));
+
+    // Campeón: ganador de la final
+    String? campeon;
+    final fin = rondas[2]?[1];
+    if (fin != null) {
+      final g = _ganador(fin);
+      if (g != null) campeon = nombre[g];
+    }
+
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      if (campeon != null)
+        Card(
+          margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+          color: colores.exitoClaro,
+          child: ListTile(
+            leading: Icon(Icons.emoji_events, color: AppTheme.oro, size: 36),
+            title: Text(campeon, style: t.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+            subtitle: const Tx('Campeón'),
+          ),
+        ),
+      for (final r in orden) ...[
+        Seccion(nombreRonda(r)),
+        for (final k in rondas[r]!.keys.toList()..sort())
+          Builder(builder: (context) {
+            final ps = rondas[r]![k]!..sort((a, b) => (a['vuelta'] == true ? 1 : 0).compareTo(b['vuelta'] == true ? 1 : 0));
+            final ida = ps.first;
+            final a = ida['local'], b = ida['visitante'];
+            final g = _ganador(ps);
+            int? global(Object? eq) {
+              if (ps.any((p) => p['goles_local'] == null)) return null;
+              var n = 0;
+              for (final p in ps) {
+                n += ((p['local'] == eq ? p['goles_local'] : p['goles_visitante']) as num).toInt();
+              }
+              return n;
+            }
+
+            Widget equipo(Object? eq) => Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  child: Row(children: [
+                    if (g == eq) Icon(Icons.check_circle, size: 18, color: colores.exito) else const SizedBox(width: 18),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(nombre[eq] ?? '—',
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: t.bodyLarge?.copyWith(
+                              fontWeight: g == eq || mios.contains(eq) ? FontWeight.w800 : FontWeight.w500,
+                              color: g != null && g != eq ? cs.onSurfaceVariant : null)),
+                    ),
+                    for (final p in ps)
+                      SizedBox(
+                        width: 34,
+                        child: Text(
+                          p['goles_local'] == null ? '–' : '${p['local'] == eq ? p['goles_local'] : p['goles_visitante']}',
+                          textAlign: TextAlign.center,
+                          style: t.bodyMedium,
+                        ),
+                      ),
+                    if (ps.length > 1)
+                      SizedBox(
+                        width: 34,
+                        child: Text(global(eq)?.toString() ?? '',
+                            textAlign: TextAlign.center, style: t.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
+                      ),
+                  ]),
+                );
+            final pen = ps.lastWhere((p) => true);
+            return Card(
+              margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 6, 8, 6),
+                child: Column(children: [
+                  equipo(a),
+                  const Divider(height: 1),
+                  equipo(b),
+                  if (pen['penaltis_local'] != null && g != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: Text(
+                          trf('Pasa {e} en los penaltis ({a}-{b})',
+                              {'e': nombre[g] ?? '', 'a': pen['penaltis_local'], 'b': pen['penaltis_visitante']}),
+                          style: t.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
+                    ),
+                ]),
+              ),
+            );
+          }),
+      ],
+    ]);
+  }
+
+  /// Quién gana una llave (null si falta algo).
+  static Object? _ganador(List<Map<String, dynamic>> ps) {
+    if (ps.isEmpty || ps.any((p) => p['goles_local'] == null)) return null;
+    final ida = ps.firstWhere((p) => p['vuelta'] != true, orElse: () => ps.first);
+    final a = ida['local'], b = ida['visitante'];
+    var ga = 0, gb = 0;
+    for (final p in ps) {
+      final gl = (p['goles_local'] as num).toInt(), gv = (p['goles_visitante'] as num).toInt();
+      if (p['local'] == a) {
+        ga += gl;
+        gb += gv;
+      } else {
+        ga += gv;
+        gb += gl;
+      }
+    }
+    if (ga != gb) return ga > gb ? a : b;
+    final ult = ps.firstWhere((p) => p['vuelta'] == true, orElse: () => ida);
+    final pl = (ult['penaltis_local'] as num?)?.toInt(), pv = (ult['penaltis_visitante'] as num?)?.toInt();
+    if (pl == null || pv == null || pl == pv) return null;
+    return pl > pv ? ult['local'] : ult['visitante'];
+  }
+}
+
+/// Goleadores y asistentes del torneo.
+class _Jugadores extends ConsumerStatefulWidget {
+  const _Jugadores({required this.torneoId});
+  final String torneoId;
+
+  @override
+  ConsumerState<_Jugadores> createState() => _JugadoresState();
+}
+
+class _JugadoresState extends ConsumerState<_Jugadores> {
+  bool _todosG = false, _todosA = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final datos = ref.watch(jugadoresTorneoProvider(widget.torneoId));
+    final t = Theme.of(context).textTheme;
+    final cs = Theme.of(context).colorScheme;
+    return datos.when(
+      loading: () => const Cargando(),
+      error: (e, _) => ErrorVista(e, onRetry: () => ref.invalidate(jugadoresTorneoProvider(widget.torneoId))),
+      data: (js) {
+        if (js.isEmpty) {
+          return ListView(children: [
+            Padding(
+              padding: const EdgeInsets.all(32),
+              child: Text(
+                  tr('Aún no hay goles apuntados. Los apuntan el organizador o el delegado de cada equipo desde cada partido del calendario.'),
+                  textAlign: TextAlign.center,
+                  style: t.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),
+            ),
+          ]);
+        }
+        final goleadores = [...js.where((j) => (j['goles'] as num) > 0)];
+        final asistentes = [...js.where((j) => (j['asistencias'] as num) > 0)]
+          ..sort((a, b) => (b['asistencias'] as num).compareTo(a['asistencias'] as num));
+        Widget ranking(String titulo, List<Map<String, dynamic>> l, String campo, bool todos, VoidCallback alternar) => Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Seccion(titulo),
+                Card(
+                  margin: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Column(children: [
+                    for (final (i, j) in l.take(todos ? l.length : 5).indexed)
+                      ListTile(
+                        leading: CircleAvatar(
+                          radius: 16,
+                          backgroundColor: i == 0 ? AppTheme.oro : cs.surfaceContainerHighest,
+                          child: Text('${i + 1}',
+                              style: t.labelLarge?.copyWith(fontWeight: FontWeight.w800, color: i == 0 ? AppTheme.sobreOro : null)),
+                        ),
+                        title: Text(j['nombre'] as String, style: t.bodyLarge?.copyWith(fontWeight: FontWeight.w700)),
+                        subtitle: Text('${j['equipo']} · ${trf('{n} partidos', {'n': j['partidos']})}'),
+                        trailing: Text('${j[campo]}', style: t.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+                      ),
+                    if (l.length > 5)
+                      TextButton(onPressed: alternar, child: Tx(todos ? 'Ver menos' : 'Ver todos')),
+                  ]),
+                ),
+              ],
+            );
+        return ListView(padding: const EdgeInsets.only(bottom: 48), children: [
+          if (goleadores.isNotEmpty) ranking(tr('Goleadores'), goleadores, 'goles', _todosG, () => setState(() => _todosG = !_todosG)),
+          if (asistentes.isNotEmpty)
+            ranking(tr('Asistencias'), asistentes, 'asistencias', _todosA, () => setState(() => _todosA = !_todosA)),
+        ]);
+      },
+    );
   }
 }
 
@@ -580,9 +1381,12 @@ class _GenerarCalendarioState extends State<_GenerarCalendario> {
 }
 
 class _EditarPartido extends StatefulWidget {
-  const _EditarPartido({required this.partido, required this.local, required this.visitante});
+  const _EditarPartido({required this.partido, required this.local, required this.visitante, this.penaltis = false});
   final Map<String, dynamic> partido;
   final String local, visitante;
+
+  /// Último partido de una llave de playoff: puede acabar en penaltis.
+  final bool penaltis;
 
   @override
   State<_EditarPartido> createState() => _EditarPartidoState();
@@ -593,6 +1397,9 @@ class _EditarPartidoState extends State<_EditarPartido> {
   late int _gv = (widget.partido['goles_visitante'] as num?)?.toInt() ?? 0;
   late int _tl = (widget.partido['tarjetas_local'] as num?)?.toInt() ?? 0;
   late int _tv = (widget.partido['tarjetas_visitante'] as num?)?.toInt() ?? 0;
+  late bool _conPenaltis = widget.partido['penaltis_local'] != null;
+  late int _pl = (widget.partido['penaltis_local'] as num?)?.toInt() ?? 0;
+  late int _pv = (widget.partido['penaltis_visitante'] as num?)?.toInt() ?? 0;
   late DateTime? _fecha = widget.partido['fecha_hora'] == null ? null : DateTime.parse(widget.partido['fecha_hora'] as String).toLocal();
   late final _campo = TextEditingController(text: widget.partido['campo'] as String? ?? '');
 
@@ -610,6 +1417,12 @@ class _EditarPartidoState extends State<_EditarPartido> {
       ]),
     );
   }
+
+  Widget _contadorPenaltis(int v, ValueChanged<int> on) => Row(mainAxisSize: MainAxisSize.min, children: [
+        IconButton(icon: const Icon(Icons.remove, size: 18), onPressed: v > 0 ? () => on(v - 1) : null),
+        Text('$v', style: Theme.of(context).textTheme.titleLarge),
+        IconButton(icon: const Icon(Icons.add, size: 18), onPressed: () => on(v + 1)),
+      ]);
 
   Widget _tarjetas(int v, ValueChanged<int> on) => Expanded(
         child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
@@ -637,11 +1450,31 @@ class _EditarPartidoState extends State<_EditarPartido> {
         const SizedBox(height: 6),
         Text(tr('Tarjetas (cuentan para el juego limpio)'), textAlign: TextAlign.center, style: t.bodySmall),
         Row(children: [_tarjetas(_tl, (v) => setState(() => _tl = v)), _tarjetas(_tv, (v) => setState(() => _tv = v))]),
+        if (widget.penaltis) ...[
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Tx('Se decidió en los penaltis'),
+            subtitle: const Tx('Si la eliminatoria acaba empatada'),
+            value: _conPenaltis,
+            onChanged: (v) => setState(() => _conPenaltis = v),
+          ),
+          if (_conPenaltis)
+            Row(children: [
+              Expanded(child: Center(child: _contadorPenaltis(_pl, (v) => setState(() => _pl = v)))),
+              Expanded(child: Center(child: _contadorPenaltis(_pv, (v) => setState(() => _pv = v)))),
+            ]),
+        ],
         const SizedBox(height: 8),
         BotonPrincipal(
           texto: 'Guardar resultado',
           onPressed: () async {
-            if (await ejecutar(context, () => TorneosRepo.resultado(id, _gl, _gv, tarjetasLocal: _tl, tarjetasVisitante: _tv)) &&
+            if (await ejecutar(
+                    context,
+                    () => TorneosRepo.resultado(id, _gl, _gv,
+                        tarjetasLocal: _tl,
+                        tarjetasVisitante: _tv,
+                        penaltisLocal: widget.penaltis && _conPenaltis ? _pl : null,
+                        penaltisVisitante: widget.penaltis && _conPenaltis ? _pv : null)) &&
                 context.mounted) {
               Navigator.pop(context, true);
             }

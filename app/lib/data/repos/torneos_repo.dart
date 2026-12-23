@@ -37,14 +37,48 @@ class TorneosRepo {
       }) as num)
           .toInt();
 
-  static Future<void> resultado(String partidoId, int? local, int? visitante, {int tarjetasLocal = 0, int tarjetasVisitante = 0}) =>
+  static Future<void> resultado(String partidoId, int? local, int? visitante,
+          {int tarjetasLocal = 0, int tarjetasVisitante = 0, int? penaltisLocal, int? penaltisVisitante}) =>
       sb.rpc('torneo_resultado', params: {
         'p_partido': partidoId,
         'p_local': local,
         'p_visitante': visitante,
         'p_tarjetas_local': tarjetasLocal,
         'p_tarjetas_visitante': tarjetasVisitante,
+        'p_penaltis_local': penaltisLocal,
+        'p_penaltis_visitante': penaltisVisitante,
       });
+
+  /// Playoffs o cuadro de eliminatoria. Devuelve cuántos equipos entran.
+  static Future<int> playoffs(String torneoId,
+          {required int porDivision, required bool idaVuelta, required bool tercer, DateTime? fecha, String? campo}) async =>
+      (await sb.rpc('torneo_generar_playoffs', params: {
+        'p_torneo': torneoId,
+        'p_por_division': porDivision,
+        'p_ida_vuelta': idaVuelta,
+        'p_tercer': tercer,
+        'p_fecha': fecha?.toUtc().toIso8601String(),
+        'p_campo': campo,
+      }) as num)
+          .toInt();
+
+  static Future<String> nuevaTemporada(String torneoId, String nombre) async =>
+      await sb.rpc('torneo_nueva_temporada', params: {'p_torneo': torneoId, 'p_nombre': nombre}) as String;
+
+  static Future<void> responder(String partidoId, bool va) =>
+      sb.rpc('torneo_responder', params: {'p_partido': partidoId, 'p_va': va});
+
+  static Future<List<Map<String, dynamic>>> plantilla(String equipoId) async =>
+      _l(await sb.rpc('torneo_plantilla', params: {'p_equipo': equipoId}));
+
+  static Future<void> guardarGoles(String partidoId, String equipoId, List<Map<String, dynamic>> filas) =>
+      sb.rpc('torneo_guardar_goles', params: {'p_partido': partidoId, 'p_equipo': equipoId, 'p_filas': filas});
+
+  static Future<List<Map<String, dynamic>>> jugadores(String torneoId) async =>
+      _l(await sb.rpc('torneo_jugadores', params: {'p_torneo': torneoId}));
+
+  static Future<Map<String, dynamic>> golesPartido(String partidoId) async =>
+      _m(await sb.rpc('torneo_goles_partido', params: {'p_partido': partidoId}));
 
   static Future<void> mover(String partidoId, DateTime? fecha, String? campo) => sb.rpc('torneo_mover_partido',
       params: {'p_partido': partidoId, 'p_fecha': fecha?.toUtc().toIso8601String(), 'p_campo': campo});
@@ -59,3 +93,7 @@ final misTorneosProvider = FutureProvider.autoDispose((ref) => TorneosRepo.mios(
 final torneoProvider = FutureProvider.autoDispose.family<Map<String, dynamic>, String>((ref, id) => TorneosRepo.detalle(id));
 final clasificacionTorneoProvider =
     FutureProvider.autoDispose.family<List<Map<String, dynamic>>, String>((ref, d) => TorneosRepo.clasificacion(d));
+final jugadoresTorneoProvider =
+    FutureProvider.autoDispose.family<List<Map<String, dynamic>>, String>((ref, id) => TorneosRepo.jugadores(id));
+final golesPartidoTorneoProvider =
+    FutureProvider.autoDispose.family<Map<String, dynamic>, String>((ref, id) => TorneosRepo.golesPartido(id));
