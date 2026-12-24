@@ -194,6 +194,8 @@ void main() {
     // La letra Inter se descarga de verdad (una vez), para que las medidas sean las del móvil
     HttpOverrides.global = null;
     await initializeDateFormatting();
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+        const MethodChannel('plugins.flutter.io/shared_preferences'), (m) async => m.method == 'getAll' ? <String, Object>{} : true);
     await Supabase.initialize(
         url: 'http://localhost',
         anonKey: 'x',
