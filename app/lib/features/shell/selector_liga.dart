@@ -134,7 +134,11 @@ class BarraAccionesInicio extends ConsumerWidget {
       top: false,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
-        child: Material(
+        child: GestureDetector(
+          onVerticalDragEnd: (d) {
+            if ((d.primaryVelocity ?? 0) < 0) abrirMisLigas(context, ref, conLigas: false);
+          },
+          child: Material(
           color: cs.surface,
           elevation: 3,
           shadowColor: Colors.black26,
@@ -142,9 +146,6 @@ class BarraAccionesInicio extends ConsumerWidget {
           child: InkWell(
             borderRadius: BorderRadius.circular(18),
             onTap: () => abrirMisLigas(context, ref, conLigas: false),
-            onVerticalDragEnd: (d) {
-              if ((d.primaryVelocity ?? 0) < 0) abrirMisLigas(context, ref, conLigas: false);
-            },
             child: Padding(
               padding: const EdgeInsets.fromLTRB(14, 10, 10, 10),
               child: Row(children: [
@@ -174,6 +175,7 @@ class BarraAccionesInicio extends ConsumerWidget {
               ]),
             ),
           ),
+        ),
         ),
       ),
     );
