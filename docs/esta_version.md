@@ -1,8 +1,11 @@
 # Novedades de esta versión
 
-## Se lee bien con cualquier color de liga
-- Si la liga tenía un color oscuro, el texto de lo seleccionado (chips, pestañas, opciones) y el de los avisos sin leer casi no se veía. Ahora el fondo es siempre suave y el texto se lee, de día y de noche.
-
-## De la versión anterior
-- **Modo árbitro en los torneos, en todos los deportes**, en el móvil y en el reloj.
-- **Un sancionado no puede jugar** mientras dure la sanción.
+## Repaso de todas las pantallas
+- **Modo oscuro:** las tarjetas destacadas (próximo partido, Fantasy, estadísticas, selector de liga) se leen bien.
+- **Ningún botón tapa a otro:** «Modo árbitro» tiene su sitio encima de la votación, y «+» para crear partido está en la barra de abajo de Inicio.
+- **Textos enteros:** el saludo, la fecha del partido, las fases, las pestañas del Fantasy y las opciones de Ajustes, Avisos y Asistencia ya no se cortan.
+- **La porra** es un paso más del partido, junto a Resultado.
+- **Revisión del acta:** mientras no hay resultado cerrado lo dice, en vez de enseñar un 0 – 0.
+- **Otros deportes:** una liga de baloncesto ya no pone «Fútbol 5».
+- «Compartir por WhatsApp» del partido está ahora en el menú ⋮.
+- Se ve el título de la gala.

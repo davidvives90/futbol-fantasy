@@ -100,6 +100,13 @@ Color colorDeLiga(List<MiLiga> ligas, String ligaId) {
   return propio ?? _coloresLiga[(i < 0 ? 0 : i) % _coloresLiga.length];
 }
 
+/// El color de una liga, para texto: aclarado de noche y oscurecido de día si hace falta, para que se lea.
+Color textoDeLiga(BuildContext context, Color c) => Theme.of(context).brightness == Brightness.dark
+    ? Color.lerp(c, Colors.white, 0.55)!
+    : c.computeLuminance() > 0.18
+        ? Color.lerp(c, Colors.black, 0.45)!
+        : c;
+
 /// Inicio: mi agenda de TODAS mis ligas. Un calendario de 2 semanas con un punto por partido (de color según
 /// si voy o no) y, debajo, cada partido con Voy / Duda / No voy a un toque. Tocar un partido lleva a él.
 class AgendaPersonal extends ConsumerStatefulWidget {
@@ -715,7 +722,7 @@ class _TarjetaCita extends ConsumerWidget {
                         child: Text(cita.liga.toUpperCase(),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: t.labelMedium?.copyWith(color: colorLiga, fontWeight: FontWeight.w800, letterSpacing: 0.4)),
+                            style: t.labelMedium?.copyWith(color: textoDeLiga(context, colorLiga), fontWeight: FontWeight.w800, letterSpacing: 0.4)),
                       )
                     else
                       const Spacer(),

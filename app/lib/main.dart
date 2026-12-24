@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'features/privacidad/consentimiento.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -62,6 +63,13 @@ Future<void> _arrancar() async {
       );
   await _paso('Fechas', () => initializeDateFormatting()); // todos los idiomas de la app
   await _paso('Supabase', () => Supabase.initialize(url: Env.supabaseUrl, anonKey: Env.supabaseAnonKey));
+  // Web: la letra, antes de pintar. Si llega después, los chips se quedan con el ancho de la letra provisional y cortan el texto.
+  if (kIsWeb) {
+    try {
+      AppTheme.claro();
+      await GoogleFonts.pendingFonts().timeout(const Duration(seconds: 3));
+    } catch (_) {}
+  }
   final prefs = await SharedPreferences.getInstance();
   CacheLocal.prefs = prefs; // 0070: copia de las listas para abrir sin cobertura
   await _paso('Push', Push.iniciar);

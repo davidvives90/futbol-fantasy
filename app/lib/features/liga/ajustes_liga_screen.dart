@@ -396,8 +396,8 @@ class _AjustesLigaScreenState extends ConsumerState<AjustesLigaScreen> {
           child: SegmentedButton<String>(
             showSelectedIcon: false,
             segments: [
-              for (final (id, icono, _, _) in nivelesLiga)
-                ButtonSegment(value: id, icon: Icon(icono), label: Text(tr(nombreCortoNivel(id)))),
+              for (final (id, _, _, _) in nivelesLiga)
+                ButtonSegment(value: id, label: Text(tr(nombreCortoNivel(id)))),
             ],
             selected: {mi.liga.nivel},
             onSelectionChanged: (x) => _cambiarNivel(mi.liga, x.first),

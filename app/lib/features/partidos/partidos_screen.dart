@@ -515,7 +515,7 @@ class _EtiquetaLiga extends StatelessWidget {
           child: Text(nombre.toUpperCase(),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: Theme.of(context).textTheme.labelSmall?.copyWith(color: color, fontWeight: FontWeight.w800, letterSpacing: 0.4)),
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(color: textoDeLiga(context, color), fontWeight: FontWeight.w800, letterSpacing: 0.4)),
         ),
       ]);
 }
