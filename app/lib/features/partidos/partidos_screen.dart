@@ -6,6 +6,7 @@ import '../liga/votaciones_screen.dart';
 import '../liga/asistencia_screen.dart';
 import '../../data/repos/reglamento_repo.dart';
 import 'package:flutter/material.dart';
+import '../shell/selector_liga.dart';
 import '../../core/idioma.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -93,6 +94,8 @@ class _PartidosScreenState extends ConsumerState<PartidosScreen> {
               label: const Tx('Nuevo partido'),
             )
           : null,
+      // Abajo: buscar partido, crear liga, entrar con código… (las ligas se cambian con los chips de arriba)
+      bottomNavigationBar: const BarraAccionesInicio(),
       body: RefreshIndicator(
         onRefresh: () async {
           ref.invalidate(saldosProvider(mi.liga.id));
@@ -701,6 +704,17 @@ class _SelectorLigaInicio extends ConsumerWidget {
       if (id != null) await ref.read(ligaActivaIdProvider.notifier).elegir(id);
     }
 
+    // Punto ámbar en las ligas donde me falta decir Voy / No voy
+    final pendientes = ligasPorResponder(ref);
+    Widget conPunto(bool si, Widget chip) => Badge(
+          isLabelVisible: si,
+          smallSize: 10,
+          backgroundColor: colorNoVoy,
+          alignment: AlignmentDirectional.topEnd,
+          offset: const Offset(-2, 2),
+          child: chip,
+        );
+
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 2),
@@ -717,14 +731,14 @@ class _SelectorLigaInicio extends ConsumerWidget {
         for (final l in ligas)
           Padding(
             padding: const EdgeInsets.only(right: 6),
-            child: ChoiceChip(
+            child: conPunto(pendientes.contains(l.liga.id), ChoiceChip(
               avatar: l.liga.logoUrl != null
                   ? LogoLiga(l.liga, tamano: 20)
                   : CircleAvatar(radius: 6, backgroundColor: colorDeLiga(ligas, l.liga.id)),
               label: Text(l.liga.nombre),
               selected: filtro == l.liga.id,
               onSelected: (_) => elegir(l.liga.id),
-            ),
+            )),
           ),
       ]),
     );

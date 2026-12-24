@@ -15,6 +15,7 @@ import '../onboarding/onboarding_screen.dart';
 import 'notificaciones_screen.dart';
 import '../liga/marca_liga_screen.dart';
 import 'sincronizacion.dart';
+import 'selector_liga.dart';
 
 /// Barra inferior + "puerta" de sesión: sin perfil → completar perfil;
 /// sin liga → crear o unirse.
@@ -150,9 +151,10 @@ class _HomeShellState extends ConsumerState<HomeShell> {
   }
 }
 
-/// AppBar de las pestañas principales con el selector de liga activa.
+/// AppBar de las pestañas principales. Fuera de Inicio, debajo va la tarjeta de la liga que se desliza para
+/// cambiar de liga (tocarla abre todas las ligas y las acciones). En Inicio, solo el saludo.
 class LigaAppBar extends ConsumerWidget implements PreferredSizeWidget {
-  const LigaAppBar({super.key, this.actions, this.bottom, this.mostrarPerfil = true, this.titulo});
+  const LigaAppBar({super.key, this.actions, this.bottom, this.mostrarPerfil = true, this.titulo, this.conTodas = false});
   final List<Widget>? actions;
 
   /// Título fijo en lugar del selector de liga (Inicio, que ya muestra todas las ligas).
@@ -162,46 +164,27 @@ class LigaAppBar extends ConsumerWidget implements PreferredSizeWidget {
   final bool mostrarPerfil;
   final PreferredSizeWidget? bottom;
 
+  /// Estadísticas: la primera tarjeta es «Todas tus ligas».
+  final bool conTodas;
+
+  bool get _conSelector => titulo == null;
+
   @override
-  Size get preferredSize => Size.fromHeight(kToolbarHeight + (bottom?.preferredSize.height ?? 0));
+  Size get preferredSize => Size.fromHeight(
+      kToolbarHeight + (_conSelector ? SelectorLigaDeslizable.alto : 0) + (bottom?.preferredSize.height ?? 0));
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final actual = ref.watch(ligaActualProvider);
-    final ligas = ref.watch(misLigasProvider).valueOrNull ?? const [];
     final avatar = ref.watch(miPerfilProvider).valueOrNull?.avatarUrl;
+    final abajo = _conSelector
+        ? PreferredSize(
+            preferredSize: Size.fromHeight(SelectorLigaDeslizable.alto + (bottom?.preferredSize.height ?? 0)),
+            child: Column(children: [SelectorLigaDeslizable(conTodas: conTodas), if (bottom != null) bottom!]),
+          )
+        : bottom;
 
     return AppBar(
-      title: titulo != null
-          ? Text(titulo!, overflow: TextOverflow.ellipsis)
-          : PopupMenuButton<String>(
-        tooltip: tr('Cambiar de liga'),
-        onSelected: (v) {
-          switch (v) {
-            case '_crear':
-              context.push('/crear-liga');
-            case '_unirse':
-              context.push('/unirse');
-            case '_buscar':
-              context.push('/buscar-ligas');
-            default:
-              ref.read(ligaActivaIdProvider.notifier).elegir(v);
-          }
-        },
-        itemBuilder: (_) => [
-          for (final l in ligas)
-            CheckedPopupMenuItem(value: l.liga.id, checked: l.liga.id == actual?.liga.id, child: Text(l.liga.nombre)),
-          const PopupMenuDivider(),
-          const PopupMenuItem(value: '_crear', child: ListTile(leading: Icon(Icons.add), title: Tx('Crear liga'))),
-          const PopupMenuItem(value: '_unirse', child: ListTile(leading: Icon(Icons.vpn_key_outlined), title: Tx('Unirse con código'))),
-          const PopupMenuItem(value: '_buscar', child: ListTile(leading: Icon(Icons.search), title: Tx('Buscar ligas'))),
-        ],
-        child: Row(mainAxisSize: MainAxisSize.min, children: [
-          if (actual != null) ...[LogoLiga(actual.liga, tamano: 28), const SizedBox(width: 10)],
-          Flexible(child: Text(actual?.liga.nombre ?? 'Pachanga Fantasy', overflow: TextOverflow.ellipsis)),
-          const Icon(Icons.arrow_drop_down),
-        ]),
-      ),
+      title: titulo != null ? Text(titulo!, overflow: TextOverflow.ellipsis) : null,
       actions: [
         ...?actions,
         // 0069: buscador global
@@ -222,7 +205,7 @@ class LigaAppBar extends ConsumerWidget implements PreferredSizeWidget {
           ),
         ),
       ],
-      bottom: bottom,
+      bottom: abajo,
     );
   }
 }

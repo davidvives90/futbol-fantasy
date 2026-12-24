@@ -11,6 +11,9 @@ import '../../core/utils.dart';
 import '../../data/models.dart';
 import '../../data/providers.dart';
 import '../shell/home_shell.dart';
+import '../shell/selector_liga.dart';
+import '../../core/liga_activa.dart';
+import '../../core/supabase.dart';
 import 'datos_estadisticas.dart';
 import '../../core/deportes.dart';
 
@@ -31,8 +34,12 @@ class _EstadisticasScreenState extends ConsumerState<EstadisticasScreen> {
     final mi = ref.watch(ligaActualProvider);
     if (mi == null) return const Scaffold(body: Cargando());
     final datos = ref.watch(estadisticasProvider(mi.liga.id));
+    // 0107: la primera tarjeta de arriba es «Todas tus ligas»
+    if (ref.watch(estadisticasTodasProvider)) {
+      return const Scaffold(appBar: LigaAppBar(conTodas: true), body: _TodasMisLigas());
+    }
     return Scaffold(
-      appBar: const LigaAppBar(),
+      appBar: const LigaAppBar(conTodas: true),
       body: RefreshIndicator(
         onRefresh: () => ref.refresh(estadisticasProvider(mi.liga.id).future),
         child: datos.when(
@@ -579,3 +586,108 @@ String tituloUnidad(String u) => switch (u) {
       'carreras' => tr('Carreras'),
       _ => tr('Goles'),
     };
+
+
+final _todasMisLigasProvider = FutureProvider.autoDispose<Map<String, dynamic>>(
+    (ref) async => Map<String, dynamic>.from(await sb.rpc('mis_estadisticas_todas') as Map));
+
+/// 0107: mis números sumados de todas mis ligas y una fila por liga (tocarla lleva a esa liga).
+class _TodasMisLigas extends ConsumerWidget {
+  const _TodasMisLigas();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final datos = ref.watch(_todasMisLigasProvider);
+    final t = Theme.of(context).textTheme;
+    final cs = Theme.of(context).colorScheme;
+    return RefreshIndicator(
+      onRefresh: () => ref.refresh(_todasMisLigasProvider.future),
+      child: datos.when(
+        loading: () => ListView(children: const [Cargando(filas: 4)]),
+        error: (e, _) => ErrorVista(e, onRetry: () => ref.invalidate(_todasMisLigasProvider)),
+        data: (d) {
+          final tot = Map<String, dynamic>.from(d['totales'] as Map);
+          final f = Map<String, dynamic>.from((d['fiabilidad'] as Map?) ?? const {});
+          final ligas = [for (final x in (d['ligas'] as List? ?? const [])) Map<String, dynamic>.from(x as Map)];
+          int n(Object? v) => (v as num?)?.toInt() ?? 0;
+          String pct(Map<String, dynamic> x) {
+            final j = n(x['v']) + n(x['e']) + n(x['d']);
+            return j == 0 ? '—' : '${(100 * n(x['v']) / j).round()} %';
+          }
+
+          Widget dato(String v, String e) => Expanded(
+                child: Card(
+                  margin: const EdgeInsets.all(4),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 6),
+                    child: Column(children: [
+                      FittedBox(child: Text(v, style: t.headlineSmall?.copyWith(fontWeight: FontWeight.w800))),
+                      Text(tr(e), textAlign: TextAlign.center, style: t.labelMedium?.copyWith(color: cs.onSurfaceVariant)),
+                    ]),
+                  ),
+                ),
+              );
+          final deportes = ref.watch(deportesProvider).valueOrNull ?? const <Deporte>[];
+          return ListView(padding: const EdgeInsets.fromLTRB(12, 8, 12, 48), children: [
+            Row(children: [dato('${n(tot['pj'])}', 'partidos'), dato('${n(tot['g'])}', 'goles'), dato(pct(tot), 'victorias')]),
+            Row(children: [
+              dato('${n(tot['a'])}', 'asistencias'),
+              dato('${n(tot['mvp'])}', 'MVP'),
+              dato(n(f['dijo']) == 0 ? '—' : '${n(f['vino'])}/${n(f['dijo'])}', 'viniste cuando dijiste «Voy»'),
+            ]),
+            const SizedBox(height: 8),
+            Card(
+              margin: const EdgeInsets.all(4),
+              clipBehavior: Clip.antiAlias,
+              child: Column(children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 6),
+                  child: Row(children: [
+                    Expanded(child: Text(tr('Liga'), style: t.labelMedium)),
+                    SizedBox(width: 40, child: Text(tr('PJ'), textAlign: TextAlign.center, style: t.labelMedium)),
+                    SizedBox(width: 40, child: Text(tr('Goles'), textAlign: TextAlign.center, style: t.labelMedium)),
+                    SizedBox(width: 48, child: Text(tr('% V'), textAlign: TextAlign.center, style: t.labelMedium)),
+                  ]),
+                ),
+                for (final x in ligas) ...[
+                  const Divider(height: 1),
+                  InkWell(
+                    onTap: () {
+                      ref.read(estadisticasTodasProvider.notifier).state = false;
+                      ref.read(ligaActivaIdProvider.notifier).elegir(x['liga_id'] as String);
+                    },
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                      child: Row(children: [
+                        Icon(iconoDeporte(x['deporte'] as String? ?? 'futbol'), size: 20),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(x['nombre'] as String,
+                              maxLines: 2, overflow: TextOverflow.ellipsis, style: t.bodyLarge?.copyWith(fontWeight: FontWeight.w700)),
+                        ),
+                        SizedBox(width: 40, child: Text('${n(x['pj'])}', textAlign: TextAlign.center)),
+                        SizedBox(
+                            width: 40,
+                            child: Text(
+                                deportes.where((dd) => dd.id == x['deporte']).isNotEmpty && x['deporte'] != 'futbol' && n(x['g']) == 0
+                                    ? '—'
+                                    : '${n(x['g'])}',
+                                textAlign: TextAlign.center)),
+                        SizedBox(
+                            width: 48,
+                            child: Text(pct(x), textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w800))),
+                      ]),
+                    ),
+                  ),
+                ],
+              ]),
+            ),
+            const SizedBox(height: 8),
+            Text(tr('Toca una liga para ver sus estadísticas, o desliza la tarjeta de arriba.'),
+                textAlign: TextAlign.center, style: t.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
+          ]);
+        },
+      ),
+    );
+  }
+}

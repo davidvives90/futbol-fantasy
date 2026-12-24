@@ -67,7 +67,7 @@ class OnboardingScreen extends ConsumerWidget {
           icono: Icons.travel_explore,
           titulo: 'Buscar partido o liga',
           texto: 'Partidos de tu ciudad que necesitan gente y ligas abiertas.',
-          onTap: () => context.push('/buscar'),
+          onTap: () => context.push('/buscar-juego'),
         ),
         _Opcion(
           icono: Icons.event_available_outlined,

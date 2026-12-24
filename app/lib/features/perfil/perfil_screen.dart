@@ -123,7 +123,7 @@ class PerfilCuerpo extends ConsumerWidget {
           icono: Icons.travel_explore,
           titulo: 'Buscar partido o liga',
           texto: 'Partidos de tu ciudad que necesitan gente y ligas abiertas',
-          onTap: () => context.push('/buscar'),
+          onTap: () => context.push('/buscar-juego'),
         ),
         Opcion(
           icono: Icons.event_available_outlined,
