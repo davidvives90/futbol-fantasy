@@ -13,8 +13,7 @@ import '../../core/supabase.dart';
 import '../../core/theme.dart';
 import '../../core/utils.dart';
 import '../../data/providers.dart';
-import '../../data/repos/torneos_repo.dart';
-import '../torneos/palabras_torneo.dart' show pedirNumero;
+import '../torneos/acta_torneo.dart';
 
 /// 0095: ¿puedo arbitrar este partido? (admin, árbitro designado o quien rellena el acta)
 final arbitroPuedoProvider = FutureProvider.autoDispose.family<bool, String>(
@@ -406,34 +405,12 @@ class _ArbitroScreenState extends ConsumerState<ArbitroScreen> {
 
   Future<void> _enviar() async {
     final d = s.datos!;
-    (int, int)? penaltis;
+    // 0114: en torneo se repasa y se guarda en el acta única, ya rellena con lo apuntado
     if (d.torneo) {
-      final a = s.actual!;
-      // Eliminatoria empatada: quién gana el desempate
-      if (s.hayQueDesempatar) {
-        final l = await pedirNumero(context, trf('Desempate: {e}', {'e': d.equipo(a.local).nombre}), 0, max: 50);
-        if (l == null || !mounted) return;
-        final v = await pedirNumero(context, trf('Desempate: {e}', {'e': d.equipo(a.visitante).nombre}), 0, max: 50);
-        if (v == null || !mounted) return;
-        if (l == v) {
-          mostrarError(context, tr('El desempate no puede acabar igualado'));
-          return;
-        }
-        penaltis = (l, v);
-      }
-      if (s.mvp == null) {
-        final r = await _elegir(tr('¿Quién ha sido el MVP?'), [
-          ('_sin', tr('Sin MVP'), Icons.block),
-          ..._deLosDos(Icons.star_outline),
-        ]);
-        if (r == null || !mounted) return;
-        if (r != '_sin') {
-          final eq = int.parse(r.substring(0, r.indexOf('|')));
-          final id = await _resolver(r.substring(r.indexOf('|') + 1), eq);
-          if (id == null || !mounted) return;
-          s.elegirMvp(eq, id);
-        }
-      }
+      if (s.enMarcha) s.arrancarOParar();
+      final ok = await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => ActaTorneoScreen(partidoId: widget.partidoId, sesion: s)));
+      if (ok == true && mounted) Navigator.of(context).pop(true);
+      return;
     }
     final resumen = [
       for (final e in d.encuentros.where((e) => s.seguidos.contains(e.n) || !s.variosEncuentros))
@@ -442,17 +419,13 @@ class _ArbitroScreenState extends ConsumerState<ArbitroScreen> {
     if (!await confirmar(
         context,
         tr('Terminar y enviar acta'),
-        '$resumen${penaltis == null ? '' : ' (${penaltis.$1}-${penaltis.$2})'}\n\n${tr(d.torneo ? 'Se guardan el resultado y el acta de los dos equipos, y se avisa a los jugadores.' : d.oficial ? 'El resultado, los goles y las asistencias quedan fijados en el acta. Después, cada uno vota al mejor.' : 'Se envía como tu parte del acta. Después, cada uno vota al mejor.')}',
+        '$resumen\n\n${tr(d.oficial ? 'El resultado, los goles y las asistencias quedan fijados en el acta. Después, cada uno vota al mejor.' : 'Se envía como tu parte del acta. Después, cada uno vota al mejor.')}',
         accion: tr('Enviar'))) {
       return;
     }
     try {
-      await s.enviar(penaltis: penaltis);
-      if (d.torneo) {
-        ref.invalidate(golesPartidoTorneoProvider(widget.partidoId));
-      } else {
-        ref.invalidate(partidoProvider(widget.partidoId));
-      }
+      await s.enviar();
+      ref.invalidate(partidoProvider(widget.partidoId));
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('Acta enviada'))));
       Navigator.of(context).pop(true);
@@ -547,16 +520,6 @@ class _ArbitroScreenState extends ConsumerState<ArbitroScreen> {
               ]),
             ),
         ],
-        if (d.sancionados.isNotEmpty)
-          Card(
-            color: AppColores.of(context).avisoClaro,
-            child: ListTile(
-              dense: true,
-              leading: Icon(Icons.block, color: AppColores.of(context).aviso),
-              title: Text(tr('Sancionados: no pueden jugar')),
-              subtitle: Text([for (final x in d.sancionados) '${x.$1} (${d.equipo(x.$2).nombre})'].join(' · ')),
-            ),
-          ),
         if (ultimo != null)
           Card(
             color: cs.secondaryContainer,
@@ -624,7 +587,7 @@ class _ArbitroScreenState extends ConsumerState<ArbitroScreen> {
                   icon: s.enviando
                       ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
                       : const Icon(Icons.flag_outlined),
-                  label: Text(tr('Terminar y enviar acta')),
+                  label: Text(tr(d.torneo ? 'Terminar y repasar el acta' : 'Terminar y enviar acta')),
                 ),
               ),
             ),

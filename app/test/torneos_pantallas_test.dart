@@ -20,7 +20,7 @@ import 'package:futbol_fantasy/core/theme.dart';
 import 'package:futbol_fantasy/features/arbitro/arbitro_screen.dart';
 import 'package:futbol_fantasy/features/torneos/torneo_en_liga.dart';
 import 'package:futbol_fantasy/data/repos/torneos_repo.dart';
-import 'package:futbol_fantasy/features/torneos/palabras_torneo.dart';
+import 'package:futbol_fantasy/features/torneos/acta_torneo.dart';
 import 'package:futbol_fantasy/features/torneos/torneo_personas.dart';
 import 'package:futbol_fantasy/features/torneos/torneo_publico_screen.dart';
 import 'package:futbol_fantasy/features/torneos/torneo_screen.dart';
@@ -120,7 +120,7 @@ final _acta = {
     {'equipo_id': 'e2', 'clave': 'oriol', 'nombre': 'Oriol', 'pendientes': 1, 'motivo': 'roja', 'yo': false},
     {'equipo_id': 'e0', 'clave': 'oriol', 'nombre': 'Oriol', 'pendientes': 2, 'motivo': 'doble_amarilla', 'yo': true},
   ],
-  'puedo_local': true, 'puedo_visitante': true, 'juez': true,
+  'puedo_local': true, 'puedo_visitante': true, 'juez': true, 'revisado': true, 'juegan': [7, 8],
 };
 
 Map<String, dynamic> _publico(String deporte) {
@@ -168,6 +168,27 @@ Map<String, dynamic> _arbitro(String deporte) => {
       ],
       'eventos': [],
     };
+final _convocados = {
+  'revisado': false,
+  'equipos': [
+    {
+      'n': 1, 'nombre': 'Partit de dilluns', 'de_liga': true,
+      'jugadores': [
+        {'id': 'a', 'nombre': 'Tià', 'dorsal': 7, 'va': true, 'juega': true},
+        {'id': 'c', 'nombre': 'Jordi', 'dorsal': null, 'va': null, 'juega': false},
+        {'id': 'd', 'nombre': 'Pau', 'dorsal': null, 'va': false, 'juega': false},
+      ],
+      'sancionados': ['Oriol'],
+    },
+    {
+      'n': 2, 'nombre': 'Los Galácticos de Poblenou', 'de_liga': false,
+      'jugadores': [
+        {'id': 'n:Marc', 'nombre': 'Marc', 'dorsal': null, 'va': null, 'juega': true},
+      ],
+      'sancionados': [],
+    },
+  ],
+};
 String _deporteArbitro = 'futbol';
 final _llamadas = <(String, Map<String, dynamic>)>[];
 late SharedPreferences _prefs;
@@ -200,6 +221,7 @@ Future<void> _abrir(WidgetTester t, String deporte, Widget pantalla) async {
         clasificacionTorneoProvider.overrideWith((ref, d) async => _tabla),
         jugadoresTorneoProvider.overrideWith((ref, id) async => _jugadores()),
         golesPartidoTorneoProvider.overrideWith((ref, id) async => _acta),
+        convocadosTorneoProvider.overrideWith((ref, id) async => _convocados),
         fantasyTorneoProvider.overrideWith((ref, id) async => _fantasy),
         torneoPublicoProvider.overrideWith((ref, x) async => _publico(deporte)),
       ],
@@ -289,40 +311,75 @@ void main() {
       await t.tap(partido.first, warnIfMissed: false);
       await t.pumpAndSettle();
       await _foto(t, '${deporte}_7_partido');
-      final resultado = find.text('Resultado, fecha y campo');
-      expect(resultado, findsOneWidget);
-      await t.ensureVisible(resultado);
-      await t.tap(resultado);
+      expect(find.text('Quién juega: 7 y 8'), findsOneWidget);
+      expect(find.textContaining('Acta de'), findsNothing);
+      final fecha = find.text('Cambiar fecha, campo o árbitro');
+      await t.ensureVisible(fecha);
+      await t.tap(fecha);
       await t.pumpAndSettle();
-      await _foto(t, '${deporte}_8_resultado');
-      expect(find.text('Guardar resultado'), findsOneWidget);
+      await _foto(t, '${deporte}_8_fecha');
+      expect(find.text('Guardar fecha y campo'), findsOneWidget);
     });
 
-    testWidgets('acta de $deporte', (t) async {
-      TorneosRepo.plantilla = (_) async => [
-            for (final n in ['Tià', 'Marc Rodríguez de la Fuente', 'Oriol']) {'miembro_id': null, 'nombre': n},
-          ];
-      await _abrir(t, deporte, const TorneoScreen(id: 't1'));
-      await _pestana(t, 'Calendario');
-      await t.ensureVisible(find.text('Poble Sec').evaluate().isEmpty ? find.text('Sants FC').first : find.text('Poble Sec').first);
-      await t.tap(find.text('Sants FC').first, warnIfMissed: false);
+    testWidgets('quién juega ($deporte)', (t) async {
+      _llamadas.clear();
+      await _abrir(t, deporte, const QuienJuegaScreen(partidoId: 'm3'));
+      expect(find.text('Ha dicho que va'), findsOneWidget);
+      expect(find.widgetWithText(CheckboxListTile, 'Oriol'), findsNothing);
+      await _foto(t, '${deporte}_9_quien_juega');
+      await t.tap(find.text('Jordi'));
+      // Un sancionado, ni escribiéndolo
+      final campo = find.byType(TextField).first;
+      await t.ensureVisible(campo);
+      await t.enterText(campo, 'oriol');
+      await t.testTextInput.receiveAction(TextInputAction.done);
       await t.pumpAndSettle();
-      await t.tap(find.textContaining('Acta de').first);
+      expect(find.textContaining('está sancionado'), findsOneWidget);
+      await t.enterText(campo, 'Nuevo');
+      await t.testTextInput.receiveAction(TextInputAction.done);
       await t.pumpAndSettle();
-      await _foto(t, '${deporte}_9_acta');
-      expect(find.text('Guardar el acta'), findsOneWidget);
-      expect(find.text('Portero'), deporte == 'futbol' ? findsWidgets : findsNothing);
-      // Escribir un número alto
-      await t.tap(find.byType(NumeroTocable).first);
+      await t.tap(find.text('Confirmar quién juega'));
       await t.pumpAndSettle();
-      await t.enterText(find.byType(TextField).last, '78');
-      await t.tap(find.text('Aceptar'));
+      final lista = _llamadas.where((x) => x.$1 == 'torneo_convocados_guardar').single.$2['p_lista'] as List;
+      expect(lista.map((x) => x['id']).toSet(), {'a', 'c', 'n:Nuevo', 'n:Marc'});
+      await t.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('acta única de $deporte', (t) async {
+      _deporteArbitro = deporte;
+      _llamadas.clear();
+      await _prefs.clear();
+      await _abrir(t, deporte, const ActaTorneoScreen(partidoId: 'm3'));
+      final futbol = deporte == 'futbol';
+      expect(find.text('Oriol'), findsNothing);
+      // Sin elegir nada arriba, tocar a un jugador no hace nada
+      await _foto(t, '${deporte}_f_acta_apagada');
+      await t.tap(find.text('Tià'), warnIfMissed: false);
       await t.pumpAndSettle();
-      expect(find.text('78'), findsOneWidget);
-      // Oriol está sancionado: sale bloqueado
-      await t.dragUntilVisible(find.text('Sancionado: no puede jugar este partido'), find.byType(ListView).last, const Offset(0, -150));
+      expect(find.text('0'), findsNWidgets(2));
+      // Dos tantos de Tià (el botón sigue elegido) y uno sin saber de quién
+      await t.tap(find.text(futbol ? 'Gol' : 'Canasta de 2 +2'));
       await t.pumpAndSettle();
-      await _foto(t, '${deporte}_9b_acta_sancionado');
+      await t.tap(find.text('Tià'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Tià'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('No sé quién').last);
+      await t.pumpAndSettle();
+      await _foto(t, '${deporte}_g_acta');
+      expect(find.text(futbol ? '2' : '4'), findsWidgets);
+      await t.tap(find.text('MVP'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Tià'));
+      await t.pumpAndSettle();
+      await _foto(t, '${deporte}_h_acta_mvp');
+      await t.tap(find.text('Guardar el acta'));
+      await t.pumpAndSettle();
+      expect(_llamadas.where((x) => x.$1 == 'arbitro_enviar'), hasLength(1));
+      final sub = [for (final x in _llamadas.where((x) => x.$1 == 'arbitro_anotar')) ...(x.$2['p_eventos'] as List)];
+      expect(sub.where((x) => x['jugada'] == '_mvp' && x['autor_id'] == 'a'), isNotEmpty);
+      expect(sub.where((x) => x['autor_id'] == null && x['equipo'] == 2), isNotEmpty);
+      await t.pumpWidget(const SizedBox());
     });
 
     testWidgets('modo árbitro de $deporte en un torneo', (t) async {
@@ -337,7 +394,6 @@ void main() {
         await t.pumpAndSettle();
       }
 
-      expect(find.text('Sancionados: no pueden jugar'), findsOneWidget);
       // Expulsión de un jugador: deja de salir en las listas
       await toca(find.widgetWithText(ActionChip, deporte == 'futbol' ? 'Roja' : 'Expulsión'));
       await _foto(t, '${deporte}_c_arbitro_quien');
@@ -351,16 +407,17 @@ void main() {
       await t.enterText(find.byType(TextField).last, 'oriol');
       await toca(find.text('Aceptar'));
       expect(find.textContaining('está sancionado'), findsOneWidget);
-      // Terminar: decide y va 0-0 → desempate, MVP y confirmación
-      await toca(find.text('Terminar y enviar acta'));
+      // Terminar: el acta única, ya rellena; decide y va 0-0 → desempate
+      await toca(find.text('Terminar y repasar el acta'));
+      expect(find.text('Acta del partido'), findsOneWidget);
+      await toca(find.text('MVP'));
+      await toca(find.text('Tià'));
+      await _foto(t, '${deporte}_e_arbitro_acta');
+      await toca(find.text('Guardar el acta'));
       await t.enterText(find.byType(TextField).last, '5');
       await toca(find.text('Aceptar'));
       await t.enterText(find.byType(TextField).last, '4');
       await toca(find.text('Aceptar'));
-      expect(find.text('¿Quién ha sido el MVP?'), findsOneWidget);
-      await toca(find.textContaining('Tià').last);
-      await _foto(t, '${deporte}_e_arbitro_enviar');
-      await toca(find.descendant(of: find.byType(AlertDialog), matching: find.byType(FilledButton)));
       final envio = _llamadas.where((x) => x.$1 == 'arbitro_enviar').single.$2;
       expect(envio['p_extra'], {'penaltis_local': 5, 'penaltis_visitante': 4});
       final subidos = [for (final x in _llamadas.where((x) => x.$1 == 'arbitro_anotar')) ...(x.$2['p_eventos'] as List)];

@@ -105,7 +105,10 @@ class JugadaArbitro {
 class DatosArbitro {
   DatosArbitro._(this.partidoId, this.liga, this.fecha, this.estado, this.oficial, this.equipos, this.encuentros,
       this.jugadores, this.deporte, this.reglas,
-      {this.torneo = false, this.decide = false, this.previoLocal = 0, this.previoVisitante = 0, this.sancionados = const []});
+      {this.torneo = false, this.decide = false, this.previoLocal = 0, this.previoVisitante = 0, this.sancionados = const [], this.revisado = true});
+
+  /// 0114: ya se ha revisado quién juega (en torneos se hace antes de cada partido).
+  final bool revisado;
 
   /// 0113: partido de torneo (además de lo que puntúa se apuntan tarjetas, portero y MVP: jugadas con id «_…»).
   final bool torneo;
@@ -134,7 +137,8 @@ class DatosArbitro {
       ? null
       : id == '_mvp'
           ? const JugadaArbitro('_mvp', 'MVP', 0)
-          : jugadas.where((j) => j.id == id).firstOrNull;
+          : jugadas.where((j) => j.id == id).firstOrNull ??
+              (id == 'asistencia' ? const JugadaArbitro('asistencia', 'Asistencia', 0) : null);
   /// Sets: a cuántos puntos (y el último), y cuántos hay que ganar.
   int get puntosSet => ((reglas['sets'] as Map?)?['a'] as num?)?.toInt() ?? 25;
   int get puntosUltimoSet => ((reglas['sets'] as Map?)?['ultimo'] as num?)?.toInt() ?? 15;
@@ -191,6 +195,7 @@ class DatosArbitro {
       decide: m['decide'] == true,
       previoLocal: (m['previo_local'] as num?)?.toInt() ?? 0,
       previoVisitante: (m['previo_visitante'] as num?)?.toInt() ?? 0,
+      revisado: m['revisado'] != false,
       sancionados: [
         for (final x in (m['sancionados'] as List? ?? const [])) ('${(x as Map)['nombre']}', (x['equipo'] as num).toInt()),
       ],
@@ -358,6 +363,10 @@ class SesionArbitro extends ChangeNotifier {
       final base = autor == null ? '$j (${d?.equipo(e.equipo).nombre ?? ''})' : '$j de $autor';
       return asis == null ? base : '$base (asist. $asis)';
     }
+    // Puntos de un acta guardada de una vez (sin saber cada canasta)
+    if (e.tipo == 'gol' && d != null && !d.esFutbol) {
+      return '${e.valor} ${d.unidad}${autor == null ? '' : ' de $autor'} (${d.equipo(e.equipo).nombre})';
+    }
     if (e.tipo == 'autogol') return autor == null ? 'Autogol' : 'Autogol de $autor';
     final base = autor == null ? 'Gol' : 'Gol de $autor';
     return asis == null ? base : '$base (asist. $asis)';
@@ -455,6 +464,7 @@ class SesionArbitro extends ChangeNotifier {
           'deporte': d.deporte,
           'reglas': d.reglas,
           'torneo': d.torneo,
+          'revisado': d.revisado,
           'decide': d.decide,
           'previo_local': d.previoLocal,
           'previo_visitante': d.previoVisitante,
@@ -539,6 +549,18 @@ class SesionArbitro extends ChangeNotifier {
     unawaited(sincronizar());
   }
 
+  /// 0114: borra todo lo apuntado a un jugador (goles, asistencias, tarjetas…).
+  void quitarDe(String jugadorId) {
+    for (final e in eventos.where((e) => !e.borrado && (e.autorId == jugadorId || e.asistenteId == jugadorId)).toList()) {
+      e
+        ..borrado = true
+        ..subido = false;
+    }
+    _guardar();
+    notifyListeners();
+    unawaited(sincronizar());
+  }
+
   void deshacer() {
     final u = ultimo;
     if (u != null) borrar(u);
@@ -608,7 +630,7 @@ class SesionArbitro extends ChangeNotifier {
         }
         // Por jugador: lo que sumó al marcador
         final pj = <String, int>{};
-        for (final x in eventos.where((x) => !x.borrado && x.n == e.n && x.tipo == 'jugada' && x.autorId != null && x.valor > 0)) {
+        for (final x in eventos.where((x) => !x.borrado && x.n == e.n && x.tipo != 'set' && x.autorId != null && x.valor > 0)) {
           pj[x.autorId!] = (pj[x.autorId!] ?? 0) + x.valor;
         }
         final orden = pj.entries.toList()..sort((a, b) => b.value.compareTo(a.value));

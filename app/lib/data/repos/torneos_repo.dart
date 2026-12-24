@@ -117,6 +117,12 @@ class TorneosRepo {
   static Future<List<Map<String, dynamic>>> _plantilla(String equipoId) async =>
       _l(await sb.rpc('torneo_plantilla', params: {'p_equipo': equipoId}));
 
+  // 0114: quién juega (se revisa antes de cada partido) — solo árbitro, juez u organización
+  static Future<Map<String, dynamic>> convocados(String partidoId) async =>
+      _m(await sb.rpc('torneo_convocados_ver', params: {'p_partido': partidoId}));
+  static Future<void> guardarConvocados(String partidoId, List<Map<String, dynamic>> lista) =>
+      sb.rpc('torneo_convocados_guardar', params: {'p_partido': partidoId, 'p_lista': lista});
+
   static Future<void> guardarGoles(String partidoId, String equipoId, List<Map<String, dynamic>> filas) =>
       sb.rpc('torneo_guardar_goles', params: {'p_partido': partidoId, 'p_equipo': equipoId, 'p_filas': filas});
 
@@ -183,5 +189,7 @@ final partidosTorneoLigaProvider =
     FutureProvider.autoDispose.family<List<Map<String, dynamic>>, String>((ref, liga) => TorneosRepo.partidosDeLiga(liga));
 final torneoPublicoProvider =
     FutureProvider.autoDispose.family<Map<String, dynamic>, String>((ref, t) => TorneosRepo.publico(t));
+final convocadosTorneoProvider =
+    FutureProvider.autoDispose.family<Map<String, dynamic>, String>((ref, id) => TorneosRepo.convocados(id));
 final golesPartidoTorneoProvider =
     FutureProvider.autoDispose.family<Map<String, dynamic>, String>((ref, id) => TorneosRepo.golesPartido(id));

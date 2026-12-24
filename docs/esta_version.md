@@ -1,11 +1,9 @@
 # Novedades de esta versión
 
-## Repaso de todas las pantallas
-- **Modo oscuro:** las tarjetas destacadas (próximo partido, Fantasy, estadísticas, selector de liga) se leen bien.
-- **Ningún botón tapa a otro:** «Modo árbitro» tiene su sitio encima de la votación, y «+» para crear partido está en la barra de abajo de Inicio.
-- **Textos enteros:** el saludo, la fecha del partido, las fases, las pestañas del Fantasy y las opciones de Ajustes, Avisos y Asistencia ya no se cortan.
-- **La porra** es un paso más del partido, junto a Resultado.
-- **Revisión del acta:** mientras no hay resultado cerrado lo dice, en vez de enseñar un 0 – 0.
-- **Otros deportes:** una liga de baloncesto ya no pone «Fútbol 5».
-- «Compartir por WhatsApp» del partido está ahora en el menú ⋮.
-- Se ve el título de la gala.
+## Torneos: una sola acta por partido
+- **Un acta para los dos equipos.** Elige arriba qué ha pasado (gol, asistencia, amarilla, roja, portero o MVP) y toca al jugador. El marcador se suma solo. Hasta que no eliges nada arriba, los jugadores están apagados.
+- **Antes de cada partido se revisa quién juega.** Salen marcados los que han dicho «Voy», y en el acta solo aparecen los de esa lista. Se avisa a quien arbitra 3 horas antes si falta por revisar.
+- **Los sancionados no salen** ni en el acta ni en el modo árbitro.
+- **La rellenan siempre el árbitro, un juez o la organización.** El delegado y los jugadores la ven.
+- El modo árbitro termina en la misma acta, ya rellena, para repasarla y guardar.
+- Vale para todos los deportes: canastas, triples, sets, ensayos…

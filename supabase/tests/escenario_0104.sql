@@ -174,12 +174,14 @@ set role authenticated;
 select t_debe_fallar(format('select torneo_responder(%L, true)', :'cp'), 'el organizador no juega');
 select torneo_resultado(:'cp', 3::smallint, 1::smallint);
 reset role;
--- El delegado (admin de la liga) apunta los goles de su equipo
+-- 0114: los goles los apunta la organización, no el delegado
 select set_config('request.jwt.claim.sub', :'ad', false);
 set role authenticated;
 select t_check(jsonb_array_length(torneo_plantilla(:'mi')) >= 2, 'plantilla de la liga');
+select t_debe_fallar(format('select torneo_guardar_goles(%L, %L, %L)', :'cp', :'mi', '[]'), '0114: el delegado ya no apunta el acta');
+select set_config('request.jwt.claim.sub', :'org', false);
 select torneo_guardar_goles(:'cp', :'mi', format('[{"miembro_id":"%s","goles":2,"asistencias":1},{"nombre":"Invitado","goles":1}]', :'jum')::jsonb);
-select t_debe_fallar(format('select torneo_guardar_goles(%L, %L, %L)', :'cp', :'riv', '[]'), 'no apunta los del rival');
+select set_config('request.jwt.claim.sub', :'ad', false);
 select t_check((torneo_jugadores(:'cl') -> 0 ->> 'goles')::int = 2 and (torneo_jugadores(:'cl') -> 0 ->> 'asistencias')::int = 1, 'ranking: el máximo goleador');
 select t_check(jsonb_array_length(torneo_goles_partido(:'cp') -> 'filas') = 2, 'goles del partido');
 reset role;
