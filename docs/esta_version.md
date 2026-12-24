@@ -1,10 +1,8 @@
 # Novedades de esta versión
 
-## Cambiar de liga, más fácil
-- **Inicio**: como siempre, con los chips de arriba («Todas mis ligas» y cada liga). Un punto ámbar marca las ligas donde te falta decir si vas.
-- **Inicio, abajo**: una barra fija para buscar partido, crear liga, entrar con código, torneos y «Disponible para jugar». Se abre tocándola o deslizando hacia arriba.
-- **Fantasy, Estadísticas y Liga**: arriba, la tarjeta de tu liga. Deslízala para pasar a otra; tócala para ver todas tus ligas y las acciones. Adiós al menú de arriba a la izquierda.
-- **Estadísticas › Todas tus ligas**: la primera tarjeta suma tus números de todas tus ligas (partidos, goles, % de victorias, asistencias, MVP y cuántas veces viniste cuando dijiste «Voy») con una fila por liga.
-
-## Arreglos
-- La lupa de arriba vuelve a abrir el buscador de la app (desde la versión anterior abría «Buscar partido»).
+## Ayuda más completa
+- **Torneos**, en detalle: qué es, cómo crearlo, qué formato elegir, puntos y desempates, inscripción de equipos, qué hace el organizador, calendario, resultados y goleadores, playoffs y cuadro, clasificación, Voy / No voy de tu equipo y nueva temporada.
+- **Espectadores**: qué son, cómo se activan y cómo pasar a alguien de jugador a espectador.
+- **Jugar sin liga**: buscar partido, «Disponible para jugar», cómo busca gente de fuera el admin y qué ve de quien pide plaza.
+- **Ligas y deportes**: cómo cambiar de liga y qué deportes hay.
+- Está en Perfil › Ayuda.
