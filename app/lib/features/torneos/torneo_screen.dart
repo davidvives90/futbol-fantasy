@@ -10,6 +10,7 @@ import '../../core/theme.dart';
 import '../../core/ui.dart';
 import '../../core/utils.dart';
 import '../../data/repos/torneos_repo.dart';
+import 'torneo_personas.dart';
 import 'torneos_screen.dart' show estadoTorneo;
 
 Map<String, dynamic> _m(Object? x) => Map<String, dynamic>.from(x as Map);
@@ -27,8 +28,9 @@ class TorneoScreen extends ConsumerWidget {
       loading: () => const Scaffold(body: Cargando()),
       error: (e, _) => Scaffold(appBar: AppBar(), body: ErrorVista(e, onRetry: () => ref.invalidate(torneoProvider(id)))),
       data: (d) {
-        final t = _m(d['torneo']);
+        final t = _m(d['torneo'])..['_personas'] = d['personas'];
         final organizo = t['organizo'] == true;
+        final rol = t['rol'] as String?;
         final divisiones = _l(d['divisiones']);
         final equipos = _l(d['equipos']);
         final partidos = _l(d['partidos']);
@@ -41,7 +43,11 @@ class TorneoScreen extends ConsumerWidget {
               title: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(t['nombre'] as String),
                 Text(
-                  '${tr(estadoTorneo(t['estado'] as String?))} · ${trf('{n} equipos', {'n': equipos.where((e) => e['estado'] == 'inscrito').length})}',
+                  [
+                    tr(estadoTorneo(t['estado'] as String?)),
+                    trf('{n} equipos', {'n': equipos.where((e) => e['estado'] == 'inscrito').length}),
+                    if (rol != null && rol != 'jugador' && rol != 'delegado') tr(nombreRolTorneo(rol)),
+                  ].join(' · '),
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
               ]),
@@ -50,10 +56,20 @@ class TorneoScreen extends ConsumerWidget {
                   padding: const EdgeInsets.only(right: 4),
                   child: Icon(iconoDeporte(t['deporte'] as String? ?? 'futbol')),
                 ),
-                if (organizo)
-                  PopupMenuButton<String>(
+                PopupMenuButton<String>(
                     onSelected: (v) async {
-                      if (v == 'terminar' || v == 'reabrir') {
+                      if (v == 'personas') {
+                        Navigator.of(context).push(MaterialPageRoute(builder: (_) => TorneoPersonasScreen(torneoId: id)));
+                      } else if (v == 'enlace') {
+                        await compartirEnlaceTorneo(context, ref, id, t);
+                      } else if (v == 'salir') {
+                        if (!await confirmar(context, 'Salir del torneo', 'Dejarás de verlo y de recibir sus avisos.', accion: 'Salir')) return;
+                        if (!context.mounted) return;
+                        if (await ejecutar(context, () => TorneosRepo.dejar(id))) {
+                          ref.invalidate(misTorneosProvider);
+                          if (context.mounted) context.pop();
+                        }
+                      } else if (v == 'terminar' || v == 'reabrir') {
                         await ejecutar(context, () => TorneosRepo.editar(id, {'estado': v == 'terminar' ? 'terminado' : 'en_curso'}));
                         ref.invalidate(torneoProvider(id));
                       } else if (v == 'temporada') {
@@ -93,13 +109,17 @@ class TorneoScreen extends ConsumerWidget {
                       }
                     },
                     itemBuilder: (_) => [
-                      if (t['estado'] == 'en_curso') PopupMenuItem(value: 'terminar', child: Text(tr('Dar por terminado'))),
-                      if (t['estado'] == 'terminado') PopupMenuItem(value: 'reabrir', child: Text(tr('Reabrir'))),
-                      if (t['formato'] != 'eliminatoria' && partidos.any((p) => p['fase'] == 'liga'))
+                      if (organizo) PopupMenuItem(value: 'personas', child: Text(tr('Personas del torneo'))),
+                      if (organizo || t['publico'] == true) PopupMenuItem(value: 'enlace', child: Text(tr('Enlace público'))),
+                      if (organizo && t['estado'] == 'en_curso') PopupMenuItem(value: 'terminar', child: Text(tr('Dar por terminado'))),
+                      if (organizo && t['estado'] == 'terminado') PopupMenuItem(value: 'reabrir', child: Text(tr('Reabrir'))),
+                      if (organizo && t['formato'] != 'eliminatoria' && partidos.any((p) => p['fase'] == 'liga'))
                         PopupMenuItem(
                             value: 'temporada',
                             child: Text(tr(t['formato'] == 'liga' ? 'Nueva temporada (ascensos y descensos)' : 'Nueva edición'))),
-                      PopupMenuItem(value: 'borrar', child: Text(tr('Borrar el torneo'))),
+                      if (t['principal'] == true) PopupMenuItem(value: 'borrar', child: Text(tr('Borrar el torneo'))),
+                      if (rol == 'espectador' || rol == 'arbitro' || rol == 'juez' || rol == 'coorganizador')
+                        PopupMenuItem(value: 'salir', child: Text(tr('Salir del torneo'))),
                     ],
                   ),
               ],
@@ -847,11 +867,20 @@ class _PartidoSheet extends ConsumerWidget {
             label: Text(trf('Goles de {e}', {'e': visitante})),
             onPressed: () => editarGoles(partido['visitante'] as String, visitante),
           ),
-        if (organizo) ...[
+        if (partido['arbitro_nombre'] != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              Icon(Icons.sports, size: 18, color: cs.onSurfaceVariant),
+              const SizedBox(width: 6),
+              Text(trf('Árbitro: {n}', {'n': partido['arbitro_nombre']}), style: t.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),
+            ]),
+          ),
+        if (organizo || partido['puedo_resultado'] == true) ...[
           const SizedBox(height: 4),
           FilledButton.icon(
             icon: const Icon(Icons.scoreboard_outlined),
-            label: const Tx('Resultado, fecha y campo'),
+            label: Tx(organizo ? 'Resultado, fecha y campo' : 'Apuntar el resultado'),
             onPressed: () async {
               final ok = await showModalBottomSheet<bool>(
                 context: context,
@@ -859,6 +888,11 @@ class _PartidoSheet extends ConsumerWidget {
                 showDragHandle: true,
                 builder: (_) => _EditarPartido(
                   partido: partido,
+                  organizo: organizo,
+                  personas: [
+                    for (final x in _l(torneo['_personas']))
+                      if (x['rol'] != 'espectador') x,
+                  ],
                   local: local,
                   visitante: visitante,
                   penaltis: partido['fase'] == 'playoff' &&
@@ -1381,8 +1415,18 @@ class _GenerarCalendarioState extends State<_GenerarCalendario> {
 }
 
 class _EditarPartido extends StatefulWidget {
-  const _EditarPartido({required this.partido, required this.local, required this.visitante, this.penaltis = false});
+  const _EditarPartido(
+      {required this.partido,
+      required this.local,
+      required this.visitante,
+      this.penaltis = false,
+      this.organizo = true,
+      this.personas = const []});
   final Map<String, dynamic> partido;
+
+  /// Solo la organización cambia fecha, campo y árbitro; el árbitro apunta el resultado.
+  final bool organizo;
+  final List<Map<String, dynamic>> personas;
   final String local, visitante;
 
   /// Último partido de una llave de playoff: puede acabar en penaltis.
@@ -1487,6 +1531,27 @@ class _EditarPartidoState extends State<_EditarPartido> {
             },
             child: const Tx('Quitar el resultado'),
           ),
+        if (widget.organizo) ...[
+        const Divider(height: 28),
+        Text(tr('Árbitro'), style: t.titleMedium),
+        const SizedBox(height: 6),
+        DropdownButtonFormField<String?>(
+          value: widget.partido['arbitro'] as String?,
+          isExpanded: true,
+          decoration: InputDecoration(
+              helperText: tr(widget.personas.isEmpty
+                  ? 'Pasa el código de árbitros desde «Personas del torneo»'
+                  : 'Si hay árbitro, solo él y la organización apuntan el resultado')),
+          items: [
+            DropdownMenuItem(value: null, child: Text(tr('Sin árbitro asignado'))),
+            for (final x in widget.personas)
+              DropdownMenuItem(
+                  value: x['perfil'] as String, child: Text('${x['nombre']} · ${tr(nombreRolTorneo(x['rol'] as String?))}')),
+          ],
+          onChanged: (v) async {
+            if (await ejecutar(context, () => TorneosRepo.asignarArbitro(id, v)) && context.mounted) Navigator.pop(context, true);
+          },
+        ),
         const Divider(height: 28),
         Text(tr('Fecha y campo'), style: t.titleMedium),
         ListTile(
@@ -1517,6 +1582,7 @@ class _EditarPartidoState extends State<_EditarPartido> {
           },
           child: const Tx('Guardar fecha y campo'),
         ),
+        ],
       ]),
     );
   }

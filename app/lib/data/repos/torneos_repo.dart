@@ -87,7 +87,43 @@ class TorneosRepo {
       sb.rpc('torneo_editar', params: {'p_torneo': torneoId, 'p': cambios});
 
   static Future<void> borrar(String torneoId) => sb.rpc('torneo_borrar', params: {'p_torneo': torneoId});
+
+  // 0108: personas, árbitros, espectadores y enlace público
+  static Future<String> unirse(String codigo) async => await sb.rpc('unirse_torneo', params: {'p_codigo': codigo}) as String;
+
+  static Future<void> accionPersona(String torneoId, String perfilId, String accion) => sb.rpc('torneo_persona_accion',
+      params: {'p_torneo': torneoId, 'p_perfil': perfilId, 'p_accion': accion});
+
+  static Future<void> dejar(String torneoId) => sb.rpc('dejar_torneo', params: {'p_torneo': torneoId});
+
+  static Future<void> asignarArbitro(String partidoId, String? perfilId) =>
+      sb.rpc('torneo_asignar_arbitro', params: {'p_partido': partidoId, 'p_perfil': perfilId});
+
+  static Future<Map<String, dynamic>> compartir(String torneoId, {bool? publico, bool? espectadores, bool nuevoCodigo = false}) async =>
+      _m(await sb.rpc('torneo_compartir', params: {
+        'p_torneo': torneoId,
+        'p_publico': publico,
+        'p_espectadores': espectadores,
+        'p_nuevo_codigo': nuevoCodigo,
+      }));
+
+  /// Sin sesión: lo que enseña el enlace público.
+  static Future<Map<String, dynamic>> publico(String token) async =>
+      _m(await sb.rpc('torneo_publico', params: {'p_token': token}));
 }
+
+String enlacePublicoTorneo(String token) => 'https://www.pachangafantasy.com/t/$token';
+
+String nombreRolTorneo(String? r) => switch (r) {
+      'organizador' => 'Organizador',
+      'coorganizador' => 'Co-organizador',
+      'arbitro' => 'Árbitro',
+      'juez' => 'Juez',
+      'delegado' => 'Delegado',
+      'jugador' => 'Jugador',
+      'espectador' => 'Espectador',
+      _ => '',
+    };
 
 final misTorneosProvider = FutureProvider.autoDispose((ref) => TorneosRepo.mios());
 final torneoProvider = FutureProvider.autoDispose.family<Map<String, dynamic>, String>((ref, id) => TorneosRepo.detalle(id));
@@ -95,5 +131,7 @@ final clasificacionTorneoProvider =
     FutureProvider.autoDispose.family<List<Map<String, dynamic>>, String>((ref, d) => TorneosRepo.clasificacion(d));
 final jugadoresTorneoProvider =
     FutureProvider.autoDispose.family<List<Map<String, dynamic>>, String>((ref, id) => TorneosRepo.jugadores(id));
+final torneoPublicoProvider =
+    FutureProvider.autoDispose.family<Map<String, dynamic>, String>((ref, t) => TorneosRepo.publico(t));
 final golesPartidoTorneoProvider =
     FutureProvider.autoDispose.family<Map<String, dynamic>, String>((ref, id) => TorneosRepo.golesPartido(id));

@@ -25,6 +25,7 @@ const _categorias = <(String, IconData, String, String)>[
   ('pagos', Icons.payments_outlined, 'Pagos', 'Avisos de pago y deudas'),
   ('fantasy', Icons.shield_outlined, 'Fantasy', 'Ofertas, subastas, cláusulas y alineación'),
   ('porra', Icons.casino_outlined, 'Porra', 'Apuestas y premios'),
+  ('torneos', Icons.emoji_events_outlined, 'Torneos', 'Equipo aceptado, calendario, el día antes, resultados y rondas'),
   ('logros', Icons.workspace_premium_outlined, 'Logros', 'Medallas que consigues'),
   ('otros', Icons.notifications_none, 'Otros', 'Votaciones de la liga y novedades'),
 ];

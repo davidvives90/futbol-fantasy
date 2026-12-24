@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pachanga Fantasy</title>
+  <meta name="robots" content="noindex">
+  <link rel="icon" type="image/png" href="/favicon.png">
+  <link rel="stylesheet" href="/estilos.css">
+  <script src="/i18n.js"></script>
+  <script>
+    // /t/<enlace> → el torneo público en la web, sin cuenta
+    var c = decodeURIComponent((location.pathname.split('/')[2] || '').trim());
+    if (c) location.replace('/app/#/ver-torneo?c=' + encodeURIComponent(c.toLowerCase()));
+  </script>
+</head>
+<body>
+<section class="heroe simple"><div class="contenedor"><div>
+  <h1>Torneo</h1>
+  <p>Abriendo el torneo…</p>
+</div></div></section>
+</body>
+</html>

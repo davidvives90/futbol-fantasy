@@ -55,6 +55,7 @@ import 'supabase.dart';
 import '../features/privacidad/consentimiento.dart';
 import '../features/liga/importar_historial_screen.dart';
 import '../features/liga/marca_liga_screen.dart';
+import '../features/torneos/torneo_publico_screen.dart';
 import '../features/torneos/torneos_screen.dart';
 import '../features/buscar/buscar_screen.dart';
 import '../features/buscar/disponible_screen.dart';
@@ -111,7 +112,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         ref.read(invitacionPendienteProvider.notifier).state = codigo;
       }
       // 0084: entrar o votar con un enlace no necesita sesión
-      if (state.matchedLocation == '/entrar' || state.matchedLocation == '/votar') return null;
+      if (state.matchedLocation == '/entrar' || state.matchedLocation == '/votar' || state.matchedLocation == '/ver-torneo') return null;
       if (!logueado) return enLogin ? null : '/login';
       if (enLogin) return '/partidos';
       return null;
@@ -128,6 +129,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/liga/espectadores', builder: (_, __) => const EspectadoresScreen()),
       GoRoute(path: '/liga/jugadores', builder: (_, __) => const JugadoresLigaScreen()),
       GoRoute(path: '/liga/normas', builder: (_, __) => const NormasLigaScreen()),
+      GoRoute(path: '/ver-torneo', builder: (_, s) => TorneoPublicoScreen(token: s.uri.queryParameters['c'] ?? '')),
       GoRoute(path: '/torneos', builder: (_, __) => const TorneosScreen()),
       GoRoute(path: '/buscar-juego', builder: (_, __) => const BuscarScreen()),
       GoRoute(path: '/disponible', builder: (_, __) => const DisponibleScreen()),

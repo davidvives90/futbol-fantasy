@@ -77,7 +77,9 @@ class TorneosScreen extends ConsumerWidget {
                           title: Text(x['nombre'] as String, style: t.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
                           subtitle: Text([
                             trf('{n} equipos', {'n': x['equipos']}),
-                            if (x['organizo'] == true) tr('Organizas tú'),
+                            if (x['rol'] == 'organizador') tr('Organizas tú')
+                            else if (x['rol'] != null && x['rol'] != 'delegado' && x['rol'] != 'jugador')
+                              tr(nombreRolTorneo(x['rol'] as String?)),
                             if (x['mi_equipo'] != null) x['mi_equipo'] as String,
                             tr(estadoTorneo(x['estado'] as String?)),
                           ].join(' · ')),
@@ -128,13 +130,36 @@ Future<void> entrarConCodigo(BuildContext context, WidgetRef ref) async {
     context.push('/torneos/${i['id']}');
     return;
   }
-  final elegido = await showModalBottomSheet<({String? liga, String? nombre})>(
+  // 0108: el código de árbitros y jueces
+  if (i['tipo'] == 'staff') {
+    if (!await confirmar(context, i['nombre'] as String,
+        'Entras como árbitro: podrás apuntar resultados y actas de los partidos. La organización puede hacerte juez o co-organizador.',
+        accion: 'Entrar como árbitro')) {
+      return;
+    }
+    if (!context.mounted) return;
+    String? id;
+    if (await ejecutar(context, () async => id = await TorneosRepo.unirse(codigo.trim())) && context.mounted && id != null) {
+      ref.invalidate(misTorneosProvider);
+      context.push('/torneos/$id');
+    }
+    return;
+  }
+  final elegido = await showModalBottomSheet<({String? liga, String? nombre, bool seguir})>(
     context: context,
     isScrollControlled: true,
     showDragHandle: true,
     builder: (c) => _Inscribirse(info: i),
   );
   if (elegido == null || !context.mounted) return;
+  if (elegido.seguir) {
+    String? id;
+    if (await ejecutar(context, () async => id = await TorneosRepo.unirse(codigo.trim())) && context.mounted && id != null) {
+      ref.invalidate(misTorneosProvider);
+      context.push('/torneos/$id');
+    }
+    return;
+  }
   final ok = await ejecutar(context, () => TorneosRepo.inscribir(codigo.trim(), nombre: elegido.nombre, ligaId: elegido.liga),
       ok: tr('Inscripción enviada: el organizador tiene que aceptarla'));
   if (ok) ref.invalidate(misTorneosProvider);
@@ -192,7 +217,7 @@ class _InscribirseState extends State<_Inscribirse> {
                   leading: const Icon(Icons.groups_outlined),
                   title: Text(l['nombre'] as String),
                   trailing: FilledButton(
-                    onPressed: () => Navigator.pop(context, (liga: l['id'] as String, nombre: null)),
+                    onPressed: () => Navigator.pop(context, (liga: l['id'] as String, nombre: null, seguir: false)),
                     child: const Tx('Inscribir'),
                   ),
                 ),
@@ -210,9 +235,22 @@ class _InscribirseState extends State<_Inscribirse> {
           FilledButton.tonal(
             onPressed: () {
               if (_nombre.text.trim().length < 2) return;
-              Navigator.pop(context, (liga: null, nombre: _nombre.text.trim()));
+              Navigator.pop(context, (liga: null, nombre: _nombre.text.trim(), seguir: false));
             },
             child: const Tx('Inscribir equipo'),
+          ),
+        ],
+        if (i['puedo_seguir'] == true) ...[
+          const Divider(height: 32),
+          Text(tr('Seguirlo como espectador'), style: t.titleSmall),
+          const SizedBox(height: 4),
+          Text(tr('Ves resultados y clasificación, te llegan los avisos y juegas al Fantasy del torneo.'),
+              style: t.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            icon: const Icon(Icons.visibility_outlined),
+            label: const Tx('Seguir como espectador'),
+            onPressed: () => Navigator.pop(context, (liga: null, nombre: null, seguir: true)),
           ),
         ],
       ]),
