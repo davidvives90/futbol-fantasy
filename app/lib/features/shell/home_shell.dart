@@ -184,7 +184,15 @@ class LigaAppBar extends ConsumerWidget implements PreferredSizeWidget {
         : bottom;
 
     return AppBar(
-      title: titulo != null ? Text(titulo!, overflow: TextOverflow.ellipsis) : null,
+      title: titulo == null
+          ? null
+          // «Buenos días,» arriba y el nombre debajo: en una línea no cabía el nombre
+          : titulo!.contains('\n')
+              ? Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                  Text(titulo!.split('\n').first, maxLines: 1, style: Theme.of(context).textTheme.bodySmall),
+                  Text(titulo!.split('\n').last, maxLines: 1, overflow: TextOverflow.ellipsis),
+                ])
+              : Text(titulo!, overflow: TextOverflow.ellipsis),
       actions: [
         ...?actions,
         // 0069: buscador global

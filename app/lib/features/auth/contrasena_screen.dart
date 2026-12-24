@@ -79,7 +79,7 @@ class _ContrasenaScreenState extends State<ContrasenaScreen> {
           obscureText: !_ver,
           autofillHints: const [AutofillHints.newPassword],
           decoration: InputDecoration(
-            labelText: tr('Contraseña nueva (mínimo 8 caracteres)'),
+            labelText: tr('Contraseña (mínimo 8)'),
             suffixIcon: IconButton(tooltip: tr('Mostrar u ocultar'), 
               icon: Icon(_ver ? Icons.visibility_off_outlined : Icons.visibility_outlined),
               onPressed: () => setState(() => _ver = !_ver),

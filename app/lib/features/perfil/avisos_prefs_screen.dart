@@ -78,7 +78,7 @@ class _AvisosPrefsScreenState extends State<AvisosPrefsScreen> {
               for (final (id, icono, titulo, sub) in _categorias) ...[
                 Opcion(icono: icono, titulo: titulo, texto: sub),
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(72, 0, 16, 12),
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
                   child: SegmentedButton<String>(
                     showSelectedIcon: false,
                     segments: [

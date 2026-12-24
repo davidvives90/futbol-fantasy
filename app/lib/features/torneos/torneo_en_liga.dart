@@ -158,7 +158,7 @@ class BotonesVoyTorneo extends StatelessWidget {
       final (fondo, letra) = !va
           ? (colorNoVoy, textoNoVoy)
           : elegido
-              ? (AppColores.of(context).exito, Colors.white)
+              ? (AppColores.of(context).exito, textoSobre(AppColores.of(context).exito))
               : sobreOscuro
                   ? (cs.onPrimary, cs.primary)
                   : (cs.primary, cs.onPrimary);

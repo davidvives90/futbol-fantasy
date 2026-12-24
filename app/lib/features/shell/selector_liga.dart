@@ -167,6 +167,15 @@ class BarraAccionesInicio extends ConsumerWidget {
                     ),
                   ]),
                 ),
+                // Crear partido (admin): aquí y no flotando, que tapaba «No voy»
+                if (ref.watch(ligaActualProvider)?.soyAdmin ?? false) ...[
+                  IconButton.filled(
+                    tooltip: tr('Nuevo partido'),
+                    icon: const Icon(Icons.add),
+                    onPressed: () => context.push('/partidos/nuevo'),
+                  ),
+                  const SizedBox(width: 6),
+                ],
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                   decoration: BoxDecoration(color: cs.primaryContainer, borderRadius: BorderRadius.circular(12)),
@@ -235,7 +244,7 @@ class _SelectorLigaDeslizableState extends ConsumerState<SelectorLigaDeslizable>
     Widget tarjeta({required Widget icono, required String arriba, required String nombre, Gradient? degradado}) => Padding(
           padding: const EdgeInsets.symmetric(horizontal: 5),
           child: Material(
-            color: cs.primary,
+            color: fondoDestacado(cs),
             borderRadius: BorderRadius.circular(20),
             clipBehavior: Clip.antiAlias,
             child: InkWell(
@@ -252,14 +261,14 @@ class _SelectorLigaDeslizableState extends ConsumerState<SelectorLigaDeslizable>
                       Text(arriba.toUpperCase(),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: t.labelSmall?.copyWith(color: cs.onPrimary.withValues(alpha: 0.8), letterSpacing: 0.5)),
+                          style: t.labelSmall?.copyWith(color: Colors.white.withValues(alpha: 0.8), letterSpacing: 0.5)),
                       Text(nombre,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: t.titleLarge?.copyWith(color: cs.onPrimary, fontWeight: FontWeight.w800)),
+                          style: t.titleLarge?.copyWith(color: Colors.white, fontWeight: FontWeight.w800)),
                     ]),
                   ),
-                  Icon(Icons.unfold_more, color: cs.onPrimary.withValues(alpha: 0.7)),
+                  Icon(Icons.unfold_more, color: Colors.white.withValues(alpha: 0.7)),
                 ]),
               ),
             ),
@@ -288,10 +297,10 @@ class _SelectorLigaDeslizableState extends ConsumerState<SelectorLigaDeslizable>
               if (widget.conTodas && i == 0) {
                 return tarjeta(
                   icono: CircleAvatar(
-                      radius: 18, backgroundColor: cs.onPrimary.withValues(alpha: 0.15), child: Icon(Icons.layers, color: cs.onPrimary)),
+                      radius: 18, backgroundColor: Colors.white.withValues(alpha: 0.15), child: Icon(Icons.layers, color: Colors.white)),
                   arriba: trf('{n} ligas', {'n': ligas.length}),
                   nombre: tr('Todas tus ligas'),
-                  degradado: LinearGradient(colors: [cs.primary, Color.lerp(cs.primary, Colors.white, 0.18)!]),
+                  degradado: LinearGradient(colors: [fondoDestacado(cs), Color.lerp(fondoDestacado(cs), Colors.white, 0.18)!]),
                 );
               }
               final l = ligas[i - (widget.conTodas ? 1 : 0)].liga;

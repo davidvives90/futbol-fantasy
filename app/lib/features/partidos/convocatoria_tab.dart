@@ -446,7 +446,7 @@ class _MiRespuestaState extends State<_MiRespuesta> {
     final cs = Theme.of(context).colorScheme;
     final (color, sobre, icono, titulo, sub) = switch (a) {
       EstadoInscripcion.confirmado =>
-        (AppColores.of(context).exito, Colors.white, Icons.check, tr('Vas'), tr('Te avisamos si cambia algo')),
+        (AppColores.of(context).exito, textoSobre(AppColores.of(context).exito), Icons.check, tr('Vas'), tr('Te avisamos si cambia algo')),
       EstadoInscripcion.espera => (
           cs.primary,
           cs.onPrimary,

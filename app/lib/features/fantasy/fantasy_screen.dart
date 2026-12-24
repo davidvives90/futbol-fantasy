@@ -38,8 +38,8 @@ class FantasyScreen extends ConsumerWidget {
       child: Scaffold(
         appBar: LigaAppBar(
           actions: const [BotonGuia('fantasy')],
-          bottom: TabBar(tabs: [
-            Tab(icon: const GuiaObjetivo(id: 'fantasy.equipo', child: Icon(Icons.shield_outlined)), text: tr('Mi equipo')),
+          bottom: TabBar(labelPadding: const EdgeInsets.symmetric(horizontal: 2), tabs: [
+            Tab(icon: const GuiaObjetivo(id: 'fantasy.equipo', child: Icon(Icons.shield_outlined)), child: FittedBox(fit: BoxFit.scaleDown, child: Text(tr('Mi equipo')))),
             Tab(
               icon: GuiaObjetivo(
                 id: 'fantasy.mercado',
@@ -49,10 +49,10 @@ class FantasyScreen extends ConsumerWidget {
                   child: const Icon(Icons.storefront_outlined),
                 ),
               ),
-              text: tr('Mercado'),
+              child: FittedBox(fit: BoxFit.scaleDown, child: Text(tr('Mercado'))),
             ),
-            Tab(icon: const GuiaObjetivo(id: 'fantasy.actividad', child: Icon(Icons.history)), text: tr('Actividad')),
-            Tab(icon: const GuiaObjetivo(id: 'fantasy.clasificacion', child: Icon(Icons.emoji_events_outlined)), text: tr('Clasificación')),
+            Tab(icon: const GuiaObjetivo(id: 'fantasy.actividad', child: Icon(Icons.history)), child: FittedBox(fit: BoxFit.scaleDown, child: Text(tr('Actividad')))),
+            Tab(icon: const GuiaObjetivo(id: 'fantasy.clasificacion', child: Icon(Icons.emoji_events_outlined)), child: FittedBox(fit: BoxFit.scaleDown, child: Text(tr('Clasificación')))),
           ]),
         ),
         body: Column(children: [

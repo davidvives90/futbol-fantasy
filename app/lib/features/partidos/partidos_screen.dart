@@ -68,7 +68,7 @@ class _PartidosScreenState extends ConsumerState<PartidosScreen> {
   String _saludo(MiLiga mi) {
     final h = DateTime.now().hour;
     final s = tr(h < 6 ? 'Buenas noches' : (h < 14 ? 'Buenos días' : (h < 21 ? 'Buenas tardes' : 'Buenas noches')));
-    return '$s, ${mi.yo.nombre.split(' ').first}';
+    return '$s,\n${mi.yo.nombre.split(' ').first}';
   }
 
   @override
@@ -86,15 +86,6 @@ class _PartidosScreenState extends ConsumerState<PartidosScreen> {
       child: Scaffold(
       // Inicio es de todas mis ligas: sin selector de liga arriba, solo el saludo
       appBar: LigaAppBar(titulo: _saludo(mi), actions: const [BotonGuia('inicio')]),
-      floatingActionButton: mi.soyAdmin
-          ? FloatingActionButton.extended(
-              onPressed: () => context.push('/partidos/nuevo'),
-              isExtended: false, // solo «+»: así no tapa los botones de las tarjetas
-              tooltip: tr('Nuevo partido'),
-              icon: const Icon(Icons.add),
-              label: const Tx('Nuevo partido'),
-            )
-          : null,
       // Abajo: buscar partido, crear liga, entrar con código… (las ligas se cambian con los chips de arriba)
       bottomNavigationBar: const BarraAccionesInicio(),
       body: RefreshIndicator(
@@ -121,8 +112,7 @@ class _PartidosScreenState extends ConsumerState<PartidosScreen> {
             // Con una sola liga no hay selector: siempre es esa liga
             final filtro = ligas.length > 1 ? ref.watch(inicioLigaProvider) : mi.liga.id;
             final unaLiga = filtro != null;
-            // 0069: hueco abajo para que el botón «+» nunca tape el contador (10/10) de la última tarjeta
-            return ListView(padding: EdgeInsets.only(bottom: 140 + MediaQuery.paddingOf(context).bottom), children: [
+            return ListView(padding: EdgeInsets.only(bottom: 32 + MediaQuery.paddingOf(context).bottom), children: [
               if (ligas.length > 1) _SelectorLigaInicio(ligas: ligas, filtro: filtro),
               if (unaLiga) PrimerosPasos(mi: mi),
               // Lo urgente arriba; luego mis partidos (de todas mis ligas o de la elegida)

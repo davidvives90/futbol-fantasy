@@ -62,6 +62,7 @@ class _GalaScreenState extends ConsumerState<GalaScreen> {
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         foregroundColor: Colors.white,
+        titleTextStyle: Theme.of(context).appBarTheme.titleTextStyle?.copyWith(color: Colors.white),
         title: const Tx('Gala de la temporada'),
         actions: [
           if (datos.valueOrNull != null)

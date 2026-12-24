@@ -201,9 +201,14 @@ class RevisionTab extends ConsumerWidget {
               for (final e in encuentros)
                 ListTile(
                   dense: true,
-                  title: Text('${nombreEquipo(context, e.equipoLocal)} ${e.golesLocal} - ${e.golesVisitante} ${nombreEquipo(context, e.equipoVisitante)}'),
-                  subtitle: e.confianza == null ? null : Text('Coincidencia ${e.confianza!.round()} %'),
-                  trailing: e.enDisputa
+                  title: Text(
+                      '${nombreEquipo(context, e.equipoLocal)} ${e.conResultado ? '${e.golesLocal} - ${e.golesVisitante}' : '–'} ${nombreEquipo(context, e.equipoVisitante)}'),
+                  subtitle: !e.conResultado
+                      ? Text(tr('Aún sin resultado: sale al cerrar el plazo'))
+                      : e.confianza == null ? null : Text('Coincidencia ${e.confianza!.round()} %'),
+                  trailing: !e.conResultado
+                      ? Icon(Icons.hourglass_empty, color: Theme.of(context).colorScheme.outline)
+                      : e.enDisputa
                       ? Icon(Icons.warning_amber, color: AppColores.of(context).aviso)
                       : Icon(Icons.check, color: AppColores.of(context).exito),
                 ),
@@ -211,9 +216,11 @@ class RevisionTab extends ConsumerWidget {
             const SizedBox(height: 16),
             Text(trf('Por confirmar ({n})', {'n': pendientes.length}), style: Theme.of(context).textTheme.titleSmall),
             if (pendientes.isEmpty)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 12),
-                child: Tx('Nada que confirmar: todo está claro.'),
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                child: Tx(encuentros.any((e) => !e.conResultado)
+                    ? 'Si algo no cuadra, saldrá aquí al cerrar el plazo.'
+                    : 'Nada que confirmar: todo está claro.'),
               ),
             // Un toque: aceptar lo más probable en todo lo que está en conflicto
             if (pendientes.any((d) => d.tipo != 'descuadre'))

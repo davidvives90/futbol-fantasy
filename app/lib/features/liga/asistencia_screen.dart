@@ -106,6 +106,7 @@ class AsistenciaScreen extends ConsumerWidget {
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
                 child: SegmentedButton<int>(
+                  showSelectedIcon: false,
                   segments: [
                     ButtonSegment(value: 12, label: Text(trf('Últimos {n}', {'n': 12}))),
                     ButtonSegment(value: 26, label: Text(trf('Últimos {n}', {'n': 26}))),
@@ -146,6 +147,7 @@ class AsistenciaScreen extends ConsumerWidget {
                       Expanded(
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                           Row(children: [
+                            Expanded(child: Row(children: [
                             Flexible(
                               child: Text(miembros[f['miembro_id']]?.nombre ?? '…',
                                   overflow: TextOverflow.ellipsis, style: t.titleSmall),
@@ -166,7 +168,8 @@ class AsistenciaScreen extends ConsumerWidget {
                                   ),
                                 ),
                               ),
-                            const Spacer(),
+                            ])),
+                            const SizedBox(width: 8),
                             Text(f['pct'] == null ? '—' : '${f['pct']} %', style: t.labelLarge),
                           ]),
                           const SizedBox(height: 4),

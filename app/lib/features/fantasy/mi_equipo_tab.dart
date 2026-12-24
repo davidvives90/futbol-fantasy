@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/theme.dart';
 import '../../core/idioma.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -204,7 +205,7 @@ class _Cabecera extends StatelessWidget {
         );
     return Container(
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 18),
-      decoration: BoxDecoration(color: cs.primary, borderRadius: BorderRadius.circular(24)),
+      decoration: BoxDecoration(color: fondoDestacado(cs), borderRadius: BorderRadius.circular(24)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(tr('Puntos de la temporada').toUpperCase(),
             style: t.labelMedium?.copyWith(color: suave, letterSpacing: 0.8, fontWeight: FontWeight.w700)),

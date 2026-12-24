@@ -46,3 +46,32 @@ jobs:
       - name: Análisis (solo errores)
         run: flutter analyze --no-fatal-infos --no-fatal-warnings
       - run: flutter build apk --release --dart-define=SUPABASE_URL=https://example.supabase.co --dart-define=SUPABASE_ANON_KEY=x
+
+  vista:
+    # Web de prueba para las capturas (herramientas/capturas): va a la rama «vista-previa». No se publica en ninguna web.
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter create . --platforms web --org com.futbolfantasy --project-name futbol_fantasy
+      - run: flutter pub get
+      - run: >
+          flutter build web --release --no-web-resources-cdn --base-href /app/
+          --dart-define=SUPABASE_URL=https://wyybdsxnmxgfntyrzjmq.supabase.co --dart-define=SUPABASE_ANON_KEY=x
+          --dart-define=GOOGLE_LOGIN=true
+      - run: mkdir -p ../sitio && cp -r build/web ../sitio/app
+      - uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: sitio
+          publish_branch: vista-previa
+          force_orphan: true
+          commit_message: Vista ${{ github.sha }}

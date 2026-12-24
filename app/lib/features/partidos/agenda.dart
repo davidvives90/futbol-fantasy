@@ -251,7 +251,7 @@ class TarjetaProximo extends ConsumerWidget {
         );
     final botonPrincipal = FilledButton.styleFrom(
       backgroundColor: blanco,
-      foregroundColor: cs.primary,
+      foregroundColor: fondoDestacado(cs),
       minimumSize: const Size.fromHeight(58),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
       textStyle: t.titleMedium?.copyWith(fontWeight: FontWeight.w800, fontSize: 18),
@@ -307,7 +307,7 @@ class TarjetaProximo extends ConsumerWidget {
       final voy = estado == EstadoInscripcion.confirmado;
       respuesta = Row(children: [
         etiqueta(voy ? Icons.check_circle : Icons.cancel, tr(voy ? 'Vas' : 'No vas'),
-            color: voy ? AppColores.of(context).exito : colorNoVoy, texto: voy ? null : textoNoVoy),
+            color: voy ? AppColores.of(context).exito : colorNoVoy, texto: voy ? textoSobre(AppColores.of(context).exito) : textoNoVoy),
         const Spacer(),
         TextButton(
           style: TextButton.styleFrom(foregroundColor: blanco),
@@ -346,9 +346,9 @@ class TarjetaProximo extends ConsumerWidget {
       child: Container(
         margin: const EdgeInsets.fromLTRB(16, 8, 16, 8),
         decoration: BoxDecoration(
-          color: cs.primary,
+          color: fondoDestacado(cs),
           borderRadius: BorderRadius.circular(28),
-          boxShadow: [BoxShadow(color: cs.primary.withValues(alpha: 0.28), blurRadius: 28, offset: const Offset(0, 12))],
+          boxShadow: [BoxShadow(color: fondoDestacado(cs).withValues(alpha: 0.28), blurRadius: 28, offset: const Offset(0, 12))],
         ),
         child: Material(
           color: Colors.transparent,
@@ -364,7 +364,7 @@ class TarjetaProximo extends ConsumerWidget {
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(
                   (mostrarLiga ? '${tr('Próximo partido')} · ${cita.liga}' : tr('Próximo partido')).toUpperCase(),
-                  maxLines: 1,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: t.labelMedium?.copyWith(color: suave, fontWeight: FontWeight.w700, letterSpacing: 0.8),
                 ),
@@ -525,7 +525,7 @@ class _TarjetaCita extends ConsumerWidget {
                 ? FilledButton.icon(
                     style: FilledButton.styleFrom(
                         backgroundColor: color,
-                        foregroundColor: e == EstadoInscripcion.baja ? textoNoVoy : Colors.white,
+                        foregroundColor: e == EstadoInscripcion.baja ? textoNoVoy : textoSobre(color),
                         padding: EdgeInsets.zero),
                     onPressed: () {},
                     icon: Icon(icono, size: 18),

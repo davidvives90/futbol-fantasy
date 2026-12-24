@@ -71,34 +71,26 @@ class PartidoDetalleScreen extends ConsumerWidget {
         return Scaffold(
           appBar: AppBar(
             title: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(fechaHora(p.fechaHora)),
+              Text(fechaHora(p.fechaHora).split(' · ').first, maxLines: 1, overflow: TextOverflow.ellipsis),
+              // La hora aquí y la fecha arriba: juntas se cortaban. El estado ya se ve en las fases.
               Text(
                   [
-                    p.estado.etiqueta,
+                    fechaHora(p.fechaHora).split(' · ').last,
+                    if (e == EstadoPartido.cancelado) p.estado.etiqueta,
                     if (p.eventoEspecial == 'doble_puntos') tr('⚡ Doble puntuación'),
                     if (p.eventoEspecial == 'goles_dobles') tr('⚽ Goles dobles'),
                   ].join(' · '),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: Theme.of(context).textTheme.bodySmall),
             ]),
             actions: [
-              if (e != EstadoPartido.cancelado)
-                IconButton(
-                  tooltip: tr('Compartir por WhatsApp'),
-                  icon: const Icon(Icons.share_outlined),
-                  onPressed: () => compartirPartido(context, p, mi.liga),
-                ),
               // 3: la gestión del partido, en un único botón solo para el admin
               if (admin) BotonGestionar(onPressed: () => mostrarGestionPartido(context, p)),
               // Lo secundario, en un único menú (calendario, Maps, guía)
               _MasAcciones(partido: p, mi: mi),
             ],
           ),
-          // 0095: modo árbitro el día del partido (y después, para pasar a limpio lo apuntado)
-          floatingActionButton: (e == EstadoPartido.equipos_hechos &&
-                      p.fechaHora.difference(DateTime.now()).inHours < 12) ||
-                  e == EstadoPartido.post_partido
-              ? BotonArbitro(partidoId: p.id)
-              : null,
           body: FasesPartido(
             key: ValueKey('${p.id}-${e.name}'),
             partido: p,
@@ -255,10 +247,12 @@ class _FasesPartidoState extends State<FasesPartido> {
                       size: 18, color: viendo ? cs.onPrimary : (hecho ? cs.onPrimaryContainer : color)),
                 ),
                 const SizedBox(height: 4),
-                Text(tr(_nombres[f]!),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(tr(_nombres[f]!),
                     maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
                     style: t.labelMedium?.copyWith(color: color, fontWeight: viendo || ahora ? FontWeight.w800 : FontWeight.w500)),
+                ),
                 Text(ahora ? tr('Ahora') : (hecho ? tr('Hecho') : (ok ? '' : tr('Pronto'))),
                     style: t.labelSmall?.copyWith(color: ahora ? cs.primary : cs.outline)),
               ]),
@@ -279,7 +273,7 @@ class _FasesPartidoState extends State<FasesPartido> {
                 Expanded(
                   flex: 0,
                   child: Container(
-                    width: 14,
+                    width: widget.porra ? 4 : 14,
                     height: 2,
                     margin: const EdgeInsets.only(bottom: 30),
                     color: f.index <= actual.index && !cancelado ? cs.primary : cs.outlineVariant,
@@ -287,24 +281,55 @@ class _FasesPartidoState extends State<FasesPartido> {
                 ),
               paso(f),
             ],
-            if (widget.porra) ...[
-              const SizedBox(width: 4),
-              Padding(
-                padding: const EdgeInsets.only(bottom: 18),
-                child: FilterChip(
-                  avatar: const Text('🎲'),
-                  label: Text(tr('Porra')),
+            // La porra, como un paso más: el botón de antes dejaba los nombres de las fases sin sitio
+            if (widget.porra)
+              Expanded(
+                child: Semantics(
+                  button: true,
                   selected: _verPorra,
-                  showCheckmark: false,
-                  onSelected: (v) => setState(() => _verPorra = v),
+                  label: tr('Porra'),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(12),
+                    onTap: () => setState(() => _verPorra = !_verPorra),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 6),
+                      child: Column(mainAxisSize: MainAxisSize.min, children: [
+                        Container(
+                          width: 34,
+                          height: 34,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: _verPorra ? cs.primary : cs.surfaceContainer,
+                            border: Border.all(color: _verPorra ? cs.primary : cs.outlineVariant, width: 2),
+                          ),
+                          child: Icon(Icons.casino_outlined, size: 18, color: _verPorra ? cs.onPrimary : cs.onSurface),
+                        ),
+                        const SizedBox(height: 4),
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(tr('Porra'),
+                              maxLines: 1,
+                              style: t.labelMedium?.copyWith(
+                                  color: _verPorra ? cs.primary : cs.onSurface, fontWeight: _verPorra ? FontWeight.w800 : FontWeight.w500)),
+                        ),
+                        Text('', style: t.labelSmall),
+                      ]),
+                    ),
+                  ),
                 ),
               ),
-            ],
           ]),
         ),
       ),
       const Divider(height: 1),
       if (widget.siguientePaso != null) widget.siguientePaso!(_ir),
+      // 0095: modo árbitro el día del partido (y después, para pasar a limpio lo apuntado). En su sitio, no flotando:
+      // tapaba «Enviar» y «Cerrar partido».
+      if (!_verPorra &&
+          ((p.estado == EstadoPartido.equipos_hechos && p.fechaHora.difference(DateTime.now()).inHours < 12) ||
+              p.estado == EstadoPartido.post_partido))
+        BotonArbitro(partidoId: p.id),
       Expanded(
         child: AnimatedSwitcher(
           duration: const Duration(milliseconds: 220),
@@ -331,6 +356,8 @@ class _MasAcciones extends StatelessWidget {
       tooltip: tr('Más'),
       onSelected: (a) {
         switch (a) {
+          case 'compartir':
+            compartirPartido(context, partido, mi.liga);
           case 'calendario':
             anadirAlCalendario(context, partido, mi.liga);
           case 'maps':
@@ -341,6 +368,9 @@ class _MasAcciones extends StatelessWidget {
         }
       },
       itemBuilder: (_) => [
+        if (e != EstadoPartido.cancelado)
+          PopupMenuItem(
+              value: 'compartir', child: ListTile(leading: const Icon(Icons.share_outlined), title: Tx('Compartir por WhatsApp'))),
         if (e.antesDeJugar)
           PopupMenuItem(value: 'calendario', child: ListTile(leading: const Icon(Icons.event_available_outlined), title: Tx('Añadir al calendario'))),
         PopupMenuItem(value: 'maps', child: ListTile(leading: const Icon(Icons.map_outlined), title: Tx('Abrir en Maps'))),

@@ -82,9 +82,7 @@ class _BuscarScreenState extends ConsumerState<BuscarScreen> {
             ),
           ),
           const SizedBox(height: 12),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(children: [
+          Wrap(spacing: 0, crossAxisAlignment: WrapCrossAlignment.center, children: [
               ChoiceChip(label: Text(tr('Partidos')), selected: !_ligas, onSelected: (_) => setState(() => _ligas = false)),
               const SizedBox(width: 8),
               ChoiceChip(label: Text(tr('Ligas abiertas')), selected: _ligas, onSelected: (_) => setState(() => _ligas = true)),
@@ -97,15 +95,14 @@ class _BuscarScreenState extends ConsumerState<BuscarScreen> {
                   DropdownMenuItem<String?>(value: null, child: Text(tr('Todos los deportes'))),
                   for (final d in deportes)
                     DropdownMenuItem<String?>(
-                        value: d.id, child: Row(children: [Icon(d.icono, size: 18), const SizedBox(width: 8), Text(tr(d.nombre))])),
+                        value: d.id, child: Row(mainAxisSize: MainAxisSize.min, children: [Icon(d.icono, size: 18), const SizedBox(width: 8), Text(tr(d.nombre))])),
                 ],
                 onChanged: (v) {
                   setState(() => _deporte = v);
                   _buscar();
                 },
               ),
-            ]),
-          ),
+          ]),
           const SizedBox(height: 8),
           if (_cargando) const Padding(padding: EdgeInsets.all(32), child: Cargando()),
           if (_error != null) Padding(padding: const EdgeInsets.all(16), child: Text(_error!, textAlign: TextAlign.center)),

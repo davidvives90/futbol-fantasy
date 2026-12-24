@@ -297,7 +297,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     textInputAction: _registro ? TextInputAction.next : TextInputAction.done,
                     onSubmitted: (_) => _registro ? null : _entrarConClave(),
                     decoration: InputDecoration(
-                      labelText: tr(_registro ? 'Contraseña nueva (mínimo 8 caracteres)' : 'Contraseña'),
+                      labelText: tr(_registro ? 'Contraseña (mínimo 8)' : 'Contraseña'),
                       prefixIcon: const Icon(Icons.key_outlined),
                       suffixIcon: IconButton(
                         tooltip: tr(_verClave ? 'Ocultar' : 'Mostrar'),

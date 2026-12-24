@@ -268,6 +268,8 @@ class AppTheme {
       ),
       segmentedButtonTheme: SegmentedButtonThemeData(
         style: ButtonStyle(
+          // Menos margen a los lados: «Al momento» o «Avanzado» caben enteros en un móvil pequeño
+          padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 6)),
           minimumSize: const WidgetStatePropertyAll(Size(48, 48)),
           textStyle: WidgetStatePropertyAll(etiqueta),
           shape: WidgetStatePropertyAll(radioBoton),
@@ -538,6 +540,13 @@ class AppButtons {
     );
   }
 }
+
+/// Fondo de las tarjetas destacadas (próximo partido, puntos del Fantasy, selector de liga…), con texto blanco encima.
+/// De día es el color principal; de noche el principal es claro, así que se usa su versión oscura.
+Color fondoDestacado(ColorScheme cs) => cs.brightness == Brightness.dark ? cs.primaryContainer : cs.primary;
+
+/// Texto o icono que se lee sobre [fondo]: blanco sobre oscuro, casi negro sobre claro.
+Color textoSobre(Color fondo) => fondo.computeLuminance() > 0.25 ? const Color(0xFF0F1513) : Colors.white;
 
 /// «No voy»: ámbar (ni rojo, reservado a errores, ni gris, que parece desactivado).
 const colorNoVoy = Color(0xFFF0B429);

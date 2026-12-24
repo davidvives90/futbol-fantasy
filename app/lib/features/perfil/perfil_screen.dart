@@ -106,7 +106,7 @@ class PerfilCuerpo extends ConsumerWidget {
           ListTile(
             leading: CircleAvatar(radius: 8, backgroundColor: colorDeLiga(ligas, l.liga.id)),
             title: Text(l.liga.nombre),
-            subtitle: Text('${l.liga.formato}${l.soyAdmin ? ' · ${tr('Administrador')}' : ''}'),
+            subtitle: Text('${l.liga.esFutbol ? '' : '${tr(nombreDeporte(ref, l.liga.deporte))} · '}${l.liga.formato}${l.soyAdmin ? ' · ${tr('Administrador')}' : ''}'),
             trailing: l.liga.id == mi.liga.id
                 ? Chip(label: Tx('Activa'), visualDensity: VisualDensity.compact)
                 : TextButton(

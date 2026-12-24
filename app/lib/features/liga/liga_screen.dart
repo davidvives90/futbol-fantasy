@@ -334,8 +334,13 @@ class _Datos extends StatelessWidget {
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(l.nombre, style: t.titleLarge?.copyWith(fontWeight: FontWeight.w700), maxLines: 2, overflow: TextOverflow.ellipsis),
                 const SizedBox(height: 2),
-                Text(trf('Fútbol {n} · {p} plazas', {'n': l.jugadoresPorEquipo, 'p': l.plazas}),
-                    style: t.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),
+                Consumer(
+                  builder: (_, ref, __) => Text(
+                      l.esFutbol
+                          ? trf('Fútbol {n} · {p} plazas', {'n': l.jugadoresPorEquipo, 'p': l.plazas})
+                          : '${tr(nombreDeporte(ref, l.deporte))} · ${trf('{p} plazas', {'p': l.plazas})}',
+                      style: t.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),
+                ),
               ]),
             ),
           ]),

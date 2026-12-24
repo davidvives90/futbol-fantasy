@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../core/theme.dart';
 import '../../core/idioma.dart';
 import '../../core/utils.dart';
 import '../../core/ventajas.dart';
@@ -213,7 +214,7 @@ class _EstadoAnuncios extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     final t = Theme.of(context).textTheme;
     final sin = v.sinAnuncios;
-    final color = sin ? const Color(0xFF2E7D32) : cs.primary;
+    final color = sin ? const Color(0xFF2E7D32) : fondoDestacado(cs);
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(

@@ -386,7 +386,8 @@ class Liga {
   final int jugadoresPorEquipo, numEquipos, plazas;
   final bool publica, requiereAprobacion, puntuarPorPosicion;
 
-  String get formato => 'Fútbol $jugadoresPorEquipo · $numEquipos equipos';
+  String get formato =>
+      esFutbol ? 'Fútbol $jugadoresPorEquipo · $numEquipos equipos' : '$jugadoresPorEquipo × $jugadoresPorEquipo · $numEquipos equipos';
 
   factory Liga.fromMap(Map<String, dynamic> m) {
     final jpe = toInt(m['jugadores_por_equipo'], 5);
@@ -917,7 +918,10 @@ class Encuentro {
     required this.golesVisitante,
     this.confianza,
     this.enDisputa = false,
+    this.conResultado = true,
   });
+  /// false: aún no hay resultado cerrado (los goles valen 0 solo de relleno).
+  final bool conResultado;
   final int n, equipoLocal, equipoVisitante, golesLocal, golesVisitante;
   final double? confianza;
   final bool enDisputa;
@@ -930,6 +934,7 @@ class Encuentro {
         golesVisitante: toInt(m['goles_visitante']),
         confianza: toDouble(m['confianza']),
         enDisputa: (m['en_disputa'] ?? false) as bool,
+        conResultado: m['goles_local'] != null && m['goles_visitante'] != null,
       );
 }
 

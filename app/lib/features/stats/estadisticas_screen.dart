@@ -165,7 +165,7 @@ class PanelJugador extends ConsumerWidget {
       Container(
         margin: const EdgeInsets.fromLTRB(16, 4, 16, 12),
         padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 8),
-        decoration: BoxDecoration(color: cs.primary, borderRadius: BorderRadius.circular(24)),
+        decoration: BoxDecoration(color: fondoDestacado(cs), borderRadius: BorderRadius.circular(24)),
         child: Row(children: [
           grande('${r.goles}', uni),
           grande('${r.asistencias}', tr('Asistencias')),
@@ -314,7 +314,7 @@ class _Resultado extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final (fondo, texto, borde) = switch (r) {
-      'G' => (AppColores.of(context).exito, Colors.white, null),
+      'G' => (AppColores.of(context).exito, textoSobre(AppColores.of(context).exito), null),
       'E' => (cs.surfaceContainerHighest, cs.onSurfaceVariant, null),
       _ => (Colors.transparent, cs.onSurfaceVariant, cs.outline),
     };

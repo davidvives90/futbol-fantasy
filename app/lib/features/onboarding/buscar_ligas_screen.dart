@@ -97,7 +97,7 @@ class _BuscarLigasScreenState extends ConsumerState<BuscarLigasScreen> {
                       subtitle: Text([
                         if (l['ciudad'] != null) l['ciudad'],
                         if (l['campo_nombre'] != null) l['campo_nombre'],
-                        'Fútbol ${l['jugadores_por_equipo']}',
+                        '${l['jugadores_por_equipo']} × ${l['jugadores_por_equipo']}',
                         n == 1 ? tr('1 miembro') : trf('{n} miembros', {'n': n}),
                       ].join(' · ')),
                       trailing: yaEstoy

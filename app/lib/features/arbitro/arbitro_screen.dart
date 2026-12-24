@@ -20,7 +20,7 @@ import '../torneos/palabras_torneo.dart' show pedirNumero;
 final arbitroPuedoProvider = FutureProvider.autoDispose.family<bool, String>(
     (ref, id) async => (await sb.rpc('arbitro_puedo', params: {'p_partido': id})) == true);
 
-/// Botón flotante «Modo árbitro» del partido, el día del partido.
+/// Botón «Modo árbitro» del partido, el día del partido.
 class BotonArbitro extends ConsumerWidget {
   const BotonArbitro({super.key, required this.partidoId});
   final String partidoId;
@@ -28,11 +28,16 @@ class BotonArbitro extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     if (ref.watch(arbitroPuedoProvider(partidoId)).valueOrNull != true) return const SizedBox.shrink();
-    return FloatingActionButton.extended(
-      heroTag: 'arbitro',
-      onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => ArbitroScreen(partidoId: partidoId))),
-      icon: const Icon(Icons.sports),
-      label: Text(tr('Modo árbitro')),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+      child: SizedBox(
+        width: double.infinity,
+        child: FilledButton.tonalIcon(
+          onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => ArbitroScreen(partidoId: partidoId))),
+          icon: const Icon(Icons.sports),
+          label: Text(tr('Modo árbitro')),
+        ),
+      ),
     );
   }
 }

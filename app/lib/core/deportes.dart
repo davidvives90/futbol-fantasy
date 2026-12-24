@@ -180,3 +180,7 @@ class CuadriculaDeportes extends ConsumerWidget {
     );
   }
 }
+
+/// Nombre del deporte [id] («Baloncesto»), sin traducir.
+String nombreDeporte(WidgetRef ref, String id) =>
+    (ref.watch(deportesProvider).valueOrNull ?? const <Deporte>[]).where((d) => d.id == id).firstOrNull?.nombre ?? '';

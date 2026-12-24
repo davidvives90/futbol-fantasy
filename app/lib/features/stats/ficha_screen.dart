@@ -314,10 +314,13 @@ class _Dato extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Card(
-        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-          Text(valor, style: Theme.of(context).textTheme.titleLarge),
-          Text(etiqueta, style: Theme.of(context).textTheme.bodySmall),
-        ]),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 6),
+          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+            Text(valor, style: Theme.of(context).textTheme.titleLarge),
+            Text(etiqueta, textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodySmall?.copyWith(height: 1.15)),
+          ]),
+        ),
       );
 }
 

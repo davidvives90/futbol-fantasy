@@ -92,10 +92,10 @@ class SelectorAsistencia extends StatelessWidget {
       ]);
     }
 
-    Widget boton(EstadoInscripcion e, String texto, IconData icono, Color color, {Color sobre = Colors.white}) {
+    Widget boton(EstadoInscripcion e, String texto, IconData icono, Color color, {Color? sobre}) {
       final sel = actual == e;
       final estilo = sel
-          ? FilledButton.styleFrom(backgroundColor: color, foregroundColor: sobre, padding: EdgeInsets.zero)
+          ? FilledButton.styleFrom(backgroundColor: color, foregroundColor: sobre ?? textoSobre(color), padding: EdgeInsets.zero)
           : OutlinedButton.styleFrom(foregroundColor: color, side: BorderSide(color: color.withValues(alpha: 0.5)),
               padding: EdgeInsets.zero);
       final hijo = Column(mainAxisAlignment: MainAxisAlignment.center, children: [

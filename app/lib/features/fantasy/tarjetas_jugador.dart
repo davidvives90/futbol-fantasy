@@ -223,7 +223,7 @@ NivelCarta nivelCarta(ResumenFantasy? r) {
   final m = r?.media ?? 0;
   String? falta(int partidos, double media) {
     final cosas = <String>[
-      if (p < partidos) trf('{n} partidos más', {'n': partidos - p}),
+      if (p < partidos) partidos - p == 1 ? tr('1 partido más') : trf('{n} partidos más', {'n': partidos - p}),
       if (m < media) trf('subir a {m} pts/partido', {'m': media.toStringAsFixed(0)}),
     ];
     return cosas.isEmpty ? null : cosas.join(tr(' y '));
