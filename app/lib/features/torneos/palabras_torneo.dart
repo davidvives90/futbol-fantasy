@@ -61,6 +61,12 @@ class PalabrasTorneo {
   }
 }
 
+String motivoSancion(String? m) => switch (m) {
+      'roja' => 'roja directa',
+      'doble_amarilla' => 'doble amarilla',
+      _ => 'acumulación de amarillas',
+    };
+
 /// «1 partido» · «3 partidos»
 String nPartidos(Object? n) => '$n' == '1' ? tr('1 partido') : trf('{n} partidos', {'n': n ?? 0});
 

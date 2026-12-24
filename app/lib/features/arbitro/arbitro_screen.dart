@@ -10,8 +10,11 @@ import 'package:share_plus/share_plus.dart';
 import '../../core/idioma.dart';
 import '../../core/liga_activa.dart';
 import '../../core/supabase.dart';
+import '../../core/theme.dart';
 import '../../core/utils.dart';
 import '../../data/providers.dart';
+import '../../data/repos/torneos_repo.dart';
+import '../torneos/palabras_torneo.dart' show pedirNumero;
 
 /// 0095: ¿puedo arbitrar este partido? (admin, árbitro designado o quien rellena el acta)
 final arbitroPuedoProvider = FutureProvider.autoDispose.family<bool, String>(
@@ -115,13 +118,53 @@ class _ArbitroScreenState extends ConsumerState<ArbitroScreen> {
         ),
       );
 
+  /// 0113: jugadores de [equipo] para elegir. En torneo, sin los ya expulsados y con «Otro jugador» para escribir su nombre.
+  List<(String, String, IconData?)> _opciones(int equipo, IconData icono, {String? menos}) => [
+        for (final j in s.datos!.de(equipo))
+          if (j.id != menos && !(s.datos!.torneo && s.expulsados.contains(j.id))) (j.id, j.etiqueta, icono),
+        if (s.datos!.torneo) ('_otro', tr('Otro jugador (nombre)'), Icons.person_add_alt),
+      ];
+
+  /// Si se eligió «Otro jugador», pide el nombre y devuelve su id («n:Nombre»). Null si se cancela.
+  Future<String?> _resolver(String id, int equipo) async {
+    if (id != '_otro') return id;
+    final c = TextEditingController();
+    final n = await showDialog<String>(
+      context: context,
+      builder: (x) => AlertDialog(
+        title: const Tx('Otro jugador (nombre)'),
+        content: TextField(
+            controller: c,
+            autofocus: true,
+            maxLength: 40,
+            textCapitalization: TextCapitalization.words,
+            onSubmitted: (v) => Navigator.pop(x, v)),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(x), child: const Tx('Cancelar')),
+          FilledButton(onPressed: () => Navigator.pop(x, c.text), child: const Tx('Aceptar')),
+        ],
+      ),
+    );
+    if (n == null || n.trim().isEmpty) return null;
+    final nombre = n.trim(), d = s.datos!;
+    final sancionado = d.sancionados.any((x) => x.$2 == equipo && x.$1.toLowerCase() == nombre.toLowerCase());
+    if (sancionado) {
+      if (mounted) mostrarError(context, trf('{n} está sancionado y no puede jugar', {'n': nombre}));
+      return null;
+    }
+    final ya = d.de(equipo).where((j) => j.nombre.toLowerCase() == nombre.toLowerCase()).firstOrNull;
+    if (ya != null) return ya.id;
+    d.jugadores.add(JugadorArbitro('n:$nombre', nombre, null, equipo));
+    return 'n:$nombre';
+  }
+
   Future<void> _gol(int equipo) async {
     final d = s.datos!;
     final e = s.actual!;
     final rival = e.local == equipo ? e.visitante : e.local;
     final nombre = d.equipo(equipo).nombre;
     final r = await _elegir(trf('Gol de {e}: ¿quién marcó?', {'e': nombre}), [
-      for (final j in d.de(equipo)) (j.id, j.etiqueta, Icons.sports_soccer),
+      ..._opciones(equipo, Icons.sports_soccer),
       ('_nose', tr('No sé quién'), Icons.help_outline),
       ('_autogol', tr('Autogol de un rival'), Icons.swap_horiz),
     ]);
@@ -130,22 +173,23 @@ class _ArbitroScreenState extends ConsumerState<ArbitroScreen> {
     String? autor;
     if (r == '_autogol') {
       final a = await _elegir(tr('Autogol: ¿de quién?'), [
-        for (final j in d.de(rival)) (j.id, j.etiqueta, null),
+        ..._opciones(rival, Icons.person_outline),
         ('_nose', tr('No sé quién'), Icons.help_outline),
       ]);
       if (a == null) return;
       tipo = 'autogol';
-      autor = a == '_nose' ? null : a;
+      autor = a == '_nose' ? null : await _resolver(a, rival);
     } else {
-      autor = r == '_nose' ? null : r;
+      autor = r == '_nose' ? null : await _resolver(r, equipo);
     }
     String? asis;
     if (tipo == 'gol' && mounted) {
       final a = await _elegir(tr('¿Quién dio la asistencia?'), [
         ('_sin', tr('Sin asistencia'), Icons.block),
-        for (final j in d.de(equipo).where((j) => j.id != autor)) (j.id, j.etiqueta, Icons.assistant_direction_outlined),
+        ..._opciones(equipo, Icons.assistant_direction_outlined, menos: autor),
       ]);
-      asis = (a == null || a == '_sin') ? null : a;
+      asis = (a == null || a == '_sin') ? null : await _resolver(a, equipo);
+      if (asis == autor) asis = null;
     }
     final ev = s.anotar(equipo: equipo, tipo: tipo, autorId: autor, asistenteId: asis);
     HapticFeedback.mediumImpact();
@@ -173,19 +217,21 @@ class _ArbitroScreenState extends ConsumerState<ArbitroScreen> {
     final d = s.datos!;
     final titulo = j == null ? trf('Punto para {e}', {'e': d.equipo(equipo).nombre}) : trf('{j}: ¿de quién?', {'j': tr(j.nombre)});
     final r = await _elegir(titulo, [
-      for (final x in d.de(equipo)) (x.id, x.etiqueta, Icons.person_outline),
+      ..._opciones(equipo, Icons.person_outline),
       ('_nose', tr('No sé quién'), Icons.help_outline),
     ]);
     if (r == null || !mounted) return;
-    final autor = r == '_nose' ? null : r;
+    final autor = r == '_nose' ? null : await _resolver(r, equipo);
+    if (!mounted) return;
     String? asis;
     final hayAsist = d.jugadas.any((x) => x.id == 'asistencia') || d.esFutbol;
     if (hayAsist && (j?.valor ?? 1) > 0 && !d.porSets) {
       final a = await _elegir(tr('¿Quién dio la asistencia?'), [
         ('_sin', tr('Sin asistencia'), Icons.block),
-        for (final x in d.de(equipo).where((x) => x.id != autor)) (x.id, x.etiqueta, Icons.assistant_direction_outlined),
+        ..._opciones(equipo, Icons.assistant_direction_outlined, menos: autor),
       ]);
-      asis = (a == null || a == '_sin') ? null : a;
+      asis = (a == null || a == '_sin') ? null : await _resolver(a, equipo);
+      if (asis == autor) asis = null;
     }
     final ev = s.anotarJugada(equipo: equipo, jugada: j?.id, autorId: autor, asistenteId: asis);
     _avisar(ev);
@@ -224,6 +270,16 @@ class _ArbitroScreenState extends ConsumerState<ArbitroScreen> {
   Future<void> _otra(JugadaArbitro j) async {
     final d = s.datos!;
     final a = s.actual!;
+    if (d.torneo) {
+      final r = await _deCualquiera(trf('{j}: ¿de quién?', {'j': tr(j.nombre)}));
+      if (r == null) return;
+      final (id, equipo) = r;
+      _avisar(s.anotarJugada(equipo: equipo, jugada: j.id, autorId: id));
+      if (s.expulsados.contains(id) && j.id == '_amarilla' && mounted) {
+        mostrarOk(context, trf('Segunda amarilla: {n}, expulsado', {'n': d.jugador(id)?.nombre ?? ''}));
+      }
+      return;
+    }
     final r = await _elegir(trf('{j}: ¿de quién?', {'j': tr(j.nombre)}), [
       for (final eq in [a.local, a.visitante])
         for (final x in d.de(eq)) (x.id, '${x.etiqueta} · ${d.equipo(eq).nombre}', Icons.person_outline),
@@ -231,6 +287,19 @@ class _ArbitroScreenState extends ConsumerState<ArbitroScreen> {
     if (r == null) return;
     final jug = d.jugador(r)!;
     _avisar(s.anotarJugada(equipo: jug.equipo, jugada: j.id, autorId: jug.id));
+  }
+
+  /// Un jugador de cualquiera de los dos equipos: (id, equipo).
+  Future<(String, int)?> _deCualquiera(String titulo) async {
+    final d = s.datos!, a = s.actual!;
+    final r = await _elegir(titulo, [
+      for (final eq in [a.local, a.visitante])
+        for (final x in _opciones(eq, Icons.person_outline)) ('$eq|${x.$1}', '${x.$2} · ${d.equipo(eq).nombre}', x.$3),
+    ]);
+    if (r == null || !mounted) return null;
+    final eq = int.parse(r.substring(0, r.indexOf('|')));
+    final id = await _resolver(r.substring(r.indexOf('|') + 1), eq);
+    return id == null ? null : (id, eq);
   }
 
   Widget _marcadorDeporte(DatosArbitro d, EncuentroArbitro e) {
@@ -316,6 +385,36 @@ class _ArbitroScreenState extends ConsumerState<ArbitroScreen> {
 
   Future<void> _enviar() async {
     final d = s.datos!;
+    (int, int)? penaltis;
+    if (d.torneo) {
+      final a = s.actual!;
+      // Eliminatoria empatada: quién gana el desempate
+      if (s.hayQueDesempatar) {
+        final l = await pedirNumero(context, trf('Desempate: {e}', {'e': d.equipo(a.local).nombre}), 0, max: 50);
+        if (l == null || !mounted) return;
+        final v = await pedirNumero(context, trf('Desempate: {e}', {'e': d.equipo(a.visitante).nombre}), 0, max: 50);
+        if (v == null || !mounted) return;
+        if (l == v) {
+          mostrarError(context, tr('El desempate no puede acabar igualado'));
+          return;
+        }
+        penaltis = (l, v);
+      }
+      if (s.mvp == null) {
+        final r = await _elegir(tr('¿Quién ha sido el MVP?'), [
+          ('_sin', tr('Sin MVP'), Icons.block),
+          for (final eq in [a.local, a.visitante])
+            for (final x in _opciones(eq, Icons.star_outline)) ('$eq|${x.$1}', '${x.$2} · ${d.equipo(eq).nombre}', x.$3),
+        ]);
+        if (r == null || !mounted) return;
+        if (r != '_sin') {
+          final eq = int.parse(r.substring(0, r.indexOf('|')));
+          final id = await _resolver(r.substring(r.indexOf('|') + 1), eq);
+          if (id == null || !mounted) return;
+          s.elegirMvp(eq, id);
+        }
+      }
+    }
     final resumen = [
       for (final e in d.encuentros.where((e) => s.seguidos.contains(e.n) || !s.variosEncuentros))
         '${d.equipo(e.local).nombre} ${s.goles(e.local, n: e.n)} – ${s.goles(e.visitante, n: e.n)} ${d.equipo(e.visitante).nombre}'
@@ -323,16 +422,20 @@ class _ArbitroScreenState extends ConsumerState<ArbitroScreen> {
     if (!await confirmar(
         context,
         tr('Terminar y enviar acta'),
-        '$resumen\n\n${tr(d.oficial ? 'El resultado, los goles y las asistencias quedan fijados en el acta. Después, cada uno vota al mejor.' : 'Se envía como tu parte del acta. Después, cada uno vota al mejor.')}',
+        '$resumen${penaltis == null ? '' : ' (${penaltis.$1}-${penaltis.$2})'}\n\n${tr(d.torneo ? 'Se guardan el resultado y el acta de los dos equipos, y se avisa a los jugadores.' : d.oficial ? 'El resultado, los goles y las asistencias quedan fijados en el acta. Después, cada uno vota al mejor.' : 'Se envía como tu parte del acta. Después, cada uno vota al mejor.')}',
         accion: tr('Enviar'))) {
       return;
     }
     try {
-      await s.enviar();
-      ref.invalidate(partidoProvider(widget.partidoId));
+      await s.enviar(penaltis: penaltis);
+      if (d.torneo) {
+        ref.invalidate(golesPartidoTorneoProvider(widget.partidoId));
+      } else {
+        ref.invalidate(partidoProvider(widget.partidoId));
+      }
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('Acta enviada'))));
-      Navigator.of(context).pop();
+      Navigator.of(context).pop(true);
     } catch (e) {
       if (mounted) mostrarError(context, SesionArbitro.mensaje(e));
     }
@@ -391,17 +494,7 @@ class _ArbitroScreenState extends ConsumerState<ArbitroScreen> {
           ),
         ),
         const SizedBox(height: 8),
-        if (!d.esFutbol) ...[
-          _marcadorDeporte(d, e),
-          if (d.otras.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(top: 4, bottom: 8),
-              child: Wrap(spacing: 8, runSpacing: 8, children: [
-                for (final j in d.otras)
-                  ActionChip(avatar: const Icon(Icons.add, size: 18), label: Text(tr(j.nombre)), onPressed: () => _otra(j)),
-              ]),
-            ),
-        ],
+        if (!d.esFutbol) _marcadorDeporte(d, e),
         // Marcador: un toque en un equipo = gol
         if (d.esFutbol) SizedBox(
           height: 190,
@@ -416,6 +509,34 @@ class _ArbitroScreenState extends ConsumerState<ArbitroScreen> {
           child: Text(tr('Toca un equipo para apuntar un gol'),
               textAlign: TextAlign.center, style: t.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
         ),
+        if (!d.esFutbol || d.torneo) ...[
+          if (d.otras.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 4, bottom: 8),
+              child: Wrap(spacing: 8, runSpacing: 8, children: [
+                for (final j in d.otras)
+                  ActionChip(
+                      avatar: switch (j.id) {
+                        '_amarilla' => const Icon(Icons.square_rounded, size: 18, color: Color(0xFFF0B429)),
+                        '_roja' => const Icon(Icons.square_rounded, size: 18, color: Color(0xFFD32F2F)),
+                        '_portero' => const Icon(Icons.sports_handball, size: 18),
+                        _ => const Icon(Icons.add, size: 18),
+                      },
+                      label: Text(tr(j.nombre)),
+                      onPressed: () => _otra(j)),
+              ]),
+            ),
+        ],
+        if (d.sancionados.isNotEmpty)
+          Card(
+            color: AppColores.of(context).avisoClaro,
+            child: ListTile(
+              dense: true,
+              leading: Icon(Icons.block, color: AppColores.of(context).aviso),
+              title: Text(tr('Sancionados: no pueden jugar')),
+              subtitle: Text([for (final x in d.sancionados) '${x.$1} (${d.equipo(x.$2).nombre})'].join(' · ')),
+            ),
+          ),
         if (ultimo != null)
           Card(
             color: cs.secondaryContainer,

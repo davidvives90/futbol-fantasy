@@ -10,9 +10,10 @@ import '../../core/theme.dart';
 import '../../core/ui.dart';
 import '../../core/utils.dart';
 import '../../data/repos/torneos_repo.dart';
+import '../arbitro/arbitro_screen.dart';
 import 'palabras_torneo.dart';
 import 'torneo_fantasy.dart';
-import 'torneo_en_liga.dart' show BotonesVoyTorneo;
+import 'torneo_en_liga.dart' show AvisoSancionado, BotonesVoyTorneo;
 import 'torneo_personas.dart';
 import 'torneos_screen.dart' show estadoTorneo;
 
@@ -167,11 +168,6 @@ class TorneoScreen extends ConsumerWidget {
 
 const cuadro = '__cuadro';
 
-String motivoSancion(String? m) => switch (m) {
-      'roja' => 'roja directa',
-      'doble_amarilla' => 'doble amarilla',
-      _ => 'acumulación de amarillas',
-    };
 
 /// Chips para elegir división (si hay más de una) y el cuadro de playoffs.
 class _SelectorDivision extends StatelessWidget {
@@ -774,7 +770,7 @@ class _CalendarioState extends ConsumerState<_Calendario> {
 }
 
 /// Tu próximo partido del torneo: Voy / No voy y cuántos van de tu equipo.
-class _MiPartido extends StatelessWidget {
+class _MiPartido extends ConsumerWidget {
   const _MiPartido(
       {required this.partido,
       required this.nombre,
@@ -789,7 +785,10 @@ class _MiPartido extends StatelessWidget {
   final VoidCallback onCambio;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final sancion = _l(ref.watch(golesPartidoTorneoProvider(partido['id'] as String)).valueOrNull?['sancionados'])
+        .where((x) => x['yo'] == true)
+        .firstOrNull;
     final t = Theme.of(context).textTheme;
     final cs = Theme.of(context).colorScheme;
     final miEq = juego.contains(partido['local']) ? partido['local'] : partido['visitante'];
@@ -824,7 +823,10 @@ class _MiPartido extends StatelessWidget {
           Text(trf('{a} contra {b}', {'a': nombre[miEq] ?? '', 'b': nombre[rival] ?? ''}),
               style: t.titleLarge?.copyWith(color: cs.onPrimary, fontWeight: FontWeight.w800)),
           const SizedBox(height: 12),
-          BotonesVoyTorneo(mi: mi, onResponder: responder, sobreOscuro: true),
+          if (sancion != null)
+            AvisoSancionado(motivo: sancion['motivo'] as String?, pendientes: sancion['pendientes'])
+          else
+            BotonesVoyTorneo(mi: mi, onResponder: responder, sobreOscuro: true),
           const SizedBox(height: 8),
           Text(
             plantilla > 0 ? trf('{n} de {p} de la plantilla confirmados', {'n': van, 'p': plantilla}) : trf('{n} confirmados', {'n': van}),
@@ -858,6 +860,10 @@ class _PartidoSheet extends ConsumerWidget {
         builder: (_) => _GolesEditor(
           juez: goles.valueOrNull?['juez'] == true,
           palabras: pal,
+          sancionados: {
+            for (final x in _l(goles.valueOrNull?['sancionados']))
+              if (x['equipo_id'] == equipo) x['clave'] as String? ?? '',
+          },
           partidoId: id,
           equipoId: equipo,
           equipo: nombre,
@@ -911,7 +917,7 @@ class _PartidoSheet extends ConsumerWidget {
           Expanded(child: lista(partido['visitante'] as String)),
         ]),
         const SizedBox(height: 12),
-        for (final s in _l(goles.valueOrNull?['sancionados']))
+        if (partido['goles_local'] == null) for (final s in _l(goles.valueOrNull?['sancionados']))
           Card(
             color: AppColores.of(context).avisoClaro,
             margin: const EdgeInsets.only(bottom: 8),
@@ -948,6 +954,20 @@ class _PartidoSheet extends ConsumerWidget {
               Text(trf('Árbitro: {n}', {'n': partido['arbitro_nombre']}), style: t.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),
             ]),
           ),
+        // 0113: apuntar en directo (también desde el reloj). Un partido futuro aún no se puede arbitrar.
+        if (partido['puedo_resultado'] == true &&
+            (partido['fecha_hora'] == null ||
+                DateTime.parse(partido['fecha_hora'] as String).isBefore(DateTime.now().add(const Duration(hours: 12))))) ...[
+          FilledButton.icon(
+            icon: const Icon(Icons.sports),
+            label: const Tx('Modo árbitro en directo'),
+            onPressed: () async {
+              final ok = await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => ArbitroScreen(partidoId: id)));
+              if (ok == true && context.mounted) Navigator.pop(context, true);
+            },
+          ),
+          const SizedBox(height: 4),
+        ],
         if (organizo || partido['puedo_resultado'] == true) ...[
           const SizedBox(height: 4),
           FilledButton.icon(
@@ -985,10 +1005,13 @@ class _PartidoSheet extends ConsumerWidget {
 /// Goleadores y asistentes de un equipo en un partido.
 class _GolesEditor extends StatefulWidget {
   const _GolesEditor(
-      {required this.partidoId, required this.equipoId, required this.equipo, required this.actuales, required this.palabras, this.juez = false});
+      {required this.partidoId, required this.equipoId, required this.equipo, required this.actuales, required this.palabras, this.sancionados = const {}, this.juez = false});
   final String partidoId, equipoId, equipo;
   final List<Map<String, dynamic>> actuales;
   final PalabrasTorneo palabras;
+
+  /// 0113: claves (miembro o nombre en minúsculas) de quien no puede jugar este partido.
+  final Set<String> sancionados;
 
   /// 0109: el árbitro, un juez o la organización apuntan también tarjetas y MVP.
   final bool juez;
@@ -1042,6 +1065,9 @@ class _GolesEditorState extends State<_GolesEditor> {
     _filas.add(f);
     return f;
   }
+
+  bool _sancionado(Map<String, dynamic> j) =>
+      widget.sancionados.contains(j['miembro_id'] as String? ?? (j['nombre'] as String).trim().toLowerCase());
 
   bool _conDatos(Map<String, dynamic> f) =>
       (f['goles'] as num) + (f['asistencias'] as num) + (f['amarillas'] as num) > 0 ||
@@ -1119,6 +1145,18 @@ class _GolesEditorState extends State<_GolesEditor> {
               child: ListView(shrinkWrap: true, children: [
                 for (final j in jugadores)
                   Builder(builder: (context) {
+                    if (_sancionado(j)) {
+                      return Card(
+                        margin: const EdgeInsets.only(bottom: 8),
+                        color: colores.avisoClaro,
+                        child: ListTile(
+                          dense: true,
+                          leading: Icon(Icons.block, color: colores.aviso),
+                          title: Text(j['nombre'] as String, style: t.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+                          subtitle: const Tx('Sancionado: no puede jugar este partido'),
+                        ),
+                      );
+                    }
                     final f = _fila(j);
                     return Card(
                       margin: const EdgeInsets.only(bottom: 8),
@@ -1169,7 +1207,7 @@ class _GolesEditorState extends State<_GolesEditor> {
           BotonPrincipal(
             texto: 'Guardar el acta',
             onPressed: () async {
-              final filas = [for (final f in _filas) if (_conDatos(f)) f];
+              final filas = [for (final f in _filas) if (_conDatos(f) && !_sancionado(f)) f];
               if (await ejecutar(context, () => TorneosRepo.guardarGoles(widget.partidoId, widget.equipoId, filas)) && context.mounted) {
                 Navigator.pop(context, true);
               }

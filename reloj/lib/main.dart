@@ -464,6 +464,49 @@ class _PartidoState extends State<Partido> {
     _mostrar('${ev.minuto == null ? '' : "${ev.minuto}' "}${s.describir(ev)}');
   }
 
+  /// Pulsación larga en un equipo: lo que no suma (tarjetas, portero, rebotes, paradas…) → qué → quién.
+  Future<void> _otra(int equipo) async {
+    final d = s.datos!;
+    if (d.otras.isEmpty) return;
+    vibrar();
+    final r = await elegirConBisel(context, d.equipo(equipo).nombre, [
+      for (final x in d.otras)
+        (x.id, '${switch (x.id) { '_amarilla' => '🟨 ', '_roja' => '🟥 ', '_portero' => '🧤 ', _ => '' }}${x.nombre}'),
+    ]);
+    if (r == null || !mounted) return;
+    final j = d.jugada(r)!;
+    final a = await elegirConBisel(context, j.nombre, [for (final x in d.de(equipo)) (x.id, x.etiqueta), ('_nose', 'No sé quién')]);
+    if (a == null || !mounted) return;
+    final ev = s.anotarJugada(equipo: equipo, jugada: j.id, autorId: a == '_nose' ? null : a);
+    vibrar();
+    _mostrar(a != '_nose' && j.id == '_amarilla' && s.expulsados.contains(a) ? 'Segunda amarilla:\nexpulsado' : s.describir(ev));
+  }
+
+  /// Desempate de una eliminatoria (torneo): penaltis de cada equipo con el bisel.
+  Future<(int, int)?> _desempate() async {
+    final d = s.datos!, e = s.actual!;
+    final n = [for (var i = 0; i <= 20; i++) ('$i', '$i')];
+    while (mounted) {
+      final l = await elegirConBisel(context, 'Desempate\n${d.equipo(e.local).nombre}', n);
+      if (l == null || !mounted) return null;
+      final v = await elegirConBisel(context, 'Desempate\n${d.equipo(e.visitante).nombre}', n);
+      if (v == null) return null;
+      if (l != v) return (int.parse(l), int.parse(v));
+    }
+    return null;
+  }
+
+  Future<void> _mvp() async {
+    final d = s.datos!, e = s.actual!;
+    final r = await elegirConBisel(context, '¿MVP?', [
+      ('_sin', 'Sin MVP'),
+      for (final eq in [e.local, e.visitante])
+        for (final x in d.de(eq)) ('$eq|${x.id}', x.etiqueta),
+    ]);
+    if (r == null || r == '_sin') return;
+    s.elegirMvp(int.parse(r.substring(0, r.indexOf('|'))), r.substring(r.indexOf('|') + 1));
+  }
+
   /// Toque en un equipo: gol. Luego bisel para el goleador (o autogol) y para la asistencia.
   Future<void> _gol(int equipo) async {
     final d = s.datos!;
@@ -523,10 +566,19 @@ class _PartidoState extends State<Partido> {
   Future<void> _finalizar() async {
     if (!await _seguro(context, '¿Finalizar el partido?', si: 'Finalizar')) return;
     if (s.enMarcha) s.arrancarOParar();
+    (int, int)? penaltis;
+    if (s.datos!.torneo) {
+      if (s.hayQueDesempatar) {
+        penaltis = await _desempate();
+        if (penaltis == null || !mounted) return;
+      }
+      if (s.mvp == null) await _mvp();
+      if (!mounted) return;
+    }
     final texto = s.resumen();
     String? error;
     try {
-      await s.enviar();
+      await s.enviar(penaltis: penaltis);
       vibrar(1);
     } catch (e) {
       error = SesionArbitro.mensaje(e);
@@ -579,6 +631,18 @@ class _PartidoState extends State<Partido> {
             label: Text(s.minutosPortero == 0 ? 'Portero: sin aviso' : 'Portero: cada ${s.minutosPortero} min',
                 style: const TextStyle(fontSize: 12)),
           ),
+          if (d.otras.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(d.torneo ? 'Mantén pulsado un equipo para tarjetas y portero' : 'Mantén pulsado un equipo para otras jugadas',
+                  textAlign: TextAlign.center, style: const TextStyle(fontSize: 10, color: Colors.white70)),
+            ),
+          if (d.sancionados.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text('No juegan (sanción): ${d.sancionados.map((x) => x.$1).join(', ')}',
+                  textAlign: TextAlign.center, style: const TextStyle(fontSize: 10, color: Color(0xFFF0B429))),
+            ),
           if (s.variosEncuentros)
             TextButton(
               onPressed: () async {
@@ -613,6 +677,7 @@ class _PartidoState extends State<Partido> {
                 fondo: Colors.white,
                 izquierda: true,
                 onTap: () => _gol(e.local),
+                onLongPress: d.otras.isEmpty ? null : () => _otra(e.local),
               ),
             ),
             Expanded(
@@ -622,6 +687,7 @@ class _PartidoState extends State<Partido> {
                 fondo: _colorB(d.equipo(e.visitante)),
                 izquierda: false,
                 onTap: () => _gol(e.visitante),
+                onLongPress: d.otras.isEmpty ? null : () => _otra(e.visitante),
               ),
             ),
           ]),
@@ -689,7 +755,8 @@ class _Chapa extends StatelessWidget {
 }
 
 class _Mitad extends StatelessWidget {
-  const _Mitad({required this.nombre, required this.goles, required this.fondo, required this.izquierda, required this.onTap});
+  const _Mitad({required this.nombre, required this.goles, required this.fondo, required this.izquierda, required this.onTap, this.onLongPress});
+  final VoidCallback? onLongPress;
   final String nombre;
   final int goles;
   final Color fondo;
@@ -703,6 +770,7 @@ class _Mitad extends StatelessWidget {
       color: fondo,
       child: InkWell(
         onTap: onTap,
+        onLongPress: onLongPress,
         child: Padding(
           // El nombre y el número hacia el centro: en la pantalla redonda los bordes no se ven
           padding: EdgeInsets.only(left: izquierda ? 18 : 4, right: izquierda ? 4 : 18),

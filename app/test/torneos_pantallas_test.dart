@@ -10,9 +10,15 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:futbol_fantasy/core/liga_activa.dart' show prefsProvider;
 import 'package:futbol_fantasy/core/theme.dart';
+import 'package:futbol_fantasy/features/arbitro/arbitro_screen.dart';
+import 'package:futbol_fantasy/features/torneos/torneo_en_liga.dart';
 import 'package:futbol_fantasy/data/repos/torneos_repo.dart';
 import 'package:futbol_fantasy/features/torneos/palabras_torneo.dart';
 import 'package:futbol_fantasy/features/torneos/torneo_personas.dart';
@@ -111,7 +117,8 @@ final _acta = {
     {'equipo_id': 'e1', 'miembro_id': null, 'nombre': 'Marc Rodríguez de la Fuente', 'goles': 23, 'asistencias': 0, 'amarillas': 0, 'roja': true, 'mvp': false, 'portero': true},
   ],
   'sancionados': [
-    {'equipo_id': 'e2', 'nombre': 'Oriol', 'pendientes': 1, 'motivo': 'roja'},
+    {'equipo_id': 'e2', 'clave': 'oriol', 'nombre': 'Oriol', 'pendientes': 1, 'motivo': 'roja', 'yo': false},
+    {'equipo_id': 'e0', 'clave': 'oriol', 'nombre': 'Oriol', 'pendientes': 2, 'motivo': 'doble_amarilla', 'yo': true},
   ],
   'puedo_local': true, 'puedo_visitante': true, 'juez': true,
 };
@@ -126,6 +133,44 @@ Map<String, dynamic> _publico(String deporte) {
     'equipos': d['equipos'], 'partidos': d['partidos'], 'exentos': d['exentos'], 'jugadores': _jugadores(),
   };
 }
+
+/// Lo que contesta el servidor al modo árbitro.
+Map<String, dynamic> _arbitro(String deporte) => {
+      'partido_id': 'm3', 'liga': 'Copa de Primavera', 'fecha': '2027-01-09T10:00:00+00:00', 'estado': 'equipos_hechos',
+      'oficial': true, 'torneo': true, 'torneo_id': 't1', 'deporte': deporte, 'decide': true, 'previo_local': 0, 'previo_visitante': 0,
+      'reglas': {
+        'marcador': deporte == 'futbol' ? 'goles' : 'puntos', 'min_periodo': deporte == 'futbol' ? 25 : 10,
+        'jugadas': [
+          if (deporte != 'futbol') ...[
+            {'id': 'tiro2', 'nombre': 'Canasta de 2', 'marcador': 2, 'activa': true},
+            {'id': 'rebote', 'nombre': 'Rebote', 'marcador': 0, 'activa': true},
+          ],
+          if (deporte == 'futbol') ...[
+            {'id': '_amarilla', 'nombre': 'Amarilla', 'marcador': 0, 'activa': true},
+            {'id': '_portero', 'nombre': 'Portero', 'marcador': 0, 'activa': true},
+          ],
+          {'id': '_roja', 'nombre': deporte == 'futbol' ? 'Roja' : 'Expulsión', 'marcador': 0, 'activa': true},
+        ],
+      },
+      'equipaciones': [
+        {'nombre': 'Partit de dilluns', 'color': '#F5F5F5'},
+        {'nombre': 'Los Galácticos de Poblenou', 'color': '#2F80ED'},
+      ],
+      'encuentros': [
+        {'n': 1, 'local': 1, 'visitante': 2},
+      ],
+      'jugadores': [
+        {'id': 'a', 'nombre': 'Tià', 'dorsal': 7, 'equipo': 1},
+        {'id': 'b', 'nombre': 'Marc Rodríguez de la Fuente', 'dorsal': null, 'equipo': 2},
+      ],
+      'sancionados': [
+        {'nombre': 'Oriol', 'equipo': 1},
+      ],
+      'eventos': [],
+    };
+String _deporteArbitro = 'futbol';
+final _llamadas = <(String, Map<String, dynamic>)>[];
+late SharedPreferences _prefs;
 
 final _raiz = GlobalKey();
 late ThemeData _tema;
@@ -150,6 +195,7 @@ Future<void> _abrir(WidgetTester t, String deporte, Widget pantalla) async {
     key: _raiz,
     child: ProviderScope(
       overrides: [
+        prefsProvider.overrideWithValue(_prefs),
         torneoProvider.overrideWith((ref, id) async => _torneo(deporte)),
         clasificacionTorneoProvider.overrideWith((ref, d) async => _tabla),
         jugadoresTorneoProvider.overrideWith((ref, id) async => _jugadores()),
@@ -196,7 +242,15 @@ void main() {
     await initializeDateFormatting();
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
         const MethodChannel('plugins.flutter.io/shared_preferences'), (m) async => m.method == 'getAll' ? <String, Object>{} : true);
+    SharedPreferences.setMockInitialValues({});
+    _prefs = await SharedPreferences.getInstance();
     await Supabase.initialize(
+        httpClient: MockClient((p) async {
+          final f = p.url.pathSegments.last;
+          _llamadas.add((f, p.body.isEmpty ? <String, dynamic>{} : (jsonDecode(p.body) as Map).cast<String, dynamic>()));
+          final r = switch (f) { 'arbitro_datos' => _arbitro(_deporteArbitro), 'arbitro_anotar' => 1, _ => <String, dynamic>{} };
+          return http.Response.bytes(utf8.encode(jsonEncode(r)), 200, headers: {'content-type': 'application/json; charset=utf-8'}, request: p);
+        }),
         url: 'http://localhost',
         anonKey: 'x',
         authOptions: const FlutterAuthClientOptions(
@@ -257,6 +311,7 @@ void main() {
       await t.pumpAndSettle();
       await _foto(t, '${deporte}_9_acta');
       expect(find.text('Guardar el acta'), findsOneWidget);
+      expect(find.text('Sancionado: no puede jugar este partido'), findsOneWidget);
       expect(find.text('Portero'), deporte == 'futbol' ? findsWidgets : findsNothing);
       // Escribir un número alto
       await t.tap(find.byType(NumeroTocable).first);
@@ -267,6 +322,50 @@ void main() {
       expect(find.text('78'), findsOneWidget);
     });
 
+    testWidgets('modo árbitro de $deporte en un torneo', (t) async {
+      _deporteArbitro = deporte;
+      _llamadas.clear();
+      await _prefs.clear();
+      await _abrir(t, deporte, const ArbitroScreen(partidoId: 'm3'));
+      Future<void> toca(Finder f) async {
+        await t.ensureVisible(f);
+        await t.pumpAndSettle();
+        await t.tap(f);
+        await t.pumpAndSettle();
+      }
+
+      expect(find.text('Sancionados: no pueden jugar'), findsOneWidget);
+      // Expulsión de un jugador: deja de salir en las listas
+      await toca(find.widgetWithText(ActionChip, deporte == 'futbol' ? 'Roja' : 'Expulsión'));
+      await _foto(t, '${deporte}_c_arbitro_quien');
+      await toca(find.textContaining('Marc Rodríguez').last);
+      expect(find.textContaining('Marc Rodríguez'), findsOneWidget);
+      await _foto(t, '${deporte}_d_arbitro');
+      // Un sancionado escrito a mano no se admite
+      await toca(find.widgetWithText(ActionChip, deporte == 'futbol' ? 'Amarilla' : 'Rebote'));
+      expect(find.textContaining('Marc Rodríguez de la Fuente ·'), findsNothing);
+      await toca(find.text('Otro jugador (nombre) · Partit de dilluns'));
+      await t.enterText(find.byType(TextField).last, 'oriol');
+      await toca(find.text('Aceptar'));
+      expect(find.textContaining('está sancionado'), findsOneWidget);
+      // Terminar: decide y va 0-0 → desempate, MVP y confirmación
+      await toca(find.text('Terminar y enviar acta'));
+      await t.enterText(find.byType(TextField).last, '5');
+      await toca(find.text('Aceptar'));
+      await t.enterText(find.byType(TextField).last, '4');
+      await toca(find.text('Aceptar'));
+      expect(find.text('¿Quién ha sido el MVP?'), findsOneWidget);
+      await toca(find.textContaining('Tià').last);
+      await _foto(t, '${deporte}_e_arbitro_enviar');
+      await toca(find.descendant(of: find.byType(AlertDialog), matching: find.byType(FilledButton)));
+      final envio = _llamadas.where((x) => x.$1 == 'arbitro_enviar').single.$2;
+      expect(envio['p_extra'], {'penaltis_local': 5, 'penaltis_visitante': 4});
+      final subidos = [for (final x in _llamadas.where((x) => x.$1 == 'arbitro_anotar')) ...(x.$2['p_eventos'] as List)];
+      expect(subidos.where((x) => x['jugada'] == '_mvp' && x['autor_id'] == 'a'), isNotEmpty);
+      expect(subidos.where((x) => x['jugada'] == '_roja' && x['autor_id'] == 'b'), isNotEmpty);
+      await t.pumpWidget(const SizedBox());
+    });
+
     testWidgets('enlace público de $deporte', (t) async {
       await _abrir(t, deporte, const TorneoPublicoScreen(token: 'x'));
       await _foto(t, '${deporte}_a_publico');
@@ -275,6 +374,12 @@ void main() {
       await _foto(t, '${deporte}_b_publico');
     });
   }
+
+  testWidgets('sancionado: aviso en lugar de Voy', (t) async {
+    await _abrir(t, 'futbol', const Scaffold(body: Center(child: AvisoSancionado(motivo: 'roja', pendientes: 1))));
+    await _foto(t, 'sancionado');
+    expect(find.text('Estás sancionado: no juegas este partido'), findsOneWidget);
+  });
 
   testWidgets('personas del torneo', (t) async {
     await _abrir(t, 'futbol', const TorneoPersonasScreen(torneoId: 't1'));

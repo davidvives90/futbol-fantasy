@@ -6,6 +6,7 @@ import '../../core/idioma.dart';
 import '../../core/theme.dart';
 import '../../core/utils.dart';
 import '../../data/repos/torneos_repo.dart';
+import 'palabras_torneo.dart';
 
 /// 0111: los próximos partidos de torneo de mis ligas, en Inicio, con el mismo Voy / No voy.
 class PartidosTorneoInicio extends ConsumerWidget {
@@ -89,10 +90,41 @@ class _Tarjeta extends ConsumerWidget {
               style: t.bodySmall?.copyWith(color: cs.onSurfaceVariant),
             ),
             const SizedBox(height: 12),
-            BotonesVoyTorneo(mi: mi, onResponder: responder),
+            if (p['sancion'] != null)
+              AvisoSancionado(motivo: (p['sancion'] as Map)['motivo'] as String?, pendientes: (p['sancion'] as Map)['pendientes'])
+            else
+              BotonesVoyTorneo(mi: mi, onResponder: responder),
           ]),
         ),
       ),
+    );
+  }
+}
+
+/// 0113: en lugar de Voy / No voy, cuando no puedes jugar por sanción.
+class AvisoSancionado extends StatelessWidget {
+  const AvisoSancionado({super.key, required this.motivo, required this.pendientes});
+  final String? motivo;
+  final Object? pendientes;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(color: colorNoVoy, borderRadius: BorderRadius.circular(14)),
+      child: Row(children: [
+        const Icon(Icons.block, color: textoNoVoy),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(tr('Estás sancionado: no juegas este partido'),
+                style: t.titleSmall?.copyWith(color: textoNoVoy, fontWeight: FontWeight.w800)),
+            Text('${tr(motivoSancion(motivo))} · ${trf('sanción: {n}', {'n': nPartidos(pendientes)})}',
+                style: t.bodySmall?.copyWith(color: textoNoVoy)),
+          ]),
+        ),
+      ]),
     );
   }
 }

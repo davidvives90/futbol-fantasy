@@ -104,7 +104,16 @@ class JugadaArbitro {
 
 class DatosArbitro {
   DatosArbitro._(this.partidoId, this.liga, this.fecha, this.estado, this.oficial, this.equipos, this.encuentros,
-      this.jugadores, this.deporte, this.reglas);
+      this.jugadores, this.deporte, this.reglas,
+      {this.torneo = false, this.decide = false, this.previoLocal = 0, this.previoVisitante = 0, this.sancionados = const []});
+
+  /// 0113: partido de torneo (además de lo que puntúa se apuntan tarjetas, portero y MVP: jugadas con id «_…»).
+  final bool torneo;
+  /// Decide una eliminatoria: si acaba empatada (con lo que se trae de la ida), hay desempate.
+  final bool decide;
+  final int previoLocal, previoVisitante;
+  /// Quién no puede jugar por sanción, con su equipo. No salen en [jugadores].
+  final List<(String, int)> sancionados;
 
   /// 0101: deporte de la liga y sus reglas (la ficha con lo que la liga haya cambiado).
   final String deporte;
@@ -121,7 +130,11 @@ class DatosArbitro {
   List<JugadaArbitro> get puntuan => jugadas.where((j) => j.valor > 0).toList()..sort((a, b) => a.valor.compareTo(b.valor));
   /// Las que no suman (rebote, falta…).
   List<JugadaArbitro> get otras => jugadas.where((j) => j.valor == 0).toList();
-  JugadaArbitro? jugada(String? id) => id == null ? null : jugadas.where((j) => j.id == id).firstOrNull;
+  JugadaArbitro? jugada(String? id) => id == null
+      ? null
+      : id == '_mvp'
+          ? const JugadaArbitro('_mvp', 'MVP', 0)
+          : jugadas.where((j) => j.id == id).firstOrNull;
   /// Sets: a cuántos puntos (y el último), y cuántos hay que ganar.
   int get puntosSet => ((reglas['sets'] as Map?)?['a'] as num?)?.toInt() ?? 25;
   int get puntosUltimoSet => ((reglas['sets'] as Map?)?['ultimo'] as num?)?.toInt() ?? 15;
@@ -136,7 +149,11 @@ class DatosArbitro {
   final List<JugadorArbitro> jugadores;
 
   List<JugadorArbitro> de(int equipo) => jugadores.where((j) => j.equipo == equipo).toList();
-  JugadorArbitro? jugador(String? id) => id == null ? null : jugadores.where((j) => j.id == id).firstOrNull;
+  JugadorArbitro? jugador(String? id) => id == null
+      ? null
+      : jugadores.where((j) => j.id == id).firstOrNull ??
+          // Equipos sueltos de un torneo: el jugador se escribe y su id es «n:Nombre»
+          (id.startsWith('n:') ? JugadorArbitro(id, id.substring(2), null, 0) : null);
   EquipoArbitro equipo(int n) => equipos[n] ?? EquipoArbitro(n, 'Equipo $n', 0xFF607D8B);
 
   static int _color(String? hex, int n) {
@@ -170,6 +187,13 @@ class DatosArbitro {
       ],
       (m['deporte'] as String?) ?? 'futbol',
       Map<String, dynamic>.from((m['reglas'] as Map?) ?? const {}),
+      torneo: m['torneo'] == true,
+      decide: m['decide'] == true,
+      previoLocal: (m['previo_local'] as num?)?.toInt() ?? 0,
+      previoVisitante: (m['previo_visitante'] as num?)?.toInt() ?? 0,
+      sancionados: [
+        for (final x in (m['sancionados'] as List? ?? const [])) ('${(x as Map)['nombre']}', (x['equipo'] as num).toInt()),
+      ],
     );
   }
 }
@@ -295,6 +319,33 @@ class SesionArbitro extends ChangeNotifier {
 
   EventoArbitro? get ultimo => delEncuentro.firstOrNull;
 
+  /// 0113: MVP elegido (torneos). Uno por partido: elegir otro sustituye al anterior.
+  EventoArbitro? get mvp => eventos.where((e) => !e.borrado && e.jugada == '_mvp').firstOrNull;
+  void elegirMvp(int equipo, String autorId) {
+    for (final e in eventos.where((e) => !e.borrado && e.jugada == '_mvp').toList()) {
+      e
+        ..borrado = true
+        ..subido = false;
+    }
+    anotarJugada(equipo: equipo, jugada: '_mvp', autorId: autorId);
+  }
+
+  /// 0113: ¿la eliminatoria acaba empatada y hay que decir quién gana el desempate?
+  bool get hayQueDesempatar {
+    final d = datos, a = actual;
+    if (d == null || a == null || !d.decide) return false;
+    return goles(a.local) + d.previoLocal == goles(a.visitante) + d.previoVisitante;
+  }
+
+  /// Jugadores ya expulsados en este partido (roja, o dos amarillas).
+  Set<String> get expulsados {
+    final r = <String>{}, una = <String>{};
+    for (final e in eventos.where((e) => !e.borrado && e.autorId != null)) {
+      if (e.jugada == '_roja' || (e.jugada == '_amarilla' && !una.add(e.autorId!))) r.add(e.autorId!);
+    }
+    return r;
+  }
+
   /// «Gol de Marc (asist. Pau)» / «Autogol de Jordi» / «Gol (sin saber de quién)»
   String describir(EventoArbitro e) {
     final d = datos;
@@ -303,6 +354,7 @@ class SesionArbitro extends ChangeNotifier {
     if (e.tipo == 'set') return 'Set para ${d?.equipo(e.equipo).nombre ?? 'Equipo ${e.equipo}'}';
     if (e.tipo == 'jugada') {
       final j = d?.jugada(e.jugada)?.nombre ?? 'Punto';
+      if (e.jugada?.startsWith('_') ?? false) return '$j: ${autor ?? d?.equipo(e.equipo).nombre ?? ''}';
       final base = autor == null ? '$j (${d?.equipo(e.equipo).nombre ?? ''})' : '$j de $autor';
       return asis == null ? base : '$base (asist. $asis)';
     }
@@ -322,6 +374,8 @@ class SesionArbitro extends ChangeNotifier {
       final m = (r as Map).cast<String, dynamic>();
       datos = DatosArbitro.de(m);
       _datosCrudos = null;
+      // Sin nada guardado de este partido, la parte dura lo que diga el deporte (un cuarto de baloncesto, 10 min)
+      if (!prefs.containsKey(_clave)) minutosParte = (datos!.reglas['min_periodo'] as num?)?.toInt() ?? minutosParte;
       // Lo que ya está en el servidor (de este u otro árbitro) y no tengo aquí
       for (final x in (m['eventos'] as List? ?? const [])) {
         final e = EventoArbitro.de((x as Map).cast<String, dynamic>(), subido: true);
@@ -400,6 +454,11 @@ class SesionArbitro extends ChangeNotifier {
           'oficial': d.oficial,
           'deporte': d.deporte,
           'reglas': d.reglas,
+          'torneo': d.torneo,
+          'decide': d.decide,
+          'previo_local': d.previoLocal,
+          'previo_visitante': d.previoVisitante,
+          'sancionados': [for (final x in d.sancionados) {'nombre': x.$1, 'equipo': x.$2}],
           'equipaciones': [
             for (var i = 1; i <= d.equipos.length; i++)
               {'nombre': d.equipo(i).nombre, 'color': '#${(d.equipo(i).color & 0xFFFFFF).toRadixString(16).padLeft(6, '0')}'}
@@ -556,9 +615,10 @@ class SesionArbitro extends ChangeNotifier {
         for (final x in orden) {
           b.writeln('${d.jugador(x.key)?.nombre ?? '?'}: ${x.value} ${d.unidad}');
         }
+        _resumenTorneo(b, d);
         continue;
       }
-      final lista = eventos.where((x) => !x.borrado && x.n == e.n).toList()
+      final lista = eventos.where((x) => !x.borrado && x.n == e.n && x.tipo != 'jugada').toList()
         ..sort((a, b) => (a.minuto ?? 999).compareTo(b.minuto ?? 999) != 0
             ? (a.minuto ?? 999).compareTo(b.minuto ?? 999)
             : a.creado.compareTo(b.creado));
@@ -573,9 +633,19 @@ class SesionArbitro extends ChangeNotifier {
           b.writeln('$min${autor ?? 'Gol'}${asis == null ? '' : ' (asist. $asis)'} · $equipo');
         }
       }
+      _resumenTorneo(b, d);
     }
     b.write('\nPachanga Fantasy');
     return b.toString();
+  }
+
+  /// 0113: tarjetas y MVP de un partido de torneo.
+  void _resumenTorneo(StringBuffer b, DatosArbitro d) {
+    for (final x in eventos.where((x) => !x.borrado && const {'_amarilla', '_roja'}.contains(x.jugada))) {
+      b.writeln('${x.jugada == '_amarilla' ? '🟨' : '🟥'} ${d.jugador(x.autorId)?.nombre ?? '?'} · ${d.equipo(x.equipo).nombre}');
+    }
+    final m = mvp;
+    if (m != null) b.writeln('⭐ MVP: ${d.jugador(m.autorId)?.nombre ?? '?'}');
   }
 
   /// true una sola vez, cuando se cumple el tiempo de la parte (para vibrar).
@@ -612,7 +682,8 @@ class SesionArbitro extends ChangeNotifier {
   }
 
   /// Termina el partido y envía el acta. Devuelve los resultados enviados.
-  Future<Map<String, dynamic>> enviar() async {
+  /// [penaltis]: (local, visitante), si una eliminatoria acaba empatada (torneos).
+  Future<Map<String, dynamic>> enviar({(int, int)? penaltis}) async {
     enviando = true;
     notifyListeners();
     try {
@@ -621,6 +692,7 @@ class SesionArbitro extends ChangeNotifier {
       final r = await sb.rpc('arbitro_enviar', params: {
         'p_partido': partidoId,
         'p_encuentros': (seguidos.isEmpty ? {encuentro} : seguidos).toList(),
+        if (penaltis != null) 'p_extra': {'penaltis_local': penaltis.$1, 'penaltis_visitante': penaltis.$2},
       });
       _cerrada = true;
       await prefs.remove(_clave);
