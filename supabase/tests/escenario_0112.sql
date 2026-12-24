@@ -10,8 +10,8 @@ select crear_torneo('{"nombre":"Copa Basket","deporte":"baloncesto"}') as tor \g
 reset role;
 select codigo as cod from torneos where id = :'tor' \gset
 set role authenticated;
-select inscribir_equipo(:'cod', 'Aros', null) as eq \gset
-select inscribir_equipo(:'cod', 'Tableros', null) as ri \gset
+select t_equipo(:'cod', 'Aros') as eq \gset
+select t_equipo(:'cod', 'Tableros') as ri \gset
 select torneo_generar_calendario(:'tor', current_date + 1, null, null);
 reset role;
 select id as pa, (local = :'eq') as eqloc from torneo_partidos where torneo_id = :'tor' limit 1 \gset
@@ -39,7 +39,7 @@ select t_check(traducir_aviso('Tu equipo ya está inscrito', 'de') = 'Dein Team 
 select t_check(traducir_aviso('Ya hay ' || _torneo_nombre_ronda(0) || ' en X', 'it') like 'X: la finale per il 3%', 'aviso del 3.er puesto');
 -- Calendario de la liga con el partido del torneo (escenarios anteriores: liga inscrita)
 select e.liga_id as li, p.id as pt from torneo_equipos e join torneo_partidos p on e.id in (p.local, p.visitante)
- where e.liga_id is not null and e.estado = 'inscrito' limit 1 \gset
+ where e.estado = 'inscrito' and exists (select 1 from miembros m where m.liga_id = e.liga_id and m.estado = 'activo') limit 1 \gset
 update torneo_partidos set fecha_hora = now() + interval '2 days' where id = :'pt';
 update miembros set token_calendario = repeat('t', 40) where id = (select id from miembros where liga_id = :'li' and estado = 'activo' limit 1);
 select t_check(calendario_ics(repeat('t', 40)) like '%UID:' || :'pt' || '%', 'el partido del torneo sale en el calendario');

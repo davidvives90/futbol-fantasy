@@ -18,6 +18,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:futbol_fantasy/core/liga_activa.dart' show prefsProvider;
 import 'package:futbol_fantasy/core/theme.dart';
 import 'package:futbol_fantasy/features/arbitro/arbitro_screen.dart';
+import 'package:futbol_fantasy/features/torneos/torneos_screen.dart';
 import 'package:futbol_fantasy/features/torneos/torneo_en_liga.dart';
 import 'package:futbol_fantasy/data/repos/torneos_repo.dart';
 import 'package:futbol_fantasy/features/torneos/acta_torneo.dart';
@@ -56,7 +57,7 @@ Map<String, dynamic> _torneo(String deporte) => {
       'equipos': [
         for (final (i, n) in _nombres.indexed)
           {
-            'id': 'e$i', 'nombre': n, 'division_id': i < 4 ? 'd1' : 'd2', 'liga_id': i == 0 ? 'l1' : null, 'estado': 'inscrito',
+            'id': 'e$i', 'nombre': n, 'division_id': i < 4 ? 'd1' : 'd2', 'liga_id': 'l$i', 'estado': 'inscrito',
             'pagado': i.isEven, 'jugadores': 12, 'delegado_yo': i == 0, 'mio': i == 0, 'juego': i == 0, 'delegado': 'David',
           },
       ],
@@ -80,7 +81,7 @@ Map<String, dynamic> _torneo(String deporte) => {
 final _tabla = [
   for (final i in [0, 1, 2, 3])
     {
-      'equipo': 'e$i', 'nombre': _nombres[i], 'liga_id': null, 'pj': 9, 'g': 6 - i, 'e': 1, 'p': 2 + i, 'gf': 612 - i, 'gc': 540 + i,
+      'equipo': 'e$i', 'nombre': _nombres[i], 'liga_id': 'l$i', 'pj': 9, 'g': 6 - i, 'e': 1, 'p': 2 + i, 'gf': 612 - i, 'gc': 540 + i,
       'dif': 72 - i, 'pts': 19 - 3 * i, 'tarjetas': i, 'ultimos': 'GGEPG',
     },
 ];
@@ -181,7 +182,7 @@ final _convocados = {
       'sancionados': ['Oriol'],
     },
     {
-      'n': 2, 'nombre': 'Los Galácticos de Poblenou', 'de_liga': false,
+      'n': 2, 'nombre': 'Los Galácticos de Poblenou', 'de_liga': true,
       'jugadores': [
         {'id': 'n:Marc', 'nombre': 'Marc', 'dorsal': null, 'va': null, 'juega': true},
       ],
@@ -190,6 +191,7 @@ final _convocados = {
   ],
 };
 String _deporteArbitro = 'futbol';
+Map<String, dynamic> _info = {};
 final _llamadas = <(String, Map<String, dynamic>)>[];
 late SharedPreferences _prefs;
 
@@ -270,7 +272,7 @@ void main() {
         httpClient: MockClient((p) async {
           final f = p.url.pathSegments.last;
           _llamadas.add((f, p.body.isEmpty ? <String, dynamic>{} : (jsonDecode(p.body) as Map).cast<String, dynamic>()));
-          final r = switch (f) { 'arbitro_datos' => _arbitro(_deporteArbitro), 'arbitro_anotar' => 1, _ => <String, dynamic>{} };
+          final r = switch (f) { 'arbitro_datos' => _arbitro(_deporteArbitro), 'arbitro_anotar' => 1, 'torneo_info' => _info, 'inscribir_equipo' => 'e9', _ => <String, dynamic>{} };
           return http.Response.bytes(utf8.encode(jsonEncode(r)), 200, headers: {'content-type': 'application/json; charset=utf-8'}, request: p);
         }),
         url: 'http://localhost',
@@ -439,6 +441,43 @@ void main() {
     await _abrir(t, 'futbol', const Scaffold(body: Column(children: [SizedBox(height: 100), AvisoSancionado(motivo: 'roja', pendientes: 1)])));
     await _foto(t, 'sancionado');
     expect(find.text('Estás sancionado: no juegas este partido'), findsOneWidget);
+  });
+
+  // 0115: en un torneo solo entran ligas de la app
+  testWidgets('inscribirse: con mi liga, y nunca con un nombre suelto', (t) async {
+    for (final ligas in [
+      <Map<String, dynamic>>[],
+      [
+        {'id': 'l1', 'nombre': 'Pachanga de los Jueves'},
+      ],
+    ]) {
+      _llamadas.clear();
+      _info = {
+        'id': 't1', 'nombre': 'Copa de Invierno', 'deporte': 'futbol', 'tipo': 'equipos', 'cuota_equipo': 80, 'jugadores_min': 7,
+        'jugadores_max': 15, 'abierta': true, 'equipos': 3, 'ya_dentro': false, 'puedo_seguir': true, 'mis_ligas': ligas,
+      };
+      await _abrir(
+          t,
+          'futbol',
+          Scaffold(
+              body: Consumer(
+                  builder: (c, ref, _) => Center(child: FilledButton(onPressed: () => entrarConCodigo(c, ref), child: const Text('abre'))))));
+      await t.tap(find.text('abre'));
+      await t.pumpAndSettle();
+      await t.enterText(find.byType(TextField), 'ABC123');
+      await t.tap(find.text('Seguir'));
+      await t.pumpAndSettle();
+      expect(find.byType(TextField), findsNothing);
+      await _foto(t, 'inscribir_${ligas.length}');
+      if (ligas.isEmpty) {
+        expect(find.text('Crear mi liga'), findsOneWidget);
+      } else {
+        await t.tap(find.text('Inscribir'));
+        await t.pumpAndSettle();
+        expect(_llamadas.where((x) => x.$1 == 'inscribir_equipo').single.$2['p_liga'], 'l1');
+      }
+      await t.pumpWidget(const SizedBox());
+    }
   });
 
   testWidgets('personas del torneo', (t) async {

@@ -18,8 +18,8 @@ reset role;
 select codigo as cod, codigo_staff as cst from torneos where id = :'tor' \gset
 set role authenticated;
 select inscribir_equipo(:'cod', 'Míos', :'li') as eq \gset
-select inscribir_equipo(:'cod', 'Sueltos', null) as su \gset
-select inscribir_equipo(:'cod', 'Terceros', null) as te \gset
+select t_equipo(:'cod', 'Sueltos') as su \gset
+select t_equipo(:'cod', 'Terceros') as te \gset
 select torneo_generar_calendario(:'tor', current_date, null, null);
 reset role;
 -- Orden de los partidos de «Míos»: p1 (hoy), p2 (+7), p3 (+14)
@@ -82,7 +82,7 @@ select crear_torneo('{"nombre":"Copa Vóley","deporte":"voleibol","formato":"eli
 reset role;
 select codigo as cv from torneos where id = :'vo' \gset
 set role authenticated;
-select inscribir_equipo(:'cv', 'V1', null); select inscribir_equipo(:'cv', 'V2', null);
+select t_equipo(:'cv', 'V1'); select t_equipo(:'cv', 'V2');
 select torneo_generar_playoffs(:'vo', 1::smallint, false, false, now() - interval '1 hour', null);
 reset role;
 select id as pv from torneo_partidos where torneo_id = :'vo' \gset

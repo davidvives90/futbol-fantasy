@@ -91,12 +91,6 @@ class _QuienJuegaScreenState extends ConsumerState<QuienJuegaScreen> {
                     style: t.labelLarge?.copyWith(color: cs.primary, fontWeight: FontWeight.w800)),
               ]),
             ),
-            if (jugadores.isEmpty)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
-                child: Text(tr('Escribe los nombres de los que juegan. La próxima vez ya saldrán.'),
-                    style: t.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
-              ),
             for (final j in jugadores)
               CheckboxListTile(
                 dense: true,
@@ -106,7 +100,7 @@ class _QuienJuegaScreenState extends ConsumerState<QuienJuegaScreen> {
                 value: _van.contains((n, j['id'])),
                 onChanged: (v) => setState(() => v == true ? _van.add((n, j['id'] as String)) : _van.remove((n, j['id'] as String))),
                 title: Text(j['nombre'] as String, style: t.bodyLarge),
-                subtitle: e['de_liga'] != true || '${j['id']}'.startsWith('n:')
+                subtitle: '${j['id']}'.startsWith('n:')
                     ? null
                     : Text(tr(j['va'] == true ? 'Ha dicho que va' : (j['va'] == false ? 'Ha dicho que no va' : 'Sin contestar')),
                         style: t.bodySmall?.copyWith(color: j['va'] == true ? colores.exito : cs.onSurfaceVariant)),

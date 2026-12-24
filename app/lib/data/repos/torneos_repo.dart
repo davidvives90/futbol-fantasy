@@ -15,8 +15,8 @@ class TorneosRepo {
   static Future<Map<String, dynamic>> info(String codigo) async =>
       _m(await sb.rpc('torneo_info', params: {'p_codigo': codigo}));
 
-  static Future<String> inscribir(String codigo, {String? nombre, String? ligaId}) async =>
-      await sb.rpc('inscribir_equipo', params: {'p_codigo': codigo, 'p_nombre': nombre ?? '', 'p_liga': ligaId}) as String;
+  static Future<String> inscribir(String codigo, {required String ligaId}) async =>
+      await sb.rpc('inscribir_equipo', params: {'p_codigo': codigo, 'p_nombre': '', 'p_liga': ligaId}) as String;
 
   static Future<Map<String, dynamic>> detalle(String id) async {
     final d = _m(await sb.rpc('torneo_detalle', params: {'p_torneo': id}));

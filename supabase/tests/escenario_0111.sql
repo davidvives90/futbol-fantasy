@@ -19,7 +19,7 @@ reset role;
 select codigo as cod from torneos where id = :'tor' \gset
 set role authenticated;
 select inscribir_equipo(:'cod', null, :'li') as eq \gset
-select inscribir_equipo(:'cod', 'Rivales', null) as ri \gset
+select t_equipo(:'cod', 'Rivales') as ri \gset
 select torneo_generar_calendario(:'tor', current_date + 1, null, null);
 -- La cuota a la caja, una vez
 select torneo_cuota_a_caja(:'eq');

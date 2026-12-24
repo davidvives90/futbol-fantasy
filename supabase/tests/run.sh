@@ -105,6 +105,7 @@ PGOPTIONS="" aplicar tests/escenario_0099.sql
 PGOPTIONS="" aplicar tests/escenario_0100.sql
 PGOPTIONS="" aplicar tests/escenario_0101.sql
 PGOPTIONS="" aplicar tests/escenario_0102.sql
+aplicar tests/equipo_de_prueba.sql
 PGOPTIONS="" aplicar tests/escenario_0103.sql
 PGOPTIONS="" aplicar tests/escenario_0104.sql
 PGOPTIONS="" aplicar tests/escenario_permisos.sql
@@ -117,3 +118,4 @@ PGOPTIONS="" aplicar tests/escenario_0111.sql
 PGOPTIONS="" aplicar tests/escenario_0112.sql
 PGOPTIONS="" aplicar tests/escenario_0113.sql
 PGOPTIONS="" aplicar tests/escenario_0114.sql
+PGOPTIONS="" aplicar tests/escenario_0115.sql

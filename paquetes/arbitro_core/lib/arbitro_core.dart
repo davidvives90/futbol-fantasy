@@ -156,7 +156,7 @@ class DatosArbitro {
   JugadorArbitro? jugador(String? id) => id == null
       ? null
       : jugadores.where((j) => j.id == id).firstOrNull ??
-          // Equipos sueltos de un torneo: el jugador se escribe y su id es «n:Nombre»
+          // Torneo: alguien que no está en la liga se escribe a mano y su id es «n:Nombre»
           (id.startsWith('n:') ? JugadorArbitro(id, id.substring(2), null, 0) : null);
   EquipoArbitro equipo(int n) => equipos[n] ?? EquipoArbitro(n, 'Equipo $n', 0xFF607D8B);
 

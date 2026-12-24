@@ -21,12 +21,12 @@ reset role;
 select codigo as cod, (select id from torneo_divisiones where torneo_id = :'tor' and orden = 1) as ga,
        (select id from torneo_divisiones where torneo_id = :'tor' and orden = 2) as gb from torneos where id = :'tor' \gset
 set role authenticated;
-select inscribir_equipo(:'cod', 'A1', null) as a1 \gset
-select inscribir_equipo(:'cod', 'A2', null) as a2 \gset
-select inscribir_equipo(:'cod', 'A3', null) as a3 \gset
-select inscribir_equipo(:'cod', 'B1', null) as b1 \gset
-select inscribir_equipo(:'cod', 'B2', null) as b2 \gset
-select inscribir_equipo(:'cod', 'B3', null) as b3 \gset
+select t_equipo(:'cod', 'A1') as a1 \gset
+select t_equipo(:'cod', 'A2') as a2 \gset
+select t_equipo(:'cod', 'A3') as a3 \gset
+select t_equipo(:'cod', 'B1') as b1 \gset
+select t_equipo(:'cod', 'B2') as b2 \gset
+select t_equipo(:'cod', 'B3') as b3 \gset
 select torneo_equipo_accion(:'b1', 'division', :'gb'), torneo_equipo_accion(:'b2', 'division', :'gb'), torneo_equipo_accion(:'b3', 'division', :'gb');
 select t_check(torneo_generar_calendario(:'tor', current_date, null, null) = 6, 'dos grupos de 3: 6 partidos');
 select t_debe_fallar(format('select torneo_generar_playoffs(%L, 2::smallint, false, true, now(), null)', :'tor'), 'sin acabar la liga no hay playoffs');
@@ -87,7 +87,7 @@ select crear_torneo('{"nombre":"Copa KO","formato":"eliminatoria"}') as ko \gset
 reset role;
 select codigo as kcod from torneos where id = :'ko' \gset
 set role authenticated;
-select inscribir_equipo(:'kcod', 'K1', null), inscribir_equipo(:'kcod', 'K2', null), inscribir_equipo(:'kcod', 'K3', null), inscribir_equipo(:'kcod', 'K4', null);
+select t_equipo(:'kcod', 'K1'), t_equipo(:'kcod', 'K2'), t_equipo(:'kcod', 'K3'), t_equipo(:'kcod', 'K4');
 select t_debe_fallar(format('select torneo_generar_calendario(%L, current_date, null, null)', :'ko'), 'en eliminatoria no hay liga');
 select torneo_generar_playoffs(:'ko', 1::smallint, true, false, now(), null);
 reset role;
@@ -119,10 +119,10 @@ select crear_torneo('{"nombre":"Liga dos","divisiones":[{"nombre":"Primera","baj
 reset role;
 select codigo as lcod, (select id from torneo_divisiones where torneo_id = :'lt' and orden = 2) as d2 from torneos where id = :'lt' \gset
 set role authenticated;
-select inscribir_equipo(:'lcod', 'P1', null) as p1 \gset
-select inscribir_equipo(:'lcod', 'P2', null) as p2 \gset
-select inscribir_equipo(:'lcod', 'S1', null) as q1 \gset
-select inscribir_equipo(:'lcod', 'S2', null) as q2 \gset
+select t_equipo(:'lcod', 'P1') as p1 \gset
+select t_equipo(:'lcod', 'P2') as p2 \gset
+select t_equipo(:'lcod', 'S1') as q1 \gset
+select t_equipo(:'lcod', 'S2') as q2 \gset
 select torneo_equipo_accion(:'q1', 'division', :'d2'), torneo_equipo_accion(:'q2', 'division', :'d2');
 select torneo_generar_calendario(:'lt', current_date, null, null);
 reset role;
@@ -150,7 +150,7 @@ select crear_torneo('{"nombre":"Copa ligas"}') as cl \gset
 reset role;
 select codigo as ccod from torneos where id = :'cl' \gset
 set role authenticated;
-select inscribir_equipo(:'ccod', 'Rival', null) as riv \gset
+select t_equipo(:'ccod', 'Rival') as riv \gset
 reset role;
 select set_config('request.jwt.claim.sub', :'ad', false);
 set role authenticated;

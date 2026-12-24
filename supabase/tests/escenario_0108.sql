@@ -30,7 +30,7 @@ reset role;
 select t_check(exists (select 1 from notificaciones where perfil_id = :'org' and tipo = 'torneo'), 'aviso de equipo que pide entrar');
 select set_config('request.jwt.claim.sub', :'org', false);
 set role authenticated;
-select inscribir_equipo(:'cod', 'Rivales', null) as eq2 \gset
+select t_equipo(:'cod', 'Rivales') as eq2 \gset
 select torneo_equipo_accion(:'eq1', 'aceptar');
 reset role;
 select t_check(exists (select 1 from notificaciones where perfil_id = :'ju' and tipo = 'torneo' and ruta = '/torneos/' || :'tor'), 'aviso de inscrito al jugador');

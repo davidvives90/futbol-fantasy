@@ -11,7 +11,7 @@ select crear_torneo('{"nombre":"Copa Seis","formato":"eliminatoria"}') as tor \g
 reset role;
 select codigo as cod from torneos where id = :'tor' \gset
 set role authenticated;
-select inscribir_equipo(:'cod', 'E' || g, null) from generate_series(1, 6) g;
+select t_equipo(:'cod', 'E' || g) from generate_series(1, 6) g;
 select t_check(torneo_generar_playoffs(:'tor', 1::smallint, false, false, now(), null) = 6, 'cuadro de 6');
 reset role;
 select t_check((select count(*) from torneo_exentos where torneo_id = :'tor' and ronda = 8) = 2, 'dos exentos');
@@ -31,7 +31,7 @@ select crear_torneo('{"nombre":"Mundial","formato":"grupos","divisiones":[{"nomb
 reset role;
 select codigo as cg from torneos where id = :'gr' \gset
 set role authenticated;
-select inscribir_equipo(:'cg', d || g, null) from (values ('A'), ('B'), ('C')) v(d), generate_series(1, 3) g;
+select t_equipo(:'cg', d || g) from (values ('A'), ('B'), ('C')) v(d), generate_series(1, 3) g;
 reset role;
 update torneo_equipos e set division_id = (select id from torneo_divisiones where torneo_id = :'gr' and nombre = left(e.nombre, 1))
  where torneo_id = :'gr';
@@ -45,8 +45,8 @@ reset role;
 select codigo as cp, (select id from torneo_divisiones where torneo_id = :'lp' and orden = 1) as d1,
        (select id from torneo_divisiones where torneo_id = :'lp' and orden = 2) as d2 from torneos where id = :'lp' \gset
 set role authenticated;
-select inscribir_equipo(:'cp', 'P' || g, null) from generate_series(1, 4) g;
-select inscribir_equipo(:'cp', 'S' || g, null) from generate_series(1, 4) g;
+select t_equipo(:'cp', 'P' || g) from generate_series(1, 4) g;
+select t_equipo(:'cp', 'S' || g) from generate_series(1, 4) g;
 reset role;
 update torneo_equipos set division_id = :'d2' where torneo_id = :'lp' and nombre like 'S%';
 set role authenticated;

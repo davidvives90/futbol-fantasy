@@ -1635,28 +1635,34 @@ class _Equipos extends ConsumerWidget {
                       {'t': torneo['nombre'], 'c': codigo})),
                 ),
               ]),
-              Text(tr('Una liga de la app puede inscribirse como equipo y se trae su plantilla.'),
+              Text(tr('Cada equipo es una liga de la app, con su plantilla. La inscribe su administrador con el código.'),
                   style: t.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
               if (organizo) ...[
                 const SizedBox(height: 8),
                 OutlinedButton.icon(
                   icon: const Icon(Icons.add),
-                  label: const Tx('Añadir un equipo yo mismo'),
+                  label: const Tx('Inscribir mi liga'),
                   onPressed: () async {
-                    final ctrl = TextEditingController();
-                    final n = await showDialog<String>(
+                    Map<String, dynamic>? info;
+                    if (!await ejecutar(context, () async => info = await TorneosRepo.info(codigo)) || !context.mounted) return;
+                    final ligas = [for (final l in (info?['mis_ligas'] as List? ?? const [])) Map<String, dynamic>.from(l as Map)];
+                    if (ligas.isEmpty) {
+                      mostrarError(context, tr('No administras ninguna liga de este deporte que falte por inscribir'));
+                      return;
+                    }
+                    final id = await showDialog<String>(
                       context: context,
-                      builder: (c) => AlertDialog(
-                        title: const Tx('Nombre del equipo'),
-                        content: TextField(controller: ctrl, autofocus: true, maxLength: 40, textCapitalization: TextCapitalization.words),
-                        actions: [
-                          TextButton(onPressed: () => Navigator.pop(c), child: const Tx('Cancelar')),
-                          FilledButton(onPressed: () => Navigator.pop(c, ctrl.text.trim()), child: const Tx('Añadir')),
-                        ],
-                      ),
+                      builder: (c) => SimpleDialog(title: const Tx('Inscribir mi liga'), children: [
+                        for (final l in ligas)
+                          SimpleDialogOption(
+                            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
+                            onPressed: () => Navigator.pop(c, l['id'] as String),
+                            child: Text(l['nombre'] as String, style: t.bodyLarge),
+                          ),
+                      ]),
                     );
-                    if (n == null || n.length < 2 || !context.mounted) return;
-                    if (await ejecutar(context, () => TorneosRepo.inscribir(codigo, nombre: n))) ref.invalidate(torneoProvider(torneoId));
+                    if (id == null || !context.mounted) return;
+                    if (await ejecutar(context, () => TorneosRepo.inscribir(codigo, ligaId: id))) ref.invalidate(torneoProvider(torneoId));
                   },
                 ),
               ],
@@ -1672,7 +1678,7 @@ class _Equipos extends ConsumerWidget {
             child: ListTile(
               leading: CircleAvatar(
                 backgroundColor: cs.primaryContainer,
-                child: Icon(e['liga_id'] != null ? Icons.groups : Icons.shield_outlined, color: cs.onPrimaryContainer),
+                child: Icon(Icons.groups, color: cs.onPrimaryContainer),
               ),
               title: Text(e['nombre'] as String, style: t.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
               subtitle: Padding(

@@ -20,7 +20,7 @@ select set_config('request.jwt.claim.sub', :'ad', false);
 set role authenticated;
 select inscribir_equipo(:'cod', 'Míos', :'li') as eq \gset
 select set_config('request.jwt.claim.sub', :'org', false);
-select inscribir_equipo(:'cod', 'Sueltos', null) as su \gset
+select t_equipo(:'cod', 'Sueltos') as su \gset
 reset role;
 update torneo_equipos set estado = 'inscrito' where torneo_id = :'tor';
 set role authenticated;

@@ -19,10 +19,10 @@ select codigo as cod from torneos where id = :'tor' \gset
 set role authenticated;
 select t_debe_fallar('select * from torneos', 'las tablas no se leen directamente');
 -- El organizador mete 4 equipos sueltos (quedan inscritos directamente)
-select inscribir_equipo(:'cod', 'Equipo A', null) as ea \gset
-select inscribir_equipo(:'cod', 'Equipo B', null) as eb \gset
-select inscribir_equipo(:'cod', 'Equipo C', null) as ec \gset
-select t_debe_fallar(format('select inscribir_equipo(%L, %L, null)', :'cod', 'equipo a'), 'no se repite el nombre');
+select t_equipo(:'cod', 'Equipo A') as ea \gset
+select t_equipo(:'cod', 'Equipo B') as eb \gset
+select t_equipo(:'cod', 'Equipo C') as ec \gset
+select t_debe_fallar(format('select inscribir_equipo(%L, %L, %L)', :'cod', 'equipo a', :'li'), 'no se repite el nombre');
 reset role;
 -- El admin de una liga la inscribe (queda pendiente)
 select set_config('request.jwt.claim.sub', :'ad', false);
@@ -86,7 +86,7 @@ select crear_torneo('{"nombre":"Copa impar","vueltas":2}') as t2 \gset
 reset role;
 select codigo as c2 from torneos where id = :'t2' \gset
 set role authenticated;
-select inscribir_equipo(:'c2', 'Ex', null), inscribir_equipo(:'c2', 'Ey', null), inscribir_equipo(:'c2', 'Ez', null);
+select t_equipo(:'c2', 'Ex'), t_equipo(:'c2', 'Ey'), t_equipo(:'c2', 'Ez');
 select t_check(torneo_generar_calendario(:'t2', current_date, null, null) = 6, 'impares a doble vuelta: 6 partidos');
 reset role;
 select t_check((select count(distinct jornada) from torneo_partidos where torneo_id = :'t2') = 6, '6 jornadas (uno descansa)');

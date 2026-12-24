@@ -101,7 +101,7 @@ String estadoTorneo(String? e) => switch (e) {
       _ => 'Inscripción abierta',
     };
 
-/// Pide el código, enseña el torneo y deja inscribir una liga mía o un equipo suelto.
+/// Pide el código, enseña el torneo y deja inscribir una liga mía (0115: solo entran ligas de la app).
 Future<void> entrarConCodigo(BuildContext context, WidgetRef ref) async {
   final ctrl = TextEditingController();
   final codigo = await showDialog<String>(
@@ -145,7 +145,7 @@ Future<void> entrarConCodigo(BuildContext context, WidgetRef ref) async {
     }
     return;
   }
-  final elegido = await showModalBottomSheet<({String? liga, String? nombre, bool seguir})>(
+  final elegido = await showModalBottomSheet<({String? liga, bool seguir, bool crear})>(
     context: context,
     isScrollControlled: true,
     showDragHandle: true,
@@ -160,25 +160,22 @@ Future<void> entrarConCodigo(BuildContext context, WidgetRef ref) async {
     }
     return;
   }
-  final ok = await ejecutar(context, () => TorneosRepo.inscribir(codigo.trim(), nombre: elegido.nombre, ligaId: elegido.liga),
+  if (elegido.crear) {
+    context.push('/crear-liga');
+    return;
+  }
+  final ok = await ejecutar(context, () => TorneosRepo.inscribir(codigo.trim(), ligaId: elegido.liga!),
       ok: tr('Inscripción enviada: el organizador tiene que aceptarla'));
   if (ok) ref.invalidate(misTorneosProvider);
 }
 
-class _Inscribirse extends StatefulWidget {
+class _Inscribirse extends ConsumerWidget {
   const _Inscribirse({required this.info});
   final Map<String, dynamic> info;
 
   @override
-  State<_Inscribirse> createState() => _InscribirseState();
-}
-
-class _InscribirseState extends State<_Inscribirse> {
-  final _nombre = TextEditingController();
-
-  @override
-  Widget build(BuildContext context) {
-    final i = widget.info;
+  Widget build(BuildContext context, WidgetRef ref) {
+    final i = info;
     final t = Theme.of(context).textTheme;
     final cs = Theme.of(context).colorScheme;
     final ligas = [for (final l in (i['mis_ligas'] as List? ?? const [])) Map<String, dynamic>.from(l as Map)];
@@ -217,28 +214,24 @@ class _InscribirseState extends State<_Inscribirse> {
                   leading: const Icon(Icons.groups_outlined),
                   title: Text(l['nombre'] as String),
                   trailing: FilledButton(
-                    onPressed: () => Navigator.pop(context, (liga: l['id'] as String, nombre: null, seguir: false)),
+                    onPressed: () => Navigator.pop(context, (liga: l['id'] as String, seguir: false, crear: false)),
                     child: const Tx('Inscribir'),
                   ),
                 ),
               ),
             const SizedBox(height: 12),
           ],
-          Text(tr(ligas.isEmpty ? 'Nombre del equipo' : 'O un equipo suelto'), style: t.titleSmall),
-          const SizedBox(height: 6),
-          TextField(
-            controller: _nombre,
-            maxLength: 40,
-            textCapitalization: TextCapitalization.words,
-            decoration: InputDecoration(hintText: tr('Ej.: Los Galácticos')),
-          ),
-          FilledButton.tonal(
-            onPressed: () {
-              if (_nombre.text.trim().length < 2) return;
-              Navigator.pop(context, (liga: null, nombre: _nombre.text.trim(), seguir: false));
-            },
-            child: const Tx('Inscribir equipo'),
-          ),
+          if (ligas.isEmpty) ...[
+            Text(
+                trf('En los torneos juegan ligas de la app. Para inscribir la tuya tienes que ser su administrador. Este torneo es de {d}.',
+                    {'d': tr(nombreDeporte(ref, i['deporte'] as String? ?? 'futbol')).toLowerCase()}),
+                style: t.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),
+            const SizedBox(height: 12),
+            FilledButton.tonal(
+              onPressed: () => Navigator.pop(context, (liga: null, seguir: false, crear: true)),
+              child: const Tx('Crear mi liga'),
+            ),
+          ],
         ],
         if (i['puedo_seguir'] == true) ...[
           const Divider(height: 32),
@@ -250,7 +243,7 @@ class _InscribirseState extends State<_Inscribirse> {
           OutlinedButton.icon(
             icon: const Icon(Icons.visibility_outlined),
             label: const Tx('Seguir como espectador'),
-            onPressed: () => Navigator.pop(context, (liga: null, nombre: null, seguir: true)),
+            onPressed: () => Navigator.pop(context, (liga: null, seguir: true, crear: false)),
           ),
         ],
       ]),

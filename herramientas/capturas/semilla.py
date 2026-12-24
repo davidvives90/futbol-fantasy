@@ -104,11 +104,12 @@ L2=liga(U[1],'Basket Gràcia',5,dict(deporte='baloncesto',nivel='basico',modo_co
 # pública para buscar, con plazas
 L3=liga(U[15],'Futbol 7 Poblenou',7,dict(modalidad='f7',modo_convocatoria='apertura')); alta(L3,U[8:12]); como(U[15])
 p3=v("select crear_partido(%s,%s,70,14::smallint,2::smallint,null,true)",L3,base+timedelta(days=4)); t("select publicar_plazas(%s,3::smallint,null,'medio',5)",p3)
-# torneo con ligas, sueltos, grupos, playoffs
+# torneo entre ligas, con grupos y eliminatorias
 como(U[0])
 T=v("select crear_torneo(%s)",J({'nombre':'Copa de Invierno','deporte':'futbol','cuota_equipo':80,'divisiones':[{'nombre':'Primera','bajan':1},{'nombre':'Segunda','suben':1}]}))
 cod,cst=q("select codigo,codigo_staff from torneos where id=%s",T)[0]
 E=[('Pachanga de los Jueves',L),('Futbol 7 Poblenou',None),('Atlètic Sants',None),('Gòtic United',None),('Real Vallcarca',None),('Barceloneta FC',None),('Unió Clot',None),('Les Corts 7',None)]
+E=[(n,l or liga(U[0],n,7,dict(modalidad='f7'))) for n,l in E]; como(U[0])
 eq=[v("select inscribir_equipo(%s,%s,%s)",cod,n,l) for n,l in E]
 dv=[r[0] for r in q("select id from torneo_divisiones where torneo_id=%s order by orden",T)]
 q("update torneo_equipos set estado='inscrito', division_id=case when id=any(%s::uuid[]) then %s::uuid else %s::uuid end, pagado=(random()<.6) where torneo_id=%s",eq[:4],dv[0],dv[1],T)

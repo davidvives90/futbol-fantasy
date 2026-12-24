@@ -11,8 +11,8 @@ select crear_torneo('{"nombre":"Copa Actas","vueltas":2}') as tor \gset
 reset role;
 select codigo as cod from torneos where id = :'tor' \gset
 set role authenticated;
-select inscribir_equipo(:'cod', 'Azules', null) as az \gset
-select inscribir_equipo(:'cod', 'Rojos', null) as ro \gset
+select t_equipo(:'cod', 'Azules') as az \gset
+select t_equipo(:'cod', 'Rojos') as ro \gset
 select torneo_editar(:'tor', '{"amarillas_ciclo":2,"sancion_roja":2}');
 select torneo_generar_calendario(:'tor', current_date, null, null);
 reset role;
