@@ -1,9 +1,11 @@
 # Novedades de esta versión
 
-## Torneos: personas, avisos y enlace público
-- **Co-organizadores, árbitros y jueces.** En el torneo, menú ⋮ › Personas del torneo: un código propio para árbitros. Desde ahí los haces jueces o co-organizadores.
-- **El resultado lo apunta el árbitro del partido, un juez o la organización.** El delegado sigue apuntando los goleadores de su equipo.
-- **Árbitro por partido:** al editar un partido eliges quién lo arbitra y le llega un aviso.
-- **Espectadores:** con el código del torneo, «Seguir como espectador». Ven todo y reciben los resultados.
-- **Avisos del torneo:** equipo aceptado, calendario listo, el día antes de jugar, cambios de hora, resultados, nueva ronda y campeón. Se configuran en Avisos › Torneos.
-- **Enlace público:** menú ⋮ › Enlace público. Cualquiera ve la clasificación, los partidos y los goleadores en pachangafantasy.com/t/…, sin cuenta.
+## Torneos completos
+- **Acta por jugador:** goles, asistencias, portero, amarillas, roja y MVP. Las tarjetas y el MVP los apuntan el árbitro o la organización; el delegado, goles y portero de su equipo.
+- **Sanciones automáticas:** roja o doble amarilla y acumulación de amarillas (se ajusta en ⋮ › Reglas de competición). Cada partido avisa de quién no puede jugar.
+- **Rankings de jugadores:** goles, asistencias, MVP, portería menos batida, tarjetas y sancionados.
+- **Cuadros con cualquier número de equipos (2 a 64):** los mejores pasan directos la primera ronda, y con grupos puedes meter a los mejores terceros.
+- **Promoción entre divisiones:** los que se salvan por poco arriba contra los que casi suben abajo. Con «Nueva temporada», quien gana juega arriba.
+- **El partido del torneo en tu liga:** sale en Inicio con el mismo Voy / No voy. El admin puede apuntar la cuota del torneo en la caja.
+- **Fantasy del torneo:** 5 jugadores de todo el torneo con 40 M y capitán doble. Clasificación total y mini-liga con los de tu equipo; los espectadores también juegan.
+- Ayuda ampliada con todo lo nuevo.
