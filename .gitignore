@@ -4,3 +4,4 @@ build/
 .idea/
 app/.flutter-plugins*
 app/pubspec.lock
+app/test/capturas/
