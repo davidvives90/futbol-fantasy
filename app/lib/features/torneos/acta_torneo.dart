@@ -7,6 +7,7 @@ import '../../core/idioma.dart';
 import '../../core/liga_activa.dart';
 import '../../core/supabase.dart';
 import '../../core/theme.dart';
+import '../../core/ui.dart';
 import '../../core/utils.dart';
 import '../../data/repos/torneos_repo.dart';
 import 'palabras_torneo.dart';
