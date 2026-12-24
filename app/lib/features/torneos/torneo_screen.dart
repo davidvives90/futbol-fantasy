@@ -1806,7 +1806,7 @@ class _EditarPartidoState extends State<_EditarPartido> {
         Text(tr('Árbitro'), style: t.titleMedium),
         const SizedBox(height: 6),
         DropdownButtonFormField<String?>(
-          value: widget.partido['arbitro'] as String?,
+          initialValue: widget.partido['arbitro'] as String?,
           isExpanded: true,
           decoration: InputDecoration(
               helperText: tr(widget.personas.isEmpty
