@@ -1,12 +1,7 @@
 # Novedades de esta versión
 
-## Torneos: remates
-- **Cada deporte con sus palabras y su marcador.** En baloncesto se apuntan puntos; en voleibol, sets; en béisbol, carreras. Portero y tarjetas solo salen donde existen, y no se admite empate en los deportes que no lo tienen.
-- **Los números se escriben.** Toca el marcador o los puntos de un jugador y teclea el número.
-- **Fantasy del torneo más justo:** un fichaje solo cuenta para los partidos que empiecen después de hacerlo. Lo que vale cada tanto depende del deporte.
-- **Avisos del torneo en tu idioma.**
-- **Calendario:** los partidos de torneo de tu liga salen también en el calendario del móvil, si lo tienes suscrito.
-- **Enlace público:** enseña quién pasa directo y los partidos de promoción. Se explica mejor qué se ve: los nombres de los goleadores sí; teléfonos, pagos y ligas, nunca.
-- **«No voy» bien visible** también en los partidos de torneo, en ámbar.
-- Arreglados textos cortados en la clasificación, el acta y la lista de equipos en móviles pequeños.
-- Las hojas de resultado, playoffs e inscripción se pueden deslizar en móviles pequeños.
+## Torneos: árbitro en directo y sanciones de verdad
+- **Modo árbitro en los torneos, en todos los deportes**, en el móvil y en el reloj. Toca el partido › Modo árbitro en directo. Lleva el cronómetro, los tantos, las tarjetas, las expulsiones y el portero. Al terminar pregunta el MVP (y el desempate, si es una eliminatoria empatada) y rellena solo el resultado y las dos actas.
+- **Un sancionado no puede jugar** mientras dure la sanción: no puede decir «Voy», ni salir en el acta, ni aparecer en el modo árbitro. Si ya había dicho «Voy», pasa a «No voy» y se le avisa.
+- **Reloj:** mantén pulsado un equipo para apuntar lo que no suma: tarjetas, portero, rebotes, paradas… También en los partidos de liga.
+- En el modo árbitro, los nombres largos de equipo se leen enteros.
