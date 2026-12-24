@@ -198,9 +198,8 @@ class _AsistenteFantasyScreenState extends ConsumerState<AsistenteFantasyScreen>
             inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'))],
             decoration: InputDecoration(
               labelText: tr('Prima por punto (M)'),
-              helperMaxLines: 4,
               helperText: tr('Lo que gana el mánager por cada punto de la jornada. 0,5 = 500.000 € por punto.'),
-              helperMaxLines: 2,
+              helperMaxLines: 4,
             ),
           ),
           SwitchListTile(
