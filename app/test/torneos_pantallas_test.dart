@@ -471,6 +471,7 @@ void main() {
       await _foto(t, 'inscribir_${ligas.length}');
       if (ligas.isEmpty) {
         expect(find.text('Crear mi liga'), findsOneWidget);
+        expect(find.textContaining('Deporte del torneo'), findsNothing); // sin catálogo cargado no queda la frase a medias
       } else {
         await t.tap(find.text('Inscribir'));
         await t.pumpAndSettle();

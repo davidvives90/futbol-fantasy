@@ -180,6 +180,7 @@ class _Inscribirse extends ConsumerWidget {
     final cs = Theme.of(context).colorScheme;
     final ligas = [for (final l in (i['mis_ligas'] as List? ?? const [])) Map<String, dynamic>.from(l as Map)];
     final abierta = i['abierta'] == true;
+    final deporte = tr(nombreDeporte(ref, i['deporte'] as String? ?? 'futbol')).toLowerCase();
     final cuota = (i['cuota_equipo'] as num?) ?? 0;
     return SingleChildScrollView(
       padding: EdgeInsets.fromLTRB(20, 0, 20, 24 + MediaQuery.of(context).viewInsets.bottom),
@@ -223,8 +224,10 @@ class _Inscribirse extends ConsumerWidget {
           ],
           if (ligas.isEmpty) ...[
             Text(
-                trf('En los torneos juegan ligas de la app. Para inscribir la tuya tienes que ser su administrador. Este torneo es de {d}.',
-                    {'d': tr(nombreDeporte(ref, i['deporte'] as String? ?? 'futbol')).toLowerCase()}),
+                [
+                  tr('En los torneos juegan ligas de la app. Para inscribir la tuya tienes que ser su administrador.'),
+                  if (deporte.isNotEmpty) trf('Deporte del torneo: {d}.', {'d': deporte}),
+                ].join(' '),
                 style: t.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),
             const SizedBox(height: 12),
             FilledButton.tonal(
