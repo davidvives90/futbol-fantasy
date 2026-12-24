@@ -165,11 +165,14 @@ class AppTheme {
     if (semilla == null) return base;
     semilla = _sinRojoDeError(semilla);
     final g = ColorScheme.fromSeed(seedColor: semilla, brightness: base.brightness, dynamicSchemeVariant: DynamicSchemeVariant.fidelity);
+    // Fondos suaves (chips, pestañas, avisos): con la variante «fidelity» un color de liga oscuro daba un fondo oscuro con
+    // el texto casi igual de oscuro. Con la normal, el fondo es siempre claro (u oscuro de noche) y el texto se lee.
+    final suave = ColorScheme.fromSeed(seedColor: semilla, brightness: base.brightness);
     return base.copyWith(
       primary: g.primary,
       onPrimary: g.onPrimary,
-      primaryContainer: g.primaryContainer,
-      onPrimaryContainer: g.onPrimaryContainer,
+      primaryContainer: suave.primaryContainer,
+      onPrimaryContainer: suave.onPrimaryContainer,
       inversePrimary: g.inversePrimary,
       surfaceTint: g.primary,
     );
