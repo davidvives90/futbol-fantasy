@@ -112,7 +112,9 @@ class TorneosRepo {
   static Future<void> responder(String partidoId, bool va) =>
       sb.rpc('torneo_responder', params: {'p_partido': partidoId, 'p_va': va});
 
-  static Future<List<Map<String, dynamic>>> plantilla(String equipoId) async =>
+  /// Se puede sustituir en las pruebas de pantalla.
+  static Future<List<Map<String, dynamic>>> Function(String equipoId) plantilla = _plantilla;
+  static Future<List<Map<String, dynamic>>> _plantilla(String equipoId) async =>
       _l(await sb.rpc('torneo_plantilla', params: {'p_equipo': equipoId}));
 
   static Future<void> guardarGoles(String partidoId, String equipoId, List<Map<String, dynamic>> filas) =>

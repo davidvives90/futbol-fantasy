@@ -12,6 +12,7 @@ import '../../core/utils.dart';
 import '../../data/repos/torneos_repo.dart';
 import 'palabras_torneo.dart';
 import 'torneo_fantasy.dart';
+import 'torneo_en_liga.dart' show BotonesVoyTorneo;
 import 'torneo_personas.dart';
 import 'torneos_screen.dart' show estadoTorneo;
 
@@ -791,7 +792,6 @@ class _MiPartido extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
     final cs = Theme.of(context).colorScheme;
-    final colores = AppColores.of(context);
     final miEq = juego.contains(partido['local']) ? partido['local'] : partido['visitante'];
     final rival = miEq == partido['local'] ? partido['visitante'] : partido['local'];
     final a = asistencia.where((x) => x['partido'] == partido['id'] && x['equipo'] == miEq).firstOrNull;
@@ -812,7 +812,9 @@ class _MiPartido extends StatelessWidget {
             [
               partido['fase'] == 'playoff'
                   ? tr(nombreRonda((partido['ronda'] as num).toInt())).toUpperCase()
-                  : trf('Jornada {n}', {'n': partido['jornada']}).toUpperCase(),
+                  : partido['fase'] == 'promocion'
+                      ? tr('Promoción').toUpperCase()
+                      : trf('Jornada {n}', {'n': partido['jornada']}).toUpperCase(),
               if (partido['fecha_hora'] != null) fechaHora(DateTime.parse(partido['fecha_hora'] as String)).toUpperCase(),
               if (partido['campo'] != null) (partido['campo'] as String).toUpperCase(),
             ].join(' · '),
@@ -822,33 +824,7 @@ class _MiPartido extends StatelessWidget {
           Text(trf('{a} contra {b}', {'a': nombre[miEq] ?? '', 'b': nombre[rival] ?? ''}),
               style: t.titleLarge?.copyWith(color: cs.onPrimary, fontWeight: FontWeight.w800)),
           const SizedBox(height: 12),
-          Row(children: [
-            Expanded(
-              child: FilledButton.icon(
-                style: FilledButton.styleFrom(
-                  backgroundColor: mi == true ? colores.exito : cs.onPrimary,
-                  foregroundColor: mi == true ? Colors.white : cs.primary,
-                  minimumSize: const Size.fromHeight(44),
-                ),
-                icon: const Icon(Icons.check),
-                label: const Tx('Voy'),
-                onPressed: () => responder(true),
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: FilledButton.icon(
-                style: FilledButton.styleFrom(
-                  backgroundColor: mi == false ? colorNoVoy : cs.onPrimary.withValues(alpha: 0.15),
-                  foregroundColor: mi == false ? textoNoVoy : cs.onPrimary,
-                  minimumSize: const Size.fromHeight(44),
-                ),
-                icon: const Icon(Icons.close),
-                label: const Tx('No voy'),
-                onPressed: () => responder(false),
-              ),
-            ),
-          ]),
+          BotonesVoyTorneo(mi: mi, onResponder: responder, sobreOscuro: true),
           const SizedBox(height: 8),
           Text(
             plantilla > 0 ? trf('{n} de {p} de la plantilla confirmados', {'n': van, 'p': plantilla}) : trf('{n} confirmados', {'n': van}),
@@ -946,7 +922,7 @@ class _PartidoSheet extends ConsumerWidget {
               subtitle: Text([
                 s['equipo_id'] == partido['local'] ? local : visitante,
                 tr(motivoSancion(s['motivo'] as String?)),
-                trf('le quedan {n} partidos de sanción', {'n': s['pendientes']}),
+                trf('sanción: {n}', {'n': nPartidos(s['pendientes'])}),
               ].join(' · ')),
             ),
           ),
@@ -956,6 +932,7 @@ class _PartidoSheet extends ConsumerWidget {
             label: Text(trf('Acta de {e}', {'e': local})),
             onPressed: () => editarGoles(partido['local'] as String, local),
           ),
+        const SizedBox(height: 8),
         if (goles.valueOrNull?['puedo_visitante'] == true)
           OutlinedButton.icon(
             icon: Icon(pal.icono),
@@ -964,7 +941,7 @@ class _PartidoSheet extends ConsumerWidget {
           ),
         if (partido['arbitro_nombre'] != null)
           Padding(
-            padding: const EdgeInsets.only(bottom: 8),
+            padding: const EdgeInsets.symmetric(vertical: 12),
             child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
               Icon(Icons.sports, size: 18, color: cs.onSurfaceVariant),
               const SizedBox(width: 6),
@@ -1549,7 +1526,7 @@ class _JugadoresState extends ConsumerState<_Jugadores> {
           'sancion': (
             'Sancionados',
             [...js.where((j) => n(j, 'sancion') > 0)],
-            (j) => trf('{n} partidos', {'n': j['sancion']})
+            (j) => nPartidos(j['sancion'])
           ),
         };
         final (_, lista, valor) = vistas[_vista]!;
@@ -1608,8 +1585,8 @@ class _JugadoresState extends ConsumerState<_Jugadores> {
                     subtitle: Text([
                       j['equipo'] as String,
                       if (_vista == 'sancion') tr(motivoSancion(j['sancion_motivo'] as String?))
-                      else if (_vista == 'porteria') trf('{n} partidos', {'n': j['porteria_pj']})
-                      else trf('{n} partidos', {'n': j['partidos']}),
+                      else if (_vista == 'porteria') nPartidos(j['porteria_pj'])
+                      else nPartidos(j['partidos']),
                     ].join(' · ')),
                     trailing: Text(valor(j), style: t.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
                   ),
@@ -2010,7 +1987,7 @@ class _Equipos extends ConsumerWidget {
                   if (cuota > 0 && e['liga_id'] != null && e['delegado_yo'] == true)
                     ActionChip(
                       avatar: const Icon(Icons.savings_outlined, size: 16),
-                      label: Text(tr('Apuntar la cuota en la caja')),
+                      label: Text(tr('Cuota a la caja')),
                       visualDensity: VisualDensity.compact,
                       onPressed: () async {
                         if (!await confirmar(context, 'Apuntar la cuota en la caja',

@@ -7,6 +7,7 @@ import '../../core/idioma.dart';
 import '../../core/ui.dart';
 import '../../core/utils.dart';
 import '../../data/repos/torneos_repo.dart';
+import 'palabras_torneo.dart';
 
 Map<String, dynamic> _m(Object? x) => Map<String, dynamic>.from(x as Map);
 List<Map<String, dynamic>> _l(Object? x) => [for (final e in (x as List? ?? const [])) _m(e)];
@@ -55,7 +56,7 @@ class TorneoPersonasScreen extends ConsumerWidget {
               title: Text(p['nombre'] as String? ?? ''),
               subtitle: Text([
                 tr(nombreRolTorneo(rol)),
-                if (rol == 'arbitro' || rol == 'juez') trf('{n} partidos asignados', {'n': n}),
+                if (rol == 'arbitro' || rol == 'juez') trf('asignado: {n}', {'n': nPartidos(n)}),
                 if (rol == 'juez') tr('Puede apuntar cualquier resultado'),
               ].join(' · ')),
               trailing: PopupMenuButton<String>(

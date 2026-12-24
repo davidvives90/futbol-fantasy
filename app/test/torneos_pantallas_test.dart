@@ -11,9 +11,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/date_symbol_data_local.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:futbol_fantasy/core/theme.dart';
 import 'package:futbol_fantasy/data/repos/torneos_repo.dart';
+import 'package:futbol_fantasy/features/torneos/palabras_torneo.dart';
 import 'package:futbol_fantasy/features/torneos/torneo_personas.dart';
+import 'package:futbol_fantasy/features/torneos/torneo_publico_screen.dart';
 import 'package:futbol_fantasy/features/torneos/torneo_screen.dart';
 
 Map<String, dynamic> _partido(String id, String l, String v,
@@ -113,6 +116,17 @@ final _acta = {
   'puedo_local': true, 'puedo_visitante': true, 'juez': true,
 };
 
+Map<String, dynamic> _publico(String deporte) {
+  final d = _torneo(deporte);
+  return {
+    'torneo': d['torneo'],
+    'divisiones': [
+      {...(d['divisiones'] as List).first as Map, 'clasificacion': _tabla},
+    ],
+    'equipos': d['equipos'], 'partidos': d['partidos'], 'exentos': d['exentos'], 'jugadores': _jugadores(),
+  };
+}
+
 final _raiz = GlobalKey();
 late ThemeData _tema;
 
@@ -141,6 +155,7 @@ Future<void> _abrir(WidgetTester t, String deporte, Widget pantalla) async {
         jugadoresTorneoProvider.overrideWith((ref, id) async => _jugadores()),
         golesPartidoTorneoProvider.overrideWith((ref, id) async => _acta),
         fantasyTorneoProvider.overrideWith((ref, id) async => _fantasy),
+        torneoPublicoProvider.overrideWith((ref, x) async => _publico(deporte)),
       ],
       child: MaterialApp(debugShowCheckedModeBanner: false, theme: _tema, home: pantalla),
     ),
@@ -179,6 +194,11 @@ void main() {
     // La letra Inter se descarga de verdad (una vez), para que las medidas sean las del móvil
     HttpOverrides.global = null;
     await initializeDateFormatting();
+    await Supabase.initialize(
+        url: 'http://localhost',
+        anonKey: 'x',
+        authOptions: const FlutterAuthClientOptions(
+            localStorage: EmptyLocalStorage(), detectSessionInUri: false, autoRefreshToken: false));
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
         const MethodChannel('plugins.flutter.io/path_provider'), (_) async => Directory.systemTemp.path);
     _tema = AppTheme.claro();
@@ -220,6 +240,37 @@ void main() {
       await t.pumpAndSettle();
       await _foto(t, '${deporte}_8_resultado');
       expect(find.text('Guardar resultado'), findsOneWidget);
+    });
+
+    testWidgets('acta de $deporte', (t) async {
+      TorneosRepo.plantilla = (_) async => [
+            for (final n in ['Tià', 'Marc Rodríguez de la Fuente', 'Oriol']) {'miembro_id': null, 'nombre': n},
+          ];
+      await _abrir(t, deporte, const TorneoScreen(id: 't1'));
+      await _pestana(t, 'Calendario');
+      await t.ensureVisible(find.text('Poble Sec').evaluate().isEmpty ? find.text('Sants FC').first : find.text('Poble Sec').first);
+      await t.tap(find.text('Sants FC').first, warnIfMissed: false);
+      await t.pumpAndSettle();
+      await t.tap(find.textContaining('Acta de').first);
+      await t.pumpAndSettle();
+      await _foto(t, '${deporte}_9_acta');
+      expect(find.text('Guardar el acta'), findsOneWidget);
+      expect(find.text('Portero'), deporte == 'futbol' ? findsWidgets : findsNothing);
+      // Escribir un número alto
+      await t.tap(find.byType(NumeroTocable).first);
+      await t.pumpAndSettle();
+      await t.enterText(find.byType(TextField).last, '78');
+      await t.tap(find.text('Aceptar'));
+      await t.pumpAndSettle();
+      expect(find.text('78'), findsOneWidget);
+    });
+
+    testWidgets('enlace público de $deporte', (t) async {
+      await _abrir(t, deporte, const TorneoPublicoScreen(token: 'x'));
+      await _foto(t, '${deporte}_a_publico');
+      await _pestana(t, 'Partidos');
+      expect(find.textContaining('Pasa directo'), findsWidgets);
+      await _foto(t, '${deporte}_b_publico');
     });
   }
 

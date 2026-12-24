@@ -89,27 +89,55 @@ class _Tarjeta extends ConsumerWidget {
               style: t.bodySmall?.copyWith(color: cs.onSurfaceVariant),
             ),
             const SizedBox(height: 12),
-            Row(children: [
-              Expanded(
-                child: mi == true
-                    ? FilledButton.icon(onPressed: null, icon: const Icon(Icons.check), label: const Tx('Voy'))
-                    : FilledButton(onPressed: () => responder(true), child: const Tx('Voy')),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: FilledButton(
-                  style: FilledButton.styleFrom(
-                    backgroundColor: mi == false ? colorNoVoy : colorNoVoy.withValues(alpha: 0.22),
-                    foregroundColor: textoNoVoy,
-                  ),
-                  onPressed: mi == false ? null : () => responder(false),
-                  child: const Tx('No voy'),
-                ),
-              ),
-            ]),
+            BotonesVoyTorneo(mi: mi, onResponder: responder),
           ]),
         ),
       ),
     );
+  }
+}
+
+/// Voy / No voy de un partido de torneo. Sin responder, los dos llenos («No voy» en ámbar: ni rojo ni gris);
+/// al responder, el elegido queda lleno y el otro con borde, para poder cambiar.
+class BotonesVoyTorneo extends StatelessWidget {
+  const BotonesVoyTorneo({super.key, required this.mi, required this.onResponder, this.sobreOscuro = false});
+  final bool? mi;
+  final Future<void> Function(bool va) onResponder;
+  final bool sobreOscuro;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final borde = sobreOscuro ? cs.onPrimary : cs.onSurface;
+    Widget boton(bool va) {
+      final elegido = mi == va;
+      final icono = Icon(va ? Icons.check : Icons.close);
+      final texto = Tx(va ? 'Voy' : 'No voy');
+      const alto = Size.fromHeight(48);
+      if (mi != null && !elegido) {
+        return OutlinedButton.icon(
+          style: OutlinedButton.styleFrom(
+              foregroundColor: borde, side: BorderSide(color: va ? borde.withValues(alpha: 0.6) : colorNoVoy, width: 1.5), minimumSize: alto),
+          icon: icono,
+          label: texto,
+          onPressed: () => onResponder(va),
+        );
+      }
+      final (fondo, letra) = !va
+          ? (colorNoVoy, textoNoVoy)
+          : elegido
+              ? (AppColores.of(context).exito, Colors.white)
+              : sobreOscuro
+                  ? (cs.onPrimary, cs.primary)
+                  : (cs.primary, cs.onPrimary);
+      return FilledButton.icon(
+        style: FilledButton.styleFrom(backgroundColor: fondo, foregroundColor: letra, minimumSize: alto),
+        icon: icono,
+        label: texto,
+        onPressed: () => onResponder(va),
+      );
+    }
+
+    return Row(children: [Expanded(child: boton(true)), const SizedBox(width: 10), Expanded(child: boton(false))]);
   }
 }
