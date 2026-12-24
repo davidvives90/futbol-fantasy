@@ -87,7 +87,7 @@ class _QuienJuegaScreenState extends ConsumerState<QuienJuegaScreen> {
               child: Row(children: [
                 Expanded(child: Text(e['nombre'] as String, style: t.titleMedium?.copyWith(fontWeight: FontWeight.w800))),
                 const SizedBox(width: 8),
-                Text(trf('{n} juegan', {'n': _van.where((x) => x.$1 == n).length}),
+                Text(trf('Juegan {n}', {'n': _van.where((x) => x.$1 == n).length}),
                     style: t.labelLarge?.copyWith(color: cs.primary, fontWeight: FontWeight.w800)),
               ]),
             ),
@@ -507,7 +507,7 @@ class _ActaTorneoScreenState extends ConsumerState<ActaTorneoScreen> {
                     child: Text(
                         _aviso ??
                             (_q == null
-                                ? tr('1. Elige qué ha pasado')
+                                ? tr('Elige qué ha pasado')
                                 : trf(_q!.id == 'set' ? '{q}: toca el equipo' : '{q}: toca al jugador', {'q': tr(_q!.nombre)})),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
