@@ -62,7 +62,7 @@ class PalabrasTorneo {
 }
 
 /// «1 partido» · «3 partidos»
-String nPartidos(Object? n) => '$n' == '1' ? tr('1 partido') : trf('{n} partidos', {'n': n});
+String nPartidos(Object? n) => '$n' == '1' ? tr('1 partido') : trf('{n} partidos', {'n': n ?? 0});
 
 /// Escribir un número (para marcadores altos: nadie pulsa «+» 78 veces). Null si se cancela.
 Future<int?> pedirNumero(BuildContext context, String titulo, int valor, {int max = 300}) async {
