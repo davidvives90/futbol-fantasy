@@ -18,7 +18,12 @@ class TorneosRepo {
   static Future<String> inscribir(String codigo, {String? nombre, String? ligaId}) async =>
       await sb.rpc('inscribir_equipo', params: {'p_codigo': codigo, 'p_nombre': nombre ?? '', 'p_liga': ligaId}) as String;
 
-  static Future<Map<String, dynamic>> detalle(String id) async => _m(await sb.rpc('torneo_detalle', params: {'p_torneo': id}));
+  static Future<Map<String, dynamic>> detalle(String id) async {
+    final d = _m(await sb.rpc('torneo_detalle', params: {'p_torneo': id}));
+    // 0110: los que pasan directos una ronda del cuadro
+    d['exentos'] = await sb.rpc('torneo_exentos_de', params: {'p_torneo': id});
+    return d;
+  }
 
   static Future<List<Map<String, dynamic>>> clasificacion(String divisionId) async =>
       _l(await sb.rpc('torneo_clasificacion', params: {'p_division': divisionId}));
@@ -51,7 +56,12 @@ class TorneosRepo {
 
   /// Playoffs o cuadro de eliminatoria. Devuelve cuántos equipos entran.
   static Future<int> playoffs(String torneoId,
-          {required int porDivision, required bool idaVuelta, required bool tercer, DateTime? fecha, String? campo}) async =>
+          {required int porDivision,
+          required bool idaVuelta,
+          required bool tercer,
+          DateTime? fecha,
+          String? campo,
+          int mejores = 0}) async =>
       (await sb.rpc('torneo_generar_playoffs', params: {
         'p_torneo': torneoId,
         'p_por_division': porDivision,
@@ -59,8 +69,42 @@ class TorneosRepo {
         'p_tercer': tercer,
         'p_fecha': fecha?.toUtc().toIso8601String(),
         'p_campo': campo,
+        'p_mejores': mejores,
       }) as num)
           .toInt();
+
+  // 0110: promoción entre divisiones
+  static Future<int> promocion(String torneoId, {required bool idaVuelta, DateTime? fecha, String? campo}) async =>
+      (await sb.rpc('torneo_generar_promocion', params: {
+        'p_torneo': torneoId,
+        'p_ida_vuelta': idaVuelta,
+        'p_fecha': fecha?.toUtc().toIso8601String(),
+        'p_campo': campo,
+      }) as num)
+          .toInt();
+
+  static Future<void> editarDivision(String divisionId, {int? suben, int? bajan, int? promocion}) => sb.rpc('torneo_editar_division',
+      params: {'p_division': divisionId, 'p_suben': suben, 'p_bajan': bajan, 'p_promocion': promocion});
+
+  // 0111: la liga y el Fantasy del torneo
+  static Future<List<Map<String, dynamic>>> partidosDeLiga(String ligaId) async =>
+      _l(await sb.rpc('partidos_torneo_liga', params: {'p_liga': ligaId}));
+
+  static Future<void> cuotaACaja(String equipoId) => sb.rpc('torneo_cuota_a_caja', params: {'p_equipo': equipoId});
+
+  static Future<Map<String, dynamic>> fantasy(String torneoId) async => _m(await sb.rpc('torneo_fantasy', params: {'p_torneo': torneoId}));
+
+  static Future<void> fichar(String torneoId, String equipoId, String clave) =>
+      sb.rpc('torneo_fantasy_fichar', params: {'p_torneo': torneoId, 'p_equipo': equipoId, 'p_clave': clave});
+
+  static Future<void> vender(String torneoId, String equipoId, String clave) =>
+      sb.rpc('torneo_fantasy_vender', params: {'p_torneo': torneoId, 'p_equipo': equipoId, 'p_clave': clave});
+
+  static Future<void> capitan(String torneoId, String equipoId, String clave) =>
+      sb.rpc('torneo_fantasy_capitan', params: {'p_torneo': torneoId, 'p_equipo': equipoId, 'p_clave': clave});
+
+  static Future<void> activarFantasy(String torneoId, bool activo) =>
+      sb.rpc('torneo_fantasy_activar', params: {'p_torneo': torneoId, 'p_activo': activo});
 
   static Future<String> nuevaTemporada(String torneoId, String nombre) async =>
       await sb.rpc('torneo_nueva_temporada', params: {'p_torneo': torneoId, 'p_nombre': nombre}) as String;
@@ -131,6 +175,10 @@ final clasificacionTorneoProvider =
     FutureProvider.autoDispose.family<List<Map<String, dynamic>>, String>((ref, d) => TorneosRepo.clasificacion(d));
 final jugadoresTorneoProvider =
     FutureProvider.autoDispose.family<List<Map<String, dynamic>>, String>((ref, id) => TorneosRepo.jugadores(id));
+final fantasyTorneoProvider =
+    FutureProvider.autoDispose.family<Map<String, dynamic>, String>((ref, id) => TorneosRepo.fantasy(id));
+final partidosTorneoLigaProvider =
+    FutureProvider.autoDispose.family<List<Map<String, dynamic>>, String>((ref, liga) => TorneosRepo.partidosDeLiga(liga));
 final torneoPublicoProvider =
     FutureProvider.autoDispose.family<Map<String, dynamic>, String>((ref, t) => TorneosRepo.publico(t));
 final golesPartidoTorneoProvider =

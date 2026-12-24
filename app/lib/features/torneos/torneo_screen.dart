@@ -10,6 +10,7 @@ import '../../core/theme.dart';
 import '../../core/ui.dart';
 import '../../core/utils.dart';
 import '../../data/repos/torneos_repo.dart';
+import 'torneo_fantasy.dart';
 import 'torneo_personas.dart';
 import 'torneos_screen.dart' show estadoTorneo;
 
@@ -28,15 +29,18 @@ class TorneoScreen extends ConsumerWidget {
       loading: () => const Scaffold(body: Cargando()),
       error: (e, _) => Scaffold(appBar: AppBar(), body: ErrorVista(e, onRetry: () => ref.invalidate(torneoProvider(id)))),
       data: (d) {
-        final t = _m(d['torneo'])..['_personas'] = d['personas'];
+        final t = _m(d['torneo'])
+          ..['_personas'] = d['personas']
+          ..['_exentos'] = d['exentos'];
         final organizo = t['organizo'] == true;
         final rol = t['rol'] as String?;
         final divisiones = _l(d['divisiones']);
         final equipos = _l(d['equipos']);
         final partidos = _l(d['partidos']);
         final asistencia = _l(d['asistencia']);
+        final conFantasy = t['fantasy'] != false || organizo;
         return DefaultTabController(
-          length: 4,
+          length: conFantasy ? 5 : 4,
           initialIndex: partidos.isEmpty ? 3 : 0,
           child: Scaffold(
             appBar: AppBar(
@@ -58,7 +62,9 @@ class TorneoScreen extends ConsumerWidget {
                 ),
                 PopupMenuButton<String>(
                     onSelected: (v) async {
-                      if (v == 'personas') {
+                      if (v == 'reglas') {
+                        await ajustesCompeticionTorneo(context, ref, id, t, divisiones);
+                      } else if (v == 'personas') {
                         Navigator.of(context).push(MaterialPageRoute(builder: (_) => TorneoPersonasScreen(torneoId: id)));
                       } else if (v == 'enlace') {
                         await compartirEnlaceTorneo(context, ref, id, t);
@@ -110,6 +116,7 @@ class TorneoScreen extends ConsumerWidget {
                     },
                     itemBuilder: (_) => [
                       if (organizo) PopupMenuItem(value: 'personas', child: Text(tr('Personas del torneo'))),
+                      if (organizo) PopupMenuItem(value: 'reglas', child: Text(tr('Reglas de competición'))),
                       if (organizo || t['publico'] == true) PopupMenuItem(value: 'enlace', child: Text(tr('Enlace público'))),
                       if (organizo && t['estado'] == 'en_curso') PopupMenuItem(value: 'terminar', child: Text(tr('Dar por terminado'))),
                       if (organizo && t['estado'] == 'terminado') PopupMenuItem(value: 'reabrir', child: Text(tr('Reabrir'))),
@@ -128,12 +135,14 @@ class TorneoScreen extends ConsumerWidget {
                 Tab(text: tr('Calendario')),
                 Tab(text: tr('Jugadores')),
                 Tab(text: tr('Equipos')),
+                if (conFantasy) Tab(text: tr('Fantasy')),
               ]),
             ),
             body: RefreshIndicator(
               onRefresh: () async {
                 ref.invalidate(torneoProvider(id));
                 ref.invalidate(jugadoresTorneoProvider(id));
+                ref.invalidate(fantasyTorneoProvider(id));
                 for (final dv in divisiones) {
                   ref.invalidate(clasificacionTorneoProvider(dv['id'] as String));
                 }
@@ -144,6 +153,7 @@ class TorneoScreen extends ConsumerWidget {
                     torneoId: id, torneo: t, divisiones: divisiones, equipos: equipos, partidos: partidos, asistencia: asistencia),
                 _Jugadores(torneoId: id),
                 _Equipos(torneoId: id, torneo: t, divisiones: divisiones, equipos: equipos),
+                if (conFantasy) TorneoFantasyTab(torneoId: id, organizo: organizo),
               ]),
             ),
           ),
@@ -154,6 +164,12 @@ class TorneoScreen extends ConsumerWidget {
 }
 
 const cuadro = '__cuadro';
+
+String motivoSancion(String? m) => switch (m) {
+      'roja' => 'roja directa',
+      'doble_amarilla' => 'doble amarilla',
+      _ => 'acumulación de amarillas',
+    };
 
 /// Chips para elegir división (si hay más de una) y el cuadro de playoffs.
 class _SelectorDivision extends StatelessWidget {
@@ -556,8 +572,12 @@ class _CalendarioState extends ConsumerState<_Calendario> {
     final nombre = {for (final e in widget.equipos) e['id']: e['nombre'] as String};
     final mios = {for (final e in widget.equipos) if (e['mio'] == true) e['id']};
     final juego = {for (final e in widget.equipos) if (e['juego'] == true) e['id']};
-    final liga = widget.partidos.where((p) => p['fase'] != 'playoff').toList();
+    final liga = widget.partidos.where((p) => p['fase'] == 'liga').toList();
     final playoffs = widget.partidos.where((p) => p['fase'] == 'playoff').toList();
+    final promo = widget.partidos.where((p) => p['fase'] == 'promocion').toList()
+      ..sort((a, b) => ((a['ronda'] as num) * 100 + (a['llave'] as num) * 2 + (a['vuelta'] == true ? 1 : 0))
+          .compareTo((b['ronda'] as num) * 100 + (b['llave'] as num) * 2 + (b['vuelta'] == true ? 1 : 0)));
+    final conPromocion = widget.torneo['formato'] == 'liga' && widget.divisiones.any((d) => ((d['promocion'] as num?) ?? 0) > 0);
     final hayResultadosLiga = liga.any((p) => p['goles_local'] != null);
     final ligaAcabada = liga.isNotEmpty && liga.every((p) => p['goles_local'] != null);
     final playoffEmpezado = playoffs.any((p) => p['goles_local'] != null);
@@ -637,6 +657,57 @@ class _CalendarioState extends ConsumerState<_Calendario> {
             },
           ),
         ),
+      if (organizo && conPromocion && ligaAcabada && !promo.any((p) => p['goles_local'] != null))
+        Card(
+          margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+          color: promo.isEmpty ? cs.primaryContainer : null,
+          child: ListTile(
+            leading: const Icon(Icons.swap_vert),
+            title: Tx(promo.isEmpty ? 'Crear la promoción' : 'Rehacer la promoción'),
+            subtitle: const Tx('Los que se salvan por poco arriba contra los que casi suben abajo'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () async {
+              final ida = await showDialog<bool>(
+                context: context,
+                builder: (c) => AlertDialog(
+                  title: const Tx('Promoción'),
+                  content: const Tx('¿A partido único o a ida y vuelta? Se juega una semana después del último partido; luego puedes moverlo.'),
+                  actions: [
+                    TextButton(onPressed: () => Navigator.pop(c, false), child: const Tx('Partido único')),
+                    FilledButton(onPressed: () => Navigator.pop(c, true), child: const Tx('Ida y vuelta')),
+                  ],
+                ),
+              );
+              if (ida == null || !context.mounted) return;
+              final ult = liga
+                  .map((p) => p['fecha_hora'] == null ? null : DateTime.parse(p['fecha_hora'] as String))
+                  .whereType<DateTime>()
+                  .fold<DateTime?>(null, (a, b) => a == null || b.isAfter(a) ? b : a);
+              if (await ejecutar(context,
+                  () => TorneosRepo.promocion(widget.torneoId, idaVuelta: ida, fecha: (ult ?? DateTime.now()).add(const Duration(days: 7))))) {
+                _refrescar();
+              }
+            },
+          ),
+        ),
+      if (promo.isNotEmpty) ...[
+        Seccion(tr('Promoción')),
+        Card(
+          margin: const EdgeInsets.symmetric(horizontal: 16),
+          clipBehavior: Clip.antiAlias,
+          child: Column(children: [
+            for (final (k, p) in promo.indexed) ...[
+              if (k > 0) const Divider(height: 1),
+              _fila(p, nombre, mios),
+            ],
+          ]),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 6, 20, 0),
+          child: Text(tr('Quien gana juega en la división de arriba la temporada que viene.'),
+              style: t.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
+        ),
+      ],
       if (playoffs.isNotEmpty) ...[
         for (final r in ordenRondas) ...[
           Seccion(nombreRonda(r)),
@@ -807,6 +878,7 @@ class _PartidoSheet extends ConsumerWidget {
         isScrollControlled: true,
         showDragHandle: true,
         builder: (_) => _GolesEditor(
+          juez: goles.valueOrNull?['juez'] == true,
           partidoId: id,
           equipoId: equipo,
           equipo: nombre,
@@ -828,9 +900,13 @@ class _PartidoSheet extends ConsumerWidget {
         for (final f in filas)
           Text(
             [
+              if (f['mvp'] == true) '⭐',
               f['nombre'] as String,
               if ((f['goles'] as num) > 0) '⚽' * (f['goles'] as num).toInt().clamp(0, 6),
               if ((f['asistencias'] as num) > 0) trf('{n} asist.', {'n': f['asistencias']}),
+              if (((f['amarillas'] as num?) ?? 0) > 0) '🟨' * ((f['amarillas'] as num?) ?? 0).toInt(),
+              if (f['roja'] == true) '🟥',
+              if (f['portero'] == true) '🧤',
             ].join(' '),
             style: t.bodySmall,
           ),
@@ -855,16 +931,31 @@ class _PartidoSheet extends ConsumerWidget {
           Expanded(child: lista(partido['visitante'] as String)),
         ]),
         const SizedBox(height: 12),
+        for (final s in _l(goles.valueOrNull?['sancionados']))
+          Card(
+            color: AppColores.of(context).avisoClaro,
+            margin: const EdgeInsets.only(bottom: 8),
+            child: ListTile(
+              dense: true,
+              leading: Icon(Icons.block, color: AppColores.of(context).aviso),
+              title: Text(trf('{n} no puede jugar', {'n': s['nombre']})),
+              subtitle: Text([
+                s['equipo_id'] == partido['local'] ? local : visitante,
+                tr(motivoSancion(s['motivo'] as String?)),
+                trf('le quedan {n} partidos de sanción', {'n': s['pendientes']}),
+              ].join(' · ')),
+            ),
+          ),
         if (goles.valueOrNull?['puedo_local'] == true)
           OutlinedButton.icon(
             icon: const Icon(Icons.sports_soccer),
-            label: Text(trf('Goles de {e}', {'e': local})),
+            label: Text(trf('Acta de {e}', {'e': local})),
             onPressed: () => editarGoles(partido['local'] as String, local),
           ),
         if (goles.valueOrNull?['puedo_visitante'] == true)
           OutlinedButton.icon(
             icon: const Icon(Icons.sports_soccer),
-            label: Text(trf('Goles de {e}', {'e': visitante})),
+            label: Text(trf('Acta de {e}', {'e': visitante})),
             onPressed: () => editarGoles(partido['visitante'] as String, visitante),
           ),
         if (partido['arbitro_nombre'] != null)
@@ -895,8 +986,9 @@ class _PartidoSheet extends ConsumerWidget {
                   ],
                   local: local,
                   visitante: visitante,
-                  penaltis: partido['fase'] == 'playoff' &&
-                      (partido['vuelta'] == true || torneo['playoff_ida_vuelta'] != true || (partido['ronda'] as num) <= 2),
+                  penaltis: partido['fase'] == 'promocion' ||
+                      (partido['fase'] == 'playoff' &&
+                          (partido['vuelta'] == true || torneo['playoff_ida_vuelta'] != true || (partido['ronda'] as num) <= 2)),
                 ),
               );
               if (ok == true && context.mounted) Navigator.pop(context, true);
@@ -910,9 +1002,13 @@ class _PartidoSheet extends ConsumerWidget {
 
 /// Goleadores y asistentes de un equipo en un partido.
 class _GolesEditor extends StatefulWidget {
-  const _GolesEditor({required this.partidoId, required this.equipoId, required this.equipo, required this.actuales});
+  const _GolesEditor(
+      {required this.partidoId, required this.equipoId, required this.equipo, required this.actuales, this.juez = false});
   final String partidoId, equipoId, equipo;
   final List<Map<String, dynamic>> actuales;
+
+  /// 0109: el árbitro, un juez o la organización apuntan también tarjetas y MVP.
+  final bool juez;
 
   @override
   State<_GolesEditor> createState() => _GolesEditorState();
@@ -922,7 +1018,16 @@ class _GolesEditorState extends State<_GolesEditor> {
   List<Map<String, dynamic>>? _plantilla;
   late final List<Map<String, dynamic>> _filas = [
     for (final f in widget.actuales)
-      {'miembro_id': f['miembro_id'], 'nombre': f['nombre'], 'goles': f['goles'], 'asistencias': f['asistencias']},
+      {
+        'miembro_id': f['miembro_id'],
+        'nombre': f['nombre'],
+        'goles': f['goles'] ?? 0,
+        'asistencias': f['asistencias'] ?? 0,
+        'amarillas': f['amarillas'] ?? 0,
+        'roja': f['roja'] == true,
+        'mvp': f['mvp'] == true,
+        'portero': f['portero'] == true,
+      },
   ];
   final _nuevo = TextEditingController();
 
@@ -941,14 +1046,30 @@ class _GolesEditorState extends State<_GolesEditor> {
         (j['miembro_id'] != null && f['miembro_id'] == j['miembro_id']) ||
         (j['miembro_id'] == null && (f['nombre'] as String).toLowerCase() == (j['nombre'] as String).toLowerCase()));
     if (existe.isNotEmpty) return existe.first;
-    final f = {'miembro_id': j['miembro_id'], 'nombre': j['nombre'], 'goles': 0, 'asistencias': 0};
+    final f = {
+      'miembro_id': j['miembro_id'],
+      'nombre': j['nombre'],
+      'goles': 0,
+      'asistencias': 0,
+      'amarillas': 0,
+      'roja': false,
+      'mvp': false,
+      'portero': false,
+    };
     _filas.add(f);
     return f;
   }
 
+  bool _conDatos(Map<String, dynamic> f) =>
+      (f['goles'] as num) + (f['asistencias'] as num) + (f['amarillas'] as num) > 0 ||
+      f['roja'] == true ||
+      f['mvp'] == true ||
+      f['portero'] == true;
+
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
+    final cs = Theme.of(context).colorScheme;
     final jugadores = <Map<String, dynamic>>[
       ...?_plantilla,
       for (final f in _filas)
@@ -957,30 +1078,55 @@ class _GolesEditorState extends State<_GolesEditor> {
             (p['miembro_id'] == null && (p['nombre'] as String).toLowerCase() == (f['nombre'] as String).toLowerCase())))
           {'miembro_id': f['miembro_id'], 'nombre': f['nombre']},
     ];
-    Widget contador(Map<String, dynamic> j, String campo, IconData icono) {
-      final f = _fila(j);
+    Widget contador(Map<String, dynamic> f, String campo, String etiqueta, {int max = 50}) {
       final v = (f[campo] as num).toInt();
-      return Row(mainAxisSize: MainAxisSize.min, children: [
-        Icon(icono, size: 16),
-        IconButton(
-            visualDensity: VisualDensity.compact,
-            icon: const Icon(Icons.remove, size: 18),
-            onPressed: v > 0 ? () => setState(() => f[campo] = v - 1) : null),
-        SizedBox(width: 18, child: Text('$v', textAlign: TextAlign.center)),
-        IconButton(
-            visualDensity: VisualDensity.compact,
-            icon: const Icon(Icons.add, size: 18),
-            onPressed: () => setState(() => f[campo] = v + 1)),
+      return Column(mainAxisSize: MainAxisSize.min, children: [
+        Text(etiqueta, style: t.labelSmall?.copyWith(color: cs.onSurfaceVariant)),
+        Row(mainAxisSize: MainAxisSize.min, children: [
+          IconButton(
+              visualDensity: VisualDensity.compact,
+              icon: const Icon(Icons.remove, size: 18),
+              onPressed: v > 0 ? () => setState(() => f[campo] = v - 1) : null),
+          SizedBox(width: 18, child: Text('$v', textAlign: TextAlign.center, style: t.titleSmall)),
+          IconButton(
+              visualDensity: VisualDensity.compact,
+              icon: const Icon(Icons.add, size: 18),
+              onPressed: v < max ? () => setState(() => f[campo] = v + 1) : null),
+        ]),
       ]);
     }
 
+    Widget marca(Map<String, dynamic> f, String campo, String texto, {Color? fondo, Color? frente}) {
+      final on = f[campo] == true;
+      return FilterChip(
+        label: Text(tr(texto)),
+        selected: on,
+        selectedColor: fondo,
+        labelStyle: on && frente != null ? TextStyle(color: frente, fontWeight: FontWeight.w700) : null,
+        visualDensity: VisualDensity.compact,
+        onSelected: (v) => setState(() {
+          if (campo == 'mvp' && v) {
+            for (final o in _filas) {
+              o['mvp'] = false;
+            }
+          }
+          f[campo] = v;
+        }),
+      );
+    }
+
+    final colores = AppColores.of(context);
     return Padding(
       padding: EdgeInsets.fromLTRB(16, 0, 16, 24 + MediaQuery.of(context).viewInsets.bottom),
       child: ConstrainedBox(
-        constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.8),
+        constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.85),
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text(trf('Goles de {e}', {'e': widget.equipo}), style: t.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
-          Text(tr('⚽ goles · 👟 asistencias'), style: t.bodySmall),
+          Text(trf('Acta de {e}', {'e': widget.equipo}), style: t.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+          Text(
+              tr(widget.juez
+                  ? 'Goles, asistencias, tarjetas, portero y MVP de cada jugador. Las tarjetas cuentan para las sanciones y el juego limpio.'
+                  : 'Goles, asistencias y portero. Las tarjetas y el MVP los apunta el árbitro o la organización.'),
+              style: t.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
           const SizedBox(height: 8),
           if (_plantilla == null)
             const Padding(padding: EdgeInsets.all(24), child: Cargando())
@@ -988,11 +1134,31 @@ class _GolesEditorState extends State<_GolesEditor> {
             Flexible(
               child: ListView(shrinkWrap: true, children: [
                 for (final j in jugadores)
-                  Row(children: [
-                    Expanded(child: Text(j['nombre'] as String, maxLines: 2, overflow: TextOverflow.ellipsis)),
-                    contador(j, 'goles', Icons.sports_soccer),
-                    contador(j, 'asistencias', Icons.directions_run),
-                  ]),
+                  Builder(builder: (context) {
+                    final f = _fila(j);
+                    return Card(
+                      margin: const EdgeInsets.only(bottom: 8),
+                      color: _conDatos(f) ? cs.primaryContainer.withValues(alpha: 0.35) : null,
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(12, 8, 4, 6),
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text(j['nombre'] as String, style: t.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+                          Wrap(crossAxisAlignment: WrapCrossAlignment.center, spacing: 4, children: [
+                            contador(f, 'goles', tr('Goles')),
+                            contador(f, 'asistencias', tr('Asist.')),
+                            if (widget.juez) contador(f, 'amarillas', tr('Amarillas'), max: 2),
+                          ]),
+                          Wrap(spacing: 6, runSpacing: 4, children: [
+                            marca(f, 'portero', 'Portero'),
+                            if (widget.juez) ...[
+                              marca(f, 'roja', 'Roja', fondo: colores.avisoClaro, frente: colores.aviso),
+                              marca(f, 'mvp', 'MVP', fondo: AppTheme.oro, frente: AppTheme.sobreOro),
+                            ],
+                          ]),
+                        ]),
+                      ),
+                    );
+                  }),
                 Row(children: [
                   Expanded(
                     child: TextField(
@@ -1017,9 +1183,9 @@ class _GolesEditorState extends State<_GolesEditor> {
             ),
           const SizedBox(height: 12),
           BotonPrincipal(
-            texto: 'Guardar',
+            texto: 'Guardar el acta',
             onPressed: () async {
-              final filas = [for (final f in _filas) if ((f['goles'] as num) + (f['asistencias'] as num) > 0) f];
+              final filas = [for (final f in _filas) if (_conDatos(f)) f];
               if (await ejecutar(context, () => TorneosRepo.guardarGoles(widget.partidoId, widget.equipoId, filas)) && context.mounted) {
                 Navigator.pop(context, true);
               }
@@ -1044,6 +1210,7 @@ class _GenerarPlayoffs extends StatefulWidget {
 
 class _GenerarPlayoffsState extends State<_GenerarPlayoffs> {
   late int _por = widget.divisiones > 1 ? 2 : 4;
+  int _mejores = 0;
   late bool _idaVuelta = widget.torneo['playoff_ida_vuelta'] == true;
   late bool _tercer = widget.torneo['playoff_tercer'] == true;
   DateTime _fecha = DateTime.now().add(const Duration(days: 7));
@@ -1053,8 +1220,13 @@ class _GenerarPlayoffsState extends State<_GenerarPlayoffs> {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
-    final total = _por * widget.divisiones;
-    final valido = widget.eliminatoria || [2, 4, 8, 16, 32].contains(total);
+    final total = _por * widget.divisiones + _mejores;
+    final valido = widget.eliminatoria || (total >= 2 && total <= 64);
+    var hueco = 2;
+    while (hueco < total) {
+      hueco *= 2;
+    }
+    final exentos = hueco - total;
     return Padding(
       padding: EdgeInsets.fromLTRB(20, 0, 20, 24 + MediaQuery.of(context).viewInsets.bottom),
       child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -1067,12 +1239,28 @@ class _GenerarPlayoffsState extends State<_GenerarPlayoffs> {
             Text('$_por', style: t.titleMedium),
             IconButton(icon: const Icon(Icons.add_circle_outline), onPressed: _por < 16 ? () => setState(() => _por++) : null),
           ]),
+          if (widget.divisiones > 1)
+            Row(children: [
+              Expanded(child: Text(trf('Y los mejores {p}.º de todos los grupos', {'p': _por + 1}))),
+              IconButton(
+                  icon: const Icon(Icons.remove_circle_outline), onPressed: _mejores > 0 ? () => setState(() => _mejores--) : null),
+              Text('$_mejores', style: t.titleMedium),
+              IconButton(
+                  icon: const Icon(Icons.add_circle_outline),
+                  onPressed: _mejores < widget.divisiones - 1 ? () => setState(() => _mejores++) : null),
+            ]),
           Text(
-            valido ? trf('{n} equipos en el cuadro', {'n': total}) : trf('Salen {n}: tienen que ser 2, 4, 8, 16 o 32', {'n': total}),
+            valido
+                ? [
+                    trf('{n} equipos en el cuadro', {'n': total}),
+                    if (exentos > 0) trf('los {n} mejores pasan directos la primera ronda', {'n': exentos}),
+                  ].join(' · ')
+                : trf('Salen {n}: tienen que ser entre 2 y 64', {'n': total}),
             style: t.bodySmall?.copyWith(color: valido ? null : AppColores.of(context).aviso),
           ),
         ] else
-          Text(tr('Se sortean los cruces entre los equipos aceptados (tienen que ser 2, 4, 8, 16 o 32).'), style: t.bodySmall),
+          Text(tr('Se sortean los cruces entre los equipos aceptados. Si no son 4, 8, 16… algunos pasan directos la primera ronda.'),
+              style: t.bodySmall),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
           title: const Tx('Ida y vuelta'),
@@ -1120,6 +1308,7 @@ class _GenerarPlayoffsState extends State<_GenerarPlayoffs> {
                         idaVuelta: _idaVuelta,
                         tercer: _tercer,
                         fecha: f,
+                        mejores: _mejores,
                         campo: _campo.text.trim().isEmpty ? null : _campo.text.trim());
                   });
                   if (ok && context.mounted) {
@@ -1157,6 +1346,12 @@ class _Cuadro extends StatelessWidget {
     for (final p in partidos) {
       rondas.putIfAbsent((p['ronda'] as num).toInt(), () => {}).putIfAbsent((p['llave'] as num).toInt(), () => []).add(p);
     }
+    // 0110: los que pasan directos una ronda
+    final exentos = <int, Map<int, Object?>>{};
+    for (final x in _l(torneo['_exentos'])) {
+      exentos.putIfAbsent((x['ronda'] as num).toInt(), () => {})[(x['llave'] as num).toInt()] = x['equipo'];
+      rondas.putIfAbsent((x['ronda'] as num).toInt(), () => {});
+    }
     final orden = rondas.keys.toList()..sort((a, b) => (b == 0 ? 3 : b).compareTo(a == 0 ? 3 : a));
 
     // Campeón: ganador de la final
@@ -1180,7 +1375,18 @@ class _Cuadro extends StatelessWidget {
         ),
       for (final r in orden) ...[
         Seccion(nombreRonda(r)),
-        for (final k in rondas[r]!.keys.toList()..sort())
+        for (final k in {...rondas[r]!.keys, ...?exentos[r]?.keys}.toList()..sort())
+          if (!rondas[r]!.containsKey(k))
+            Card(
+              margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: ListTile(
+                leading: Icon(Icons.fast_forward_outlined, color: colores.exito),
+                title: Text(nombre[exentos[r]![k]] ?? '—',
+                    style: t.bodyLarge?.copyWith(fontWeight: mios.contains(exentos[r]![k]) ? FontWeight.w800 : FontWeight.w600)),
+                subtitle: const Tx('Pasa directo (exento)'),
+              ),
+            )
+          else
           Builder(builder: (context) {
             final ps = rondas[r]![k]!..sort((a, b) => (a['vuelta'] == true ? 1 : 0).compareTo(b['vuelta'] == true ? 1 : 0));
             final ida = ps.first;
@@ -1284,7 +1490,8 @@ class _Jugadores extends ConsumerStatefulWidget {
 }
 
 class _JugadoresState extends ConsumerState<_Jugadores> {
-  bool _todosG = false, _todosA = false;
+  String _vista = 'goles';
+  bool _todos = false;
 
   @override
   Widget build(BuildContext context) {
@@ -1300,44 +1507,107 @@ class _JugadoresState extends ConsumerState<_Jugadores> {
             Padding(
               padding: const EdgeInsets.all(32),
               child: Text(
-                  tr('Aún no hay goles apuntados. Los apuntan el organizador o el delegado de cada equipo desde cada partido del calendario.'),
+                  tr('Aún no hay actas. Las apuntan el árbitro, la organización o el delegado de cada equipo desde cada partido del calendario.'),
                   textAlign: TextAlign.center,
                   style: t.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),
             ),
           ]);
         }
-        final goleadores = [...js.where((j) => (j['goles'] as num) > 0)];
-        final asistentes = [...js.where((j) => (j['asistencias'] as num) > 0)]
-          ..sort((a, b) => (b['asistencias'] as num).compareTo(a['asistencias'] as num));
-        Widget ranking(String titulo, List<Map<String, dynamic>> l, String campo, bool todos, VoidCallback alternar) => Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Seccion(titulo),
-                Card(
-                  margin: const EdgeInsets.symmetric(horizontal: 16),
-                  child: Column(children: [
-                    for (final (i, j) in l.take(todos ? l.length : 5).indexed)
-                      ListTile(
-                        leading: CircleAvatar(
-                          radius: 16,
-                          backgroundColor: i == 0 ? AppTheme.oro : cs.surfaceContainerHighest,
-                          child: Text('${i + 1}',
-                              style: t.labelLarge?.copyWith(fontWeight: FontWeight.w800, color: i == 0 ? AppTheme.sobreOro : null)),
-                        ),
-                        title: Text(j['nombre'] as String, style: t.bodyLarge?.copyWith(fontWeight: FontWeight.w700)),
-                        subtitle: Text('${j['equipo']} · ${trf('{n} partidos', {'n': j['partidos']})}'),
-                        trailing: Text('${j[campo]}', style: t.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
-                      ),
-                    if (l.length > 5)
-                      TextButton(onPressed: alternar, child: Tx(todos ? 'Ver menos' : 'Ver todos')),
-                  ]),
-                ),
-              ],
-            );
+        num n(Map<String, dynamic> j, String k) => (j[k] as num?) ?? 0;
+        double media(Map<String, dynamic> j) => n(j, 'porteria_gc') / n(j, 'porteria_pj');
+        final vistas = <String, (String, List<Map<String, dynamic>>, String Function(Map<String, dynamic>))>{
+          'goles': ('Goles', [...js.where((j) => n(j, 'goles') > 0)], (j) => '${j['goles']}'),
+          'asistencias': (
+            'Asist.',
+            [...js.where((j) => n(j, 'asistencias') > 0)]..sort((a, b) => n(b, 'asistencias').compareTo(n(a, 'asistencias'))),
+            (j) => '${j['asistencias']}'
+          ),
+          'mvp': ('MVP', [...js.where((j) => n(j, 'mvp') > 0)]..sort((a, b) => n(b, 'mvp').compareTo(n(a, 'mvp'))), (j) => '${j['mvp']}'),
+          'porteria': (
+            'Portería',
+            [...js.where((j) => n(j, 'porteria_pj') > 0)]
+              ..sort((a, b) {
+                final c = media(a).compareTo(media(b));
+                return c != 0 ? c : n(b, 'porteria_pj').compareTo(n(a, 'porteria_pj'));
+              }),
+            (j) => trf('{n} / partido', {'n': media(j).toStringAsFixed(1).replaceAll('.', ',')})
+          ),
+          'tarjetas': (
+            'Tarjetas',
+            [...js.where((j) => n(j, 'amarillas') + n(j, 'rojas') > 0)]
+              ..sort((a, b) => (n(b, 'rojas') * 3 + n(b, 'amarillas')).compareTo(n(a, 'rojas') * 3 + n(a, 'amarillas'))),
+            (j) => '🟨 ${j['amarillas']}${n(j, 'rojas') > 0 ? '  🟥 ${j['rojas']}' : ''}'
+          ),
+          'sancion': (
+            'Sancionados',
+            [...js.where((j) => n(j, 'sancion') > 0)],
+            (j) => trf('{n} partidos', {'n': j['sancion']})
+          ),
+        };
+        final (_, lista, valor) = vistas[_vista]!;
         return ListView(padding: const EdgeInsets.only(bottom: 48), children: [
-          if (goleadores.isNotEmpty) ranking(tr('Goleadores'), goleadores, 'goles', _todosG, () => setState(() => _todosG = !_todosG)),
-          if (asistentes.isNotEmpty)
-            ranking(tr('Asistencias'), asistentes, 'asistencias', _todosA, () => setState(() => _todosA = !_todosA)),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+            child: Row(children: [
+              for (final e in vistas.entries)
+                Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: ChoiceChip(
+                    label: Text(tr(e.value.$1)),
+                    selected: _vista == e.key,
+                    onSelected: (_) => setState(() {
+                      _vista = e.key;
+                      _todos = false;
+                    }),
+                  ),
+                ),
+            ]),
+          ),
+          if (_vista == 'porteria')
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
+              child: Text(tr('Goles en contra por partido de quien estuvo de portero en el acta.'),
+                  style: t.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
+            ),
+          if (_vista == 'sancion')
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
+              child: Text(tr('Partidos que les quedan por cumplir. Se cuentan solos con las tarjetas de las actas.'),
+                  style: t.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
+            ),
+          if (lista.isEmpty)
+            Padding(
+              padding: const EdgeInsets.all(32),
+              child: Text(tr(_vista == 'sancion' ? 'Nadie tiene sanciones pendientes' : 'Aún no hay datos'),
+                  textAlign: TextAlign.center, style: t.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),
+            )
+          else
+            Card(
+              margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              child: Column(children: [
+                for (final (i, j) in lista.take(_todos ? lista.length : 10).indexed)
+                  ListTile(
+                    leading: CircleAvatar(
+                      radius: 16,
+                      backgroundColor: i == 0 && _vista != 'sancion' && _vista != 'tarjetas' ? AppTheme.oro : cs.surfaceContainerHighest,
+                      child: Text('${i + 1}',
+                          style: t.labelLarge?.copyWith(
+                              fontWeight: FontWeight.w800,
+                              color: i == 0 && _vista != 'sancion' && _vista != 'tarjetas' ? AppTheme.sobreOro : null)),
+                    ),
+                    title: Text(j['nombre'] as String, style: t.bodyLarge?.copyWith(fontWeight: FontWeight.w700)),
+                    subtitle: Text([
+                      j['equipo'] as String,
+                      if (_vista == 'sancion') tr(motivoSancion(j['sancion_motivo'] as String?))
+                      else if (_vista == 'porteria') trf('{n} partidos', {'n': j['porteria_pj']})
+                      else trf('{n} partidos', {'n': j['partidos']}),
+                    ].join(' · ')),
+                    trailing: Text(valor(j), style: t.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+                  ),
+                if (lista.length > 10) TextButton(onPressed: () => setState(() => _todos = !_todos), child: Tx(_todos ? 'Ver menos' : 'Ver todos')),
+              ]),
+            ),
         ]);
       },
     );
@@ -1719,6 +1989,22 @@ class _Equipos extends ConsumerWidget {
                         : chip(tr('Pago pendiente'), colores.avisoClaro, textoNoVoy),
                   if ((e['jugadores'] as num? ?? 0) > 0) Text(trf('{n} jugadores', {'n': e['jugadores']}), style: t.bodySmall),
                   if (e['delegado'] != null) Text(trf('delegado: {n}', {'n': e['delegado']}), style: t.bodySmall),
+                  // 0111: la inscripción como gasto de la caja de la liga
+                  if (cuota > 0 && e['liga_id'] != null && e['delegado_yo'] == true)
+                    ActionChip(
+                      avatar: const Icon(Icons.savings_outlined, size: 16),
+                      label: Text(tr('Apuntar la cuota en la caja')),
+                      visualDensity: VisualDensity.compact,
+                      onPressed: () async {
+                        if (!await confirmar(context, 'Apuntar la cuota en la caja',
+                            trf('Se apunta {e} como gasto de este mes en la caja de la liga y se reparte entre los jugadores.', {'e': euros(cuota)}),
+                            accion: 'Apuntar')) {
+                          return;
+                        }
+                        if (!context.mounted) return;
+                        await ejecutar(context, () => TorneosRepo.cuotaACaja(e['id'] as String), ok: tr('Apuntada en la caja'));
+                      },
+                    ),
                 ]),
               ),
               trailing: !organizo

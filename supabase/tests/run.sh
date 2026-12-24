@@ -111,3 +111,6 @@ PGOPTIONS="" aplicar tests/escenario_permisos.sql
 PGOPTIONS="" aplicar tests/escenario_0106.sql
 PGOPTIONS="" aplicar tests/escenario_0107.sql
 PGOPTIONS="" aplicar tests/escenario_0108.sql
+PGOPTIONS="" aplicar tests/escenario_0109.sql
+PGOPTIONS="" aplicar tests/escenario_0110.sql
+PGOPTIONS="" aplicar tests/escenario_0111.sql

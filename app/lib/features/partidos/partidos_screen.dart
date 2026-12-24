@@ -20,6 +20,7 @@ import '../../data/providers.dart';
 import '../../data/repos/post_partido_repo.dart';
 import '../shell/home_shell.dart';
 import 'agenda.dart';
+import '../torneos/torneo_en_liga.dart';
 import 'primeros_pasos.dart';
 import '../../core/guia_tactil.dart';
 import '../onboarding/guias_tactiles.dart';
@@ -127,6 +128,8 @@ class _PartidosScreenState extends ConsumerState<PartidosScreen> {
               // Lo urgente arriba; luego mis partidos (de todas mis ligas o de la elegida)
               _Pendientes(mi: mi, soloLiga: filtro),
               AgendaPersonal(ligaId: filtro),
+              // 0111: el partido del torneo, con el mismo Voy / No voy
+              PartidosTorneoInicio(ligas: filtro != null ? [filtro] : [for (final l in ligas) l.liga.id]),
               if (unaLiga && proximos.isEmpty && mi.soyAdmin)
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 8),
