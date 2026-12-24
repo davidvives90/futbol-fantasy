@@ -7,4 +7,6 @@
 - **Avisos del torneo en tu idioma.**
 - **Calendario:** los partidos de torneo de tu liga salen también en el calendario del móvil, si lo tienes suscrito.
 - **Enlace público:** enseña quién pasa directo y los partidos de promoción. Se explica mejor qué se ve: los nombres de los goleadores sí; teléfonos, pagos y ligas, nunca.
+- **«No voy» bien visible** también en los partidos de torneo, en ámbar.
+- Arreglados textos cortados en la clasificación, el acta y la lista de equipos en móviles pequeños.
 - Las hojas de resultado, playoffs e inscripción se pueden deslizar en móviles pequeños.

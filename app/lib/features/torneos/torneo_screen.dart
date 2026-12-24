@@ -1113,7 +1113,7 @@ class _GolesEditorState extends State<_GolesEditor> {
               style: t.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
           const SizedBox(height: 8),
           if (_plantilla == null)
-            const Padding(padding: EdgeInsets.all(24), child: Cargando())
+            const SizedBox(height: 120, child: Center(child: CircularProgressIndicator()))
           else
             Flexible(
               child: ListView(shrinkWrap: true, children: [
