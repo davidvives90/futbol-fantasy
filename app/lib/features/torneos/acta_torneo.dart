@@ -465,7 +465,8 @@ class _ActaTorneoScreenState extends ConsumerState<ActaTorneoScreen> {
                 child: FittedBox(fit: BoxFit.scaleDown, child: Text(tr('Set ganado'))),
               ),
             ),
-          for (final j in d.de(equipo)) _fila(d, equipo, j),
+          // Por orden alfabético, como en «Quién juega»
+          for (final j in d.de(equipo).toList()..sort((a, b) => a.nombre.toLowerCase().compareTo(b.nombre.toLowerCase()))) _fila(d, equipo, j),
           _fila(d, equipo, null),
         ]),
       );

@@ -877,6 +877,9 @@ class _PartidoSheet extends ConsumerWidget {
     final empezable = partido['fecha_hora'] == null ||
         DateTime.parse(partido['fecha_hora'] as String).isBefore(DateTime.now().add(const Duration(hours: 12)));
     final jugado = partido['goles_local'] != null;
+    // El acta se guarda desde 15 minutos antes de la hora (lo comprueba el servidor)
+    final yaEmpieza = partido['fecha_hora'] == null ||
+        DateTime.parse(partido['fecha_hora'] as String).isBefore(DateTime.now().add(const Duration(minutes: 15)));
 
     Widget lista(String equipo) {
       final filas = [for (final f in _l(goles.valueOrNull?['filas'])) if (f['equipo_id'] == equipo) f];
@@ -948,7 +951,7 @@ class _PartidoSheet extends ConsumerWidget {
             label: Text(revisado ? trf('Quién juega: {a} y {b}', {'a': juegan[0], 'b': juegan[1]}) : tr('Revisar quién juega')),
             onPressed: () => revisar(siempre: true),
           ),
-          if (empezable || jugado) ...[
+          if (yaEmpieza || jugado) ...[
             const SizedBox(height: 8),
             FilledButton.icon(
               icon: const Icon(Icons.assignment_outlined),

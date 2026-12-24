@@ -131,6 +131,9 @@ for i,(p,l,vi) in enumerate(ps):
         if i in (1,3) and e==l: F.setdefault(5,dict(goles=0,asistencias=0))['roja']=True
         t("select torneo_guardar_goles(%s,%s,%s)",p,e,J([{**f,**({'miembro_id':m[k]} if e==eq[0] else {'nombre':SU[e][k]})} for k,f in F.items()]))
 q("update torneo_partidos set fecha_hora=date_trunc('hour',now())+interval '2 hours' where id=(select id from torneo_partidos where %s in(local,visitante) and goles_local is null order by fecha_hora limit 1)",eq[0])
+for u in U[0:11]:
+    como(u); t("select torneo_responder((select id from torneo_partidos where %s in(local,visitante) and goles_local is null order by fecha_hora limit 1),%s)",eq[0],u!=U[4])
+como(U[0])
 t("select torneo_fantasy_activar(%s,true)",T); t("select torneo_compartir(%s,true,true)",T)
 como(U[0]); t("select marcar_actividad()")
 B=v("select crear_torneo(%s)",J({'nombre':'Torneig 3x3 Bàsquet','deporte':'baloncesto','divisiones':[{'nombre':'Única'}]}))
