@@ -289,13 +289,19 @@ class _ArbitroScreenState extends ConsumerState<ArbitroScreen> {
     _avisar(s.anotarJugada(equipo: jug.equipo, jugada: j.id, autorId: jug.id));
   }
 
+  /// Los jugadores de los dos equipos («equipo|id»), y al final «Otro jugador» de cada uno.
+  List<(String, String, IconData?)> _deLosDos(IconData icono) {
+    final d = s.datos!, a = s.actual!;
+    final l = [
+      for (final eq in [a.local, a.visitante])
+        for (final x in _opciones(eq, icono)) ('$eq|${x.$1}', '${x.$2} · ${d.equipo(eq).nombre}', x.$3),
+    ];
+    return [...l.where((x) => !x.$1.endsWith('|_otro')), ...l.where((x) => x.$1.endsWith('|_otro'))];
+  }
+
   /// Un jugador de cualquiera de los dos equipos: (id, equipo).
   Future<(String, int)?> _deCualquiera(String titulo) async {
-    final d = s.datos!, a = s.actual!;
-    final r = await _elegir(titulo, [
-      for (final eq in [a.local, a.visitante])
-        for (final x in _opciones(eq, Icons.person_outline)) ('$eq|${x.$1}', '${x.$2} · ${d.equipo(eq).nombre}', x.$3),
-    ]);
+    final r = await _elegir(titulo, _deLosDos(Icons.person_outline));
     if (r == null || !mounted) return null;
     final eq = int.parse(r.substring(0, r.indexOf('|')));
     final id = await _resolver(r.substring(r.indexOf('|') + 1), eq);
@@ -341,11 +347,21 @@ class _ArbitroScreenState extends ConsumerState<ArbitroScreen> {
       return Expanded(
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Container(
-            padding: const EdgeInsets.symmetric(vertical: 12),
+            padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
             decoration: BoxDecoration(
                 color: fondo, borderRadius: BorderRadius.circular(20), border: claro ? Border.all(color: cs.outlineVariant) : null),
             child: Column(children: [
-              Text(equipo.nombre, style: t.titleSmall?.copyWith(color: claro ? Colors.black87 : Colors.white)),
+              // Dos líneas para todos: así los dos marcadores quedan a la misma altura
+              SizedBox(
+                height: 42,
+                child: Center(
+                  child: Text(equipo.nombre,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.center,
+                      style: t.titleSmall?.copyWith(color: claro ? Colors.black87 : Colors.white, height: 1.2)),
+                ),
+              ),
               Text('${s.goles(eq)}',
                   style: t.displayMedium?.copyWith(fontWeight: FontWeight.w800, color: claro ? Colors.black87 : Colors.white)),
             ]),
@@ -403,8 +419,7 @@ class _ArbitroScreenState extends ConsumerState<ArbitroScreen> {
       if (s.mvp == null) {
         final r = await _elegir(tr('¿Quién ha sido el MVP?'), [
           ('_sin', tr('Sin MVP'), Icons.block),
-          for (final eq in [a.local, a.visitante])
-            for (final x in _opciones(eq, Icons.star_outline)) ('$eq|${x.$1}', '${x.$2} · ${d.equipo(eq).nombre}', x.$3),
+          ..._deLosDos(Icons.star_outline),
         ]);
         if (r == null || !mounted) return;
         if (r != '_sin') {
@@ -632,10 +647,14 @@ class _Panel extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-          Text(equipo.nombre,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(color: texto, fontSize: 18, fontWeight: FontWeight.w700)),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            child: Text(equipo.nombre,
+                maxLines: 2,
+                textAlign: TextAlign.center,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(color: texto, fontSize: 18, fontWeight: FontWeight.w700, height: 1.15)),
+          ),
           Text('$goles', style: TextStyle(color: texto, fontSize: 72, fontWeight: FontWeight.w900, height: 1.1)),
           Icon(Icons.add_circle_outline, color: texto.withValues(alpha: 0.7)),
         ]),

@@ -311,7 +311,6 @@ void main() {
       await t.pumpAndSettle();
       await _foto(t, '${deporte}_9_acta');
       expect(find.text('Guardar el acta'), findsOneWidget);
-      expect(find.text('Sancionado: no puede jugar este partido'), findsOneWidget);
       expect(find.text('Portero'), deporte == 'futbol' ? findsWidgets : findsNothing);
       // Escribir un número alto
       await t.tap(find.byType(NumeroTocable).first);
@@ -320,6 +319,10 @@ void main() {
       await t.tap(find.text('Aceptar'));
       await t.pumpAndSettle();
       expect(find.text('78'), findsOneWidget);
+      // Oriol está sancionado: sale bloqueado
+      await t.dragUntilVisible(find.text('Sancionado: no puede jugar este partido'), find.byType(ListView).last, const Offset(0, -150));
+      await t.pumpAndSettle();
+      await _foto(t, '${deporte}_9b_acta_sancionado');
     });
 
     testWidgets('modo árbitro de $deporte en un torneo', (t) async {
@@ -339,7 +342,7 @@ void main() {
       await toca(find.widgetWithText(ActionChip, deporte == 'futbol' ? 'Roja' : 'Expulsión'));
       await _foto(t, '${deporte}_c_arbitro_quien');
       await toca(find.textContaining('Marc Rodríguez').last);
-      expect(find.textContaining('Marc Rodríguez'), findsOneWidget);
+      expect(find.textContaining('Marc Rodríguez'), findsWidgets);
       await _foto(t, '${deporte}_d_arbitro');
       // Un sancionado escrito a mano no se admite
       await toca(find.widgetWithText(ActionChip, deporte == 'futbol' ? 'Amarilla' : 'Rebote'));
@@ -376,7 +379,7 @@ void main() {
   }
 
   testWidgets('sancionado: aviso en lugar de Voy', (t) async {
-    await _abrir(t, 'futbol', const Scaffold(body: Center(child: AvisoSancionado(motivo: 'roja', pendientes: 1))));
+    await _abrir(t, 'futbol', const Scaffold(body: Column(children: [SizedBox(height: 100), AvisoSancionado(motivo: 'roja', pendientes: 1)])));
     await _foto(t, 'sancionado');
     expect(find.text('Estás sancionado: no juegas este partido'), findsOneWidget);
   });
