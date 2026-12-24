@@ -8,6 +8,7 @@ import '../../core/supabase.dart';
 import '../../core/ui.dart';
 import '../../core/utils.dart';
 import '../../data/repos/torneos_repo.dart';
+import 'palabras_torneo.dart';
 import 'torneo_screen.dart' show marcador;
 import 'torneos_screen.dart' show estadoTorneo;
 
@@ -33,7 +34,9 @@ class TorneoPublicoScreen extends ConsumerWidget {
         final divisiones = _l(d['divisiones']);
         final equipos = {for (final e in _l(d['equipos'])) e['id']: e['nombre'] as String};
         final partidos = _l(d['partidos']);
-        final jugadores = _l(d['jugadores']);
+        final pal = PalabrasTorneo(t['deporte'] as String? ?? 'futbol');
+        final jugadores = [for (final j in _l(d['jugadores'])) if (((j['goles'] as num?) ?? 0) > 0) j];
+        final exentos = _l(d['exentos']);
         final tt = Theme.of(context).textTheme;
         final cs = Theme.of(context).colorScheme;
         final logueado = sb.auth.currentSession != null;
@@ -46,7 +49,7 @@ class TorneoPublicoScreen extends ConsumerWidget {
                 Text(tr(estadoTorneo(t['estado'] as String?)), style: tt.bodySmall),
               ]),
               actions: [Padding(padding: const EdgeInsets.only(right: 12), child: Icon(iconoDeporte(t['deporte'] as String? ?? 'futbol')))],
-              bottom: TabBar(tabs: [Tab(text: tr('Clasificación')), Tab(text: tr('Partidos')), Tab(text: tr('Goleadores'))]),
+              bottom: TabBar(tabs: [Tab(text: tr('Clasificación')), Tab(text: tr('Partidos')), Tab(text: tr(pal.ranking))]),
             ),
             bottomNavigationBar: SafeArea(
               child: Padding(
@@ -82,6 +85,12 @@ class TorneoPublicoScreen extends ConsumerWidget {
               ListView(padding: const EdgeInsets.only(bottom: 24), children: [
                 if (partidos.isEmpty)
                   Padding(padding: const EdgeInsets.all(32), child: Text(tr('Aún no hay calendario'), textAlign: TextAlign.center)),
+                for (final x in exentos)
+                  ListTile(
+                    leading: const Icon(Icons.fast_forward_outlined),
+                    title: Text(equipos[x['equipo']] ?? ''),
+                    subtitle: Text('${tr(_ronda((x['ronda'] as num).toInt()))} · ${tr('Pasa directo (exento)')}'),
+                  ),
                 for (final p in partidos)
                   ListTile(
                     title: Row(children: [
@@ -94,7 +103,7 @@ class TorneoPublicoScreen extends ConsumerWidget {
                     ]),
                     subtitle: Text(
                       [
-                        if (p['fase'] == 'playoff') tr(_ronda((p['ronda'] as num?)?.toInt() ?? 0)) else trf('Jornada {n}', {'n': p['jornada']}),
+                        if (p['fase'] == 'playoff') tr(_ronda((p['ronda'] as num?)?.toInt() ?? 0)) else if (p['fase'] == 'promocion') tr('Promoción') else trf('Jornada {n}', {'n': p['jornada']}),
                         if (p['fecha_hora'] != null) fechaHora(DateTime.parse(p['fecha_hora'] as String)),
                         if (p['campo'] != null) p['campo'] as String,
                       ].join(' · '),
@@ -104,7 +113,7 @@ class TorneoPublicoScreen extends ConsumerWidget {
               ]),
               ListView(padding: const EdgeInsets.only(bottom: 24), children: [
                 if (jugadores.isEmpty)
-                  Padding(padding: const EdgeInsets.all(32), child: Text(tr('Aún no hay goles apuntados'), textAlign: TextAlign.center)),
+                  Padding(padding: const EdgeInsets.all(32), child: Text(tr('Aún no hay nada apuntado'), textAlign: TextAlign.center)),
                 for (final (i, j) in jugadores.indexed)
                   ListTile(
                     leading: CircleAvatar(child: Text('${i + 1}')),

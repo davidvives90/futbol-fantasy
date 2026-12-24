@@ -10,6 +10,7 @@ import '../../core/theme.dart';
 import '../../core/ui.dart';
 import '../../core/utils.dart';
 import '../../data/repos/torneos_repo.dart';
+import 'palabras_torneo.dart';
 import 'torneo_fantasy.dart';
 import 'torneo_personas.dart';
 import 'torneos_screen.dart' show estadoTorneo;
@@ -151,9 +152,9 @@ class TorneoScreen extends ConsumerWidget {
                 _Clasificacion(torneo: t, divisiones: divisiones, equipos: equipos, partidos: partidos),
                 _Calendario(
                     torneoId: id, torneo: t, divisiones: divisiones, equipos: equipos, partidos: partidos, asistencia: asistencia),
-                _Jugadores(torneoId: id),
+                _Jugadores(torneoId: id, deporte: t['deporte'] as String? ?? 'futbol'),
                 _Equipos(torneoId: id, torneo: t, divisiones: divisiones, equipos: equipos),
-                if (conFantasy) TorneoFantasyTab(torneoId: id, organizo: organizo),
+                if (conFantasy) TorneoFantasyTab(torneoId: id, organizo: organizo, deporte: t['deporte'] as String? ?? 'futbol'),
               ]),
             ),
           ),
@@ -358,7 +359,7 @@ class _ClasificacionState extends ConsumerState<_Clasificacion> {
                           celda(tr('G')),
                           celda(tr('E')),
                           celda(tr('P')),
-                          celda(tr('GF:GC'), w: 60),
+                          celda(tr('GF:GC'), w: 72),
                           celda(tr('Dif')),
                           celda(tr('Tarj.'), w: 44),
                           SizedBox(width: 120, child: Text('  ${tr('Últimos 5')}', style: t.labelMedium)),
@@ -404,7 +405,7 @@ class _ClasificacionState extends ConsumerState<_Clasificacion> {
                   childAspectRatio: 1.45,
                   children: [
                     if (ataque != null)
-                      _Destacado(Icons.sports_soccer, tr('Mejor ataque'), ataque['nombre'] as String,
+                      _Destacado(PalabrasTorneo(widget.torneo['deporte'] as String? ?? 'futbol').icono, tr('Mejor ataque'), ataque['nombre'] as String,
                           trf('{n} a favor', {'n': ataque['gf']})),
                     if (defensa != null)
                       _Destacado(Icons.shield_outlined, tr('Mejor defensa'), defensa['nombre'] as String,
@@ -872,6 +873,7 @@ class _PartidoSheet extends ConsumerWidget {
     final id = partido['id'] as String;
     final organizo = torneo['organizo'] == true;
     final goles = ref.watch(golesPartidoTorneoProvider(id));
+    final pal = PalabrasTorneo(torneo['deporte'] as String? ?? 'futbol');
     Future<void> editarGoles(String equipo, String nombre) async {
       final ok = await showModalBottomSheet<bool>(
         context: context,
@@ -879,6 +881,7 @@ class _PartidoSheet extends ConsumerWidget {
         showDragHandle: true,
         builder: (_) => _GolesEditor(
           juez: goles.valueOrNull?['juez'] == true,
+          palabras: pal,
           partidoId: id,
           equipoId: equipo,
           equipo: nombre,
@@ -902,7 +905,8 @@ class _PartidoSheet extends ConsumerWidget {
             [
               if (f['mvp'] == true) '⭐',
               f['nombre'] as String,
-              if ((f['goles'] as num) > 0) '⚽' * (f['goles'] as num).toInt().clamp(0, 6),
+              if ((f['goles'] as num) > 0)
+                pal.deporte == 'futbol' && (f['goles'] as num) <= 5 ? '⚽' * (f['goles'] as num).toInt() : '(${f['goles']})',
               if ((f['asistencias'] as num) > 0) trf('{n} asist.', {'n': f['asistencias']}),
               if (((f['amarillas'] as num?) ?? 0) > 0) '🟨' * ((f['amarillas'] as num?) ?? 0).toInt(),
               if (f['roja'] == true) '🟥',
@@ -913,7 +917,7 @@ class _PartidoSheet extends ConsumerWidget {
       ]);
     }
 
-    return Padding(
+    return SingleChildScrollView(
       padding: EdgeInsets.fromLTRB(16, 0, 16, 24 + MediaQuery.of(context).viewInsets.bottom),
       child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -948,13 +952,13 @@ class _PartidoSheet extends ConsumerWidget {
           ),
         if (goles.valueOrNull?['puedo_local'] == true)
           OutlinedButton.icon(
-            icon: const Icon(Icons.sports_soccer),
+            icon: Icon(pal.icono),
             label: Text(trf('Acta de {e}', {'e': local})),
             onPressed: () => editarGoles(partido['local'] as String, local),
           ),
         if (goles.valueOrNull?['puedo_visitante'] == true)
           OutlinedButton.icon(
-            icon: const Icon(Icons.sports_soccer),
+            icon: Icon(pal.icono),
             label: Text(trf('Acta de {e}', {'e': visitante})),
             onPressed: () => editarGoles(partido['visitante'] as String, visitante),
           ),
@@ -979,6 +983,7 @@ class _PartidoSheet extends ConsumerWidget {
                 showDragHandle: true,
                 builder: (_) => _EditarPartido(
                   partido: partido,
+                  palabras: pal,
                   organizo: organizo,
                   personas: [
                     for (final x in _l(torneo['_personas']))
@@ -1003,9 +1008,10 @@ class _PartidoSheet extends ConsumerWidget {
 /// Goleadores y asistentes de un equipo en un partido.
 class _GolesEditor extends StatefulWidget {
   const _GolesEditor(
-      {required this.partidoId, required this.equipoId, required this.equipo, required this.actuales, this.juez = false});
+      {required this.partidoId, required this.equipoId, required this.equipo, required this.actuales, required this.palabras, this.juez = false});
   final String partidoId, equipoId, equipo;
   final List<Map<String, dynamic>> actuales;
+  final PalabrasTorneo palabras;
 
   /// 0109: el árbitro, un juez o la organización apuntan también tarjetas y MVP.
   final bool juez;
@@ -1078,7 +1084,7 @@ class _GolesEditorState extends State<_GolesEditor> {
             (p['miembro_id'] == null && (p['nombre'] as String).toLowerCase() == (f['nombre'] as String).toLowerCase())))
           {'miembro_id': f['miembro_id'], 'nombre': f['nombre']},
     ];
-    Widget contador(Map<String, dynamic> f, String campo, String etiqueta, {int max = 50}) {
+    Widget contador(Map<String, dynamic> f, String campo, String etiqueta, {int max = 300}) {
       final v = (f[campo] as num).toInt();
       return Column(mainAxisSize: MainAxisSize.min, children: [
         Text(etiqueta, style: t.labelSmall?.copyWith(color: cs.onSurfaceVariant)),
@@ -1087,7 +1093,8 @@ class _GolesEditorState extends State<_GolesEditor> {
               visualDensity: VisualDensity.compact,
               icon: const Icon(Icons.remove, size: 18),
               onPressed: v > 0 ? () => setState(() => f[campo] = v - 1) : null),
-          SizedBox(width: 18, child: Text('$v', textAlign: TextAlign.center, style: t.titleSmall)),
+          NumeroTocable(
+              titulo: '${f['nombre']} · $etiqueta', valor: v, max: max, ancho: 40, estilo: t.titleSmall, onCambio: (n) => setState(() => f[campo] = n)),
           IconButton(
               visualDensity: VisualDensity.compact,
               icon: const Icon(Icons.add, size: 18),
@@ -1124,8 +1131,8 @@ class _GolesEditorState extends State<_GolesEditor> {
           Text(trf('Acta de {e}', {'e': widget.equipo}), style: t.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
           Text(
               tr(widget.juez
-                  ? 'Goles, asistencias, tarjetas, portero y MVP de cada jugador. Las tarjetas cuentan para las sanciones y el juego limpio.'
-                  : 'Goles, asistencias y portero. Las tarjetas y el MVP los apunta el árbitro o la organización.'),
+                  ? 'Toca un número para escribirlo. Las tarjetas y expulsiones cuentan para las sanciones y el juego limpio.'
+                  : 'Toca un número para escribirlo. Las tarjetas y el MVP los apunta el árbitro o la organización.'),
               style: t.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
           const SizedBox(height: 8),
           if (_plantilla == null)
@@ -1144,14 +1151,14 @@ class _GolesEditorState extends State<_GolesEditor> {
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                           Text(j['nombre'] as String, style: t.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
                           Wrap(crossAxisAlignment: WrapCrossAlignment.center, spacing: 4, children: [
-                            contador(f, 'goles', tr('Goles')),
-                            contador(f, 'asistencias', tr('Asist.')),
-                            if (widget.juez) contador(f, 'amarillas', tr('Amarillas'), max: 2),
+                            contador(f, 'goles', tr(widget.palabras.tantos)),
+                            contador(f, 'asistencias', tr('Asist.'), max: 50),
+                            if (widget.juez && widget.palabras.tarjetas) contador(f, 'amarillas', tr('Amarillas'), max: 2),
                           ]),
                           Wrap(spacing: 6, runSpacing: 4, children: [
-                            marca(f, 'portero', 'Portero'),
+                            if (widget.palabras.portero) marca(f, 'portero', 'Portero'),
                             if (widget.juez) ...[
-                              marca(f, 'roja', 'Roja', fondo: colores.avisoClaro, frente: colores.aviso),
+                              marca(f, 'roja', widget.palabras.tarjetas ? 'Roja' : 'Expulsión', fondo: colores.avisoClaro, frente: colores.aviso),
                               marca(f, 'mvp', 'MVP', fondo: AppTheme.oro, frente: AppTheme.sobreOro),
                             ],
                           ]),
@@ -1227,7 +1234,7 @@ class _GenerarPlayoffsState extends State<_GenerarPlayoffs> {
       hueco *= 2;
     }
     final exentos = hueco - total;
-    return Padding(
+    return SingleChildScrollView(
       padding: EdgeInsets.fromLTRB(20, 0, 20, 24 + MediaQuery.of(context).viewInsets.bottom),
       child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Text(tr(widget.eliminatoria ? 'Cuadro' : 'Playoffs'), style: t.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
@@ -1482,8 +1489,8 @@ class _Cuadro extends StatelessWidget {
 
 /// Goleadores y asistentes del torneo.
 class _Jugadores extends ConsumerStatefulWidget {
-  const _Jugadores({required this.torneoId});
-  final String torneoId;
+  const _Jugadores({required this.torneoId, required this.deporte});
+  final String torneoId, deporte;
 
   @override
   ConsumerState<_Jugadores> createState() => _JugadoresState();
@@ -1513,17 +1520,18 @@ class _JugadoresState extends ConsumerState<_Jugadores> {
             ),
           ]);
         }
+        final pal = PalabrasTorneo(widget.deporte);
         num n(Map<String, dynamic> j, String k) => (j[k] as num?) ?? 0;
         double media(Map<String, dynamic> j) => n(j, 'porteria_gc') / n(j, 'porteria_pj');
         final vistas = <String, (String, List<Map<String, dynamic>>, String Function(Map<String, dynamic>))>{
-          'goles': ('Goles', [...js.where((j) => n(j, 'goles') > 0)], (j) => '${j['goles']}'),
+          'goles': (pal.tantos, [...js.where((j) => n(j, 'goles') > 0)], (j) => '${j['goles']}'),
           'asistencias': (
             'Asist.',
             [...js.where((j) => n(j, 'asistencias') > 0)]..sort((a, b) => n(b, 'asistencias').compareTo(n(a, 'asistencias'))),
             (j) => '${j['asistencias']}'
           ),
           'mvp': ('MVP', [...js.where((j) => n(j, 'mvp') > 0)]..sort((a, b) => n(b, 'mvp').compareTo(n(a, 'mvp'))), (j) => '${j['mvp']}'),
-          'porteria': (
+          if (pal.portero) 'porteria': (
             'Portería',
             [...js.where((j) => n(j, 'porteria_pj') > 0)]
               ..sort((a, b) {
@@ -1533,10 +1541,10 @@ class _JugadoresState extends ConsumerState<_Jugadores> {
             (j) => trf('{n} / partido', {'n': media(j).toStringAsFixed(1).replaceAll('.', ',')})
           ),
           'tarjetas': (
-            'Tarjetas',
+            pal.tarjetas ? 'Tarjetas' : 'Expulsiones',
             [...js.where((j) => n(j, 'amarillas') + n(j, 'rojas') > 0)]
               ..sort((a, b) => (n(b, 'rojas') * 3 + n(b, 'amarillas')).compareTo(n(a, 'rojas') * 3 + n(a, 'amarillas'))),
-            (j) => '🟨 ${j['amarillas']}${n(j, 'rojas') > 0 ? '  🟥 ${j['rojas']}' : ''}'
+            (j) => pal.tarjetas ? '🟨 ${j['amarillas']}${n(j, 'rojas') > 0 ? '  🟥 ${j['rojas']}' : ''}' : '${j['rojas']}'
           ),
           'sancion': (
             'Sancionados',
@@ -1631,7 +1639,7 @@ class _GenerarCalendarioState extends State<_GenerarCalendario> {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
-    return Padding(
+    return SingleChildScrollView(
       padding: EdgeInsets.fromLTRB(20, 0, 20, 24 + MediaQuery.of(context).viewInsets.bottom),
       child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Text(tr('Calendario automático'), style: t.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
@@ -1687,6 +1695,7 @@ class _GenerarCalendarioState extends State<_GenerarCalendario> {
 class _EditarPartido extends StatefulWidget {
   const _EditarPartido(
       {required this.partido,
+      required this.palabras,
       required this.local,
       required this.visitante,
       this.penaltis = false,
@@ -1697,6 +1706,7 @@ class _EditarPartido extends StatefulWidget {
   /// Solo la organización cambia fecha, campo y árbitro; el árbitro apunta el resultado.
   final bool organizo;
   final List<Map<String, dynamic>> personas;
+  final PalabrasTorneo palabras;
   final String local, visitante;
 
   /// Último partido de una llave de playoff: puede acabar en penaltis.
@@ -1725,7 +1735,11 @@ class _EditarPartidoState extends State<_EditarPartido> {
         const SizedBox(height: 6),
         Row(mainAxisAlignment: MainAxisAlignment.center, children: [
           IconButton.filledTonal(icon: const Icon(Icons.remove), onPressed: v > 0 ? () => on(v - 1) : null),
-          SizedBox(width: 44, child: Text('$v', textAlign: TextAlign.center, style: t.headlineMedium?.copyWith(fontWeight: FontWeight.w800))),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: NumeroTocable(
+                titulo: nombre, valor: v, onCambio: on, estilo: t.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
+          ),
           IconButton.filledTonal(icon: const Icon(Icons.add), onPressed: () => on(v + 1)),
         ]),
       ]),
@@ -1752,22 +1766,25 @@ class _EditarPartidoState extends State<_EditarPartido> {
     final t = Theme.of(context).textTheme;
     final id = widget.partido['id'] as String;
     final jugado = widget.partido['goles_local'] != null;
-    return Padding(
+    return SingleChildScrollView(
       padding: EdgeInsets.fromLTRB(16, 0, 16, 24 + MediaQuery.of(context).viewInsets.bottom),
       child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Text(tr('Resultado'), style: t.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+        Text(
+            [tr(widget.palabras.marcador), tr('Toca un número para escribirlo'), if (!widget.palabras.empate) tr('Sin empates')].join(' · '),
+            style: t.bodySmall),
         const SizedBox(height: 12),
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           _marcador(widget.local, _gl, (v) => setState(() => _gl = v)),
           _marcador(widget.visitante, _gv, (v) => setState(() => _gv = v)),
         ]),
         const SizedBox(height: 6),
-        Text(tr('Tarjetas (cuentan para el juego limpio)'), textAlign: TextAlign.center, style: t.bodySmall),
+        Text(tr(widget.palabras.tarjetas ? 'Tarjetas (cuentan para el juego limpio)' : 'Expulsiones (cuentan para el juego limpio)'), textAlign: TextAlign.center, style: t.bodySmall),
         Row(children: [_tarjetas(_tl, (v) => setState(() => _tl = v)), _tarjetas(_tv, (v) => setState(() => _tv = v))]),
-        if (widget.penaltis) ...[
+        if (widget.penaltis && (widget.palabras.empate || widget.partido['vuelta'] == true)) ...[
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
-            title: const Tx('Se decidió en los penaltis'),
+            title: Tx(widget.palabras.desempate),
             subtitle: const Tx('Si la eliminatoria acaba empatada'),
             value: _conPenaltis,
             onChanged: (v) => setState(() => _conPenaltis = v),

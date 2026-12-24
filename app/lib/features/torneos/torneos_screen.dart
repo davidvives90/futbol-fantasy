@@ -184,7 +184,7 @@ class _InscribirseState extends State<_Inscribirse> {
     final ligas = [for (final l in (i['mis_ligas'] as List? ?? const [])) Map<String, dynamic>.from(l as Map)];
     final abierta = i['abierta'] == true;
     final cuota = (i['cuota_equipo'] as num?) ?? 0;
-    return Padding(
+    return SingleChildScrollView(
       padding: EdgeInsets.fromLTRB(20, 0, 20, 24 + MediaQuery.of(context).viewInsets.bottom),
       child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [

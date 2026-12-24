@@ -9,8 +9,8 @@ import '../../data/repos/torneos_repo.dart';
 
 const nombresDesempate = {
   'directo': 'Enfrentamiento directo',
-  'diferencia': 'Diferencia de goles',
-  'goles_favor': 'Goles a favor',
+  'diferencia': 'Diferencia (a favor menos en contra)',
+  'goles_favor': 'Más tantos a favor',
   'juego_limpio': 'Juego limpio (tarjetas)',
 };
 

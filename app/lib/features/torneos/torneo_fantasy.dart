@@ -6,6 +6,7 @@ import '../../core/theme.dart';
 import '../../core/ui.dart';
 import '../../core/utils.dart';
 import '../../data/repos/torneos_repo.dart';
+import 'palabras_torneo.dart';
 
 Map<String, dynamic> _m(Object? x) => Map<String, dynamic>.from(x as Map);
 List<Map<String, dynamic>> _l(Object? x) => [for (final e in (x as List? ?? const [])) _m(e)];
@@ -13,8 +14,8 @@ List<Map<String, dynamic>> _l(Object? x) => [for (final e in (x as List? ?? cons
 /// 0111: Fantasy del torneo. Cinco jugadores de todo el torneo con 40 M y un capitán que puntúa doble.
 /// Clasificación de todo el torneo y mini-liga con los de tu equipo.
 class TorneoFantasyTab extends ConsumerStatefulWidget {
-  const TorneoFantasyTab({super.key, required this.torneoId, required this.organizo});
-  final String torneoId;
+  const TorneoFantasyTab({super.key, required this.torneoId, required this.organizo, required this.deporte});
+  final String torneoId, deporte;
   final bool organizo;
 
   @override
@@ -116,7 +117,7 @@ class _TorneoFantasyTabState extends ConsumerState<TorneoFantasyTab> {
             if (mio.isEmpty)
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 20),
-                child: Text(tr('Ficha a 5 jugadores de cualquier equipo del torneo. Solo puntúan los partidos que se juegan mientras son tuyos.'),
+                child: Text(tr('Ficha a 5 jugadores de cualquier equipo del torneo. Solo puntúan los partidos que empiezan mientras son tuyos.'),
                     style: t.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),
               ),
             for (final j in mio)
@@ -188,7 +189,8 @@ class _TorneoFantasyTabState extends ConsumerState<TorneoFantasyTab> {
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
               child: Text(
-                  tr('Puntos: jugar 1 · gol 3 · asistencia 2 · MVP 5 · portería a cero 3 · amarilla −1 · roja −3. El precio sube con lo que puntúa cada uno.'),
+                  trf('Puntos: {r}. El precio sube con lo que puntúa cada uno. Un fichaje cuenta para los partidos que empiecen después de hacerlo.',
+                      {'r': PalabrasTorneo(widget.deporte).reglasFantasy}),
                   style: t.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
             ),
             if (widget.organizo)

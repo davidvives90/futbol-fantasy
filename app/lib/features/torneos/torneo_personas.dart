@@ -183,7 +183,7 @@ class _EnlacePublico extends ConsumerWidget {
       child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Text(tr('Enlace público'), style: tt.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
         const SizedBox(height: 6),
-        Text(tr('Cualquiera con el enlace ve la clasificación, los partidos y los goleadores, sin cuenta. Nada de teléfonos, pagos ni ligas.'),
+        Text(tr('Cualquiera con el enlace ve, sin cuenta, la clasificación, los partidos y los nombres de los goleadores. Nunca teléfonos, pagos ni ligas.'),
             style: tt.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),
         if (organizo)
           SwitchListTile(
