@@ -1,5 +1,6 @@
 // Monta las pantallas de torneo en un móvil pequeño y recorre pestañas y hojas: cualquier desbordamiento
-// o excepción de pintado hace fallar la prueba. Con CAPTURAS=1 guarda imágenes en test/capturas/.
+// o excepción de pintado hace fallar la prueba. Con CAPTURAS=1 escribe las imágenes en el registro.
+import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -9,6 +10,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:futbol_fantasy/core/theme.dart';
 import 'package:futbol_fantasy/data/repos/torneos_repo.dart';
 import 'package:futbol_fantasy/features/torneos/torneo_personas.dart';
@@ -118,11 +120,11 @@ Future<void> _foto(WidgetTester t, String nombre) async {
   if (Platform.environment['CAPTURAS'] != '1') return;
   await t.runAsync(() async {
     final b = _raiz.currentContext!.findRenderObject()! as RenderRepaintBoundary;
-    final img = await b.toImage(pixelRatio: 2);
+    final img = await b.toImage(pixelRatio: 1);
     final datos = await img.toByteData(format: ui.ImageByteFormat.png);
-    File('test/capturas/$nombre.png')
-      ..createSync(recursive: true)
-      ..writeAsBytesSync(datos!.buffer.asUint8List());
+    // En el registro (se decodifica al revisar): así no hace falta guardar nada en el repositorio
+    // ignore: avoid_print
+    print('CAPTURA|$nombre|${base64Encode(datos!.buffer.asUint8List())}');
   });
 }
 
@@ -176,6 +178,7 @@ void main() {
   setUpAll(() async {
     // La letra Inter se descarga de verdad (una vez), para que las medidas sean las del móvil
     HttpOverrides.global = null;
+    await initializeDateFormatting();
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
         const MethodChannel('plugins.flutter.io/path_provider'), (_) async => Directory.systemTemp.path);
     _tema = AppTheme.claro();

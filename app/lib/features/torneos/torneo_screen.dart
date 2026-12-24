@@ -362,7 +362,7 @@ class _ClasificacionState extends ConsumerState<_Clasificacion> {
                           celda(tr('GF:GC'), w: 72),
                           celda(tr('Dif')),
                           celda(tr('Tarj.'), w: 44),
-                          SizedBox(width: 120, child: Text('  ${tr('Últimos 5')}', style: t.labelMedium)),
+                          SizedBox(width: 132, child: Text('  ${tr('Últimos 5')}', style: t.labelMedium)),
                         ]),
                       ),
                       for (final f in fs)
@@ -378,7 +378,7 @@ class _ClasificacionState extends ConsumerState<_Clasificacion> {
                             celda('${f['gf']}:${f['gc']}', w: 60),
                             celda(((f['dif'] as num) > 0 ? '+' : '') + '${f['dif']}'),
                             celda('${f['tarjetas']}', w: 44),
-                            SizedBox(width: 120, child: Padding(padding: const EdgeInsets.only(left: 8), child: forma(f['ultimos'] as String? ?? ''))),
+                            SizedBox(width: 132, child: Padding(padding: const EdgeInsets.only(left: 8), child: forma(f['ultimos'] as String? ?? ''))),
                           ]),
                         ),
                     ]),
