@@ -76,7 +76,7 @@ class ParticipacionParte extends ConsumerWidget {
                 Expanded(
                   child: OutlinedButton.icon(
                     icon: const Icon(Icons.share, size: 18),
-                    label: const Tx('WhatsApp'),
+                    label: const FittedBox(fit: BoxFit.scaleDown, child: Text('WhatsApp', maxLines: 1)),
                     onPressed: () async {
                       // 0084: enlace para votar sin cuenta (cada uno toca su nombre)
                       String? codigo;

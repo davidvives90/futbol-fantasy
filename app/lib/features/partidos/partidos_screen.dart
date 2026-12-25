@@ -65,7 +65,11 @@ class PartidosScreen extends ConsumerStatefulWidget {
 class _PartidosScreenState extends ConsumerState<PartidosScreen> {
   bool _verTodosAnteriores = false;
 
-  String _saludo(MiLiga mi) => trf('Hola, {n}', {'n': mi.yo.nombre.split(' ').first});
+  // En pantallas muy estrechas, solo el nombre: con el saludo se cortaba
+  String _saludo(MiLiga mi) {
+    final nombre = mi.yo.nombre.split(' ').first;
+    return MediaQuery.sizeOf(context).width < 360 ? nombre : trf('Hola, {n}', {'n': nombre});
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -108,13 +112,19 @@ class _PartidosScreenState extends ConsumerState<PartidosScreen> {
             // Con una sola liga no hay selector: siempre es esa liga
             final filtro = ligas.length > 1 ? ref.watch(inicioLigaProvider) : mi.liga.id;
             final unaLiga = filtro != null;
+            final idsLigas = filtro != null ? [filtro] : [for (final l in ligas) l.liga.id];
+            final primeraCita = (ref.watch(agendaProvider).valueOrNull ?? const <CitaAgenda>[])
+                .where((c) => filtro == null || c.ligaId == filtro)
+                .firstOrNull
+                ?.fecha;
             return ListView(padding: EdgeInsets.only(bottom: 32 + MediaQuery.paddingOf(context).bottom), children: [
               if (ligas.length > 1) _SelectorLigaInicio(ligas: ligas, filtro: filtro),
               if (unaLiga) PrimerosPasos(mi: mi),
               // Primero, el próximo partido; debajo, lo pendiente, y después los de las demás ligas
+              if (primeraCita != null) PartidosTorneoInicio(ligas: idsLigas, antesDe: primeraCita),
               AgendaPersonal(ligaId: filtro, trasProximo: _Pendientes(mi: mi, soloLiga: filtro)),
               // 0111: el partido del torneo, con el mismo Voy / No voy
-              PartidosTorneoInicio(ligas: filtro != null ? [filtro] : [for (final l in ligas) l.liga.id]),
+              PartidosTorneoInicio(ligas: idsLigas, desde: primeraCita),
               if (unaLiga && proximos.isEmpty && mi.soyAdmin)
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 8),
@@ -393,7 +403,7 @@ class _Pendientes extends ConsumerWidget {
           prioridad: 0,
           icono: Icons.how_to_vote_outlined,
           color: cs.primary,
-          titulo: trf('Vota el partido del {f}', {'f': fechaHora(p.fechaHora)}),
+          titulo: trf('Vota el partido del {f}', {'f': fechaHora(p.fechaHora).split(' · ').first}),
           subtitulo: 'Resultado y notas · 1 minuto',
           boton: 'Votar',
           onTap: ir(() => context.push('/partidos/${p.id}')),

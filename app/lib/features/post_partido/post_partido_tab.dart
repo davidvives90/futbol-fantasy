@@ -501,11 +501,7 @@ class _PostPartidoTabState extends ConsumerState<PostPartidoTab> {
             const SizedBox(width: 6),
             Expanded(
               child: Tx(
-                  modoActa == 'jugadores'
-                      ? 'Menos de 1 minuto · anónimo · se cruza con el resto'
-                      : hagoActa
-                          ? 'Te toca el acta: lo que pongas es lo que cuenta'
-                          : 'Menos de 1 minuto · anónimo',
+                  modoActa != 'jugadores' && hagoActa ? 'Te toca el acta: lo que pongas es lo que cuenta' : 'Menos de 1 minuto · anónimo',
                   style: t.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
             ),
           ]),

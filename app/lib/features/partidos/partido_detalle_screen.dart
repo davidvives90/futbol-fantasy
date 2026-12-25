@@ -72,7 +72,7 @@ class PartidoDetalleScreen extends ConsumerWidget {
         return Scaffold(
           appBar: AppBar(
             title: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(fechaHora(p.fechaHora).split(' · ').first, maxLines: 1, overflow: TextOverflow.ellipsis),
+              FittedBox(fit: BoxFit.scaleDown, child: Text(fechaHora(p.fechaHora).split(' · ').first, maxLines: 1)),
               // La hora aquí y la fecha arriba: juntas se cortaban. El estado ya se ve en las fases.
               Text(
                   [

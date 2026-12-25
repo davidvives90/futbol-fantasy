@@ -420,7 +420,7 @@ class _EquiposTabState extends ConsumerState<EquiposTab> {
                   height: 44,
                   child: FilledButton.tonalIcon(
                     icon: const Icon(Icons.share, size: 18),
-                    label: const Tx('WhatsApp'),
+                    label: const FittedBox(fit: BoxFit.scaleDown, child: Text('WhatsApp', maxLines: 1)),
                     onPressed: () => compartirTexto(
                         context, textoEquipos(liga: liga, partido: widget.partido, lista: conv, nombre: nombre)),
                   ),

@@ -10,8 +10,18 @@ import 'palabras_torneo.dart';
 
 /// 0111: los próximos partidos de torneo de mis ligas, en Inicio, con el mismo Voy / No voy.
 class PartidosTorneoInicio extends ConsumerWidget {
-  const PartidosTorneoInicio({super.key, required this.ligas});
+  const PartidosTorneoInicio({super.key, required this.ligas, this.antesDe, this.desde});
   final List<String> ligas;
+
+  /// Lo primero de Inicio es lo primero que se juega: los de antes del próximo partido de liga van encima.
+  final DateTime? antesDe, desde;
+
+  bool _toca(Map<String, dynamic> p) {
+    final f = DateTime.tryParse(p['fecha_hora'] as String? ?? '');
+    if (antesDe != null) return f != null && f.isBefore(antesDe!);
+    if (desde != null) return f == null || !f.isBefore(desde!);
+    return true;
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -20,7 +30,7 @@ class PartidosTorneoInicio extends ConsumerWidget {
     ];
     if (partidos.isEmpty) return const SizedBox.shrink();
     final vistos = <Object?>{};
-    final unicos = [for (final p in partidos) if (vistos.add(p['id'])) p]
+    final unicos = [for (final p in partidos) if (vistos.add(p['id']) && _toca(p)) p]
       ..sort((a, b) => (a['fecha_hora'] as String? ?? '9').compareTo(b['fecha_hora'] as String? ?? '9'));
     return Column(children: [for (final p in unicos.take(3)) _Tarjeta(p: p, ligas: ligas)]);
   }

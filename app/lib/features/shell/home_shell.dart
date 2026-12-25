@@ -138,14 +138,16 @@ class _HomeShellState extends ConsumerState<HomeShell> {
           ),
           Expanded(child: widget.shell),
         ]),
-        bottomNavigationBar: NavigationBar(
+        bottomNavigationBar: NavigationBarTheme(
+          data: _barra(context),
+          child: NavigationBar(
           selectedIndex: visible < 0 ? 0 : visible,
           onDestinationSelected: ir,
           destinations: [
             for (final r in ramas)
               NavigationDestination(icon: GuiaObjetivo(id: 'nav.${destinos[r].$3}', child: Icon(destinos[r].$1)), selectedIcon: GuiaObjetivo(id: 'nav.${destinos[r].$3}', child: Icon(destinos[r].$2)), label: tr(destinos[r].$3)),
           ],
-        ),
+        )),
       );
     }));
   }
@@ -153,6 +155,15 @@ class _HomeShellState extends ConsumerState<HomeShell> {
 
 /// AppBar de las pestañas principales. Fuera de Inicio, debajo va la tarjeta de la liga que se desliza para
 /// cambiar de liga (tocarla abre todas las ligas y las acciones). En Inicio, solo el saludo.
+/// En pantallas muy estrechas la letra de la barra baja un punto: «Estadísticas» se partía en dos.
+NavigationBarThemeData _barra(BuildContext context) {
+  final base = NavigationBarTheme.of(context);
+  if (MediaQuery.sizeOf(context).width >= 360) return base;
+  return base.copyWith(
+    labelTextStyle: WidgetStateProperty.resolveWith((s) => base.labelTextStyle?.resolve(s)?.copyWith(fontSize: 10, letterSpacing: 0)),
+  );
+}
+
 class LigaAppBar extends ConsumerWidget implements PreferredSizeWidget {
   const LigaAppBar({super.key, this.actions, this.bottom, this.mostrarPerfil = true, this.titulo, this.conTodas = false});
   final List<Widget>? actions;
