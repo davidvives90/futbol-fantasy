@@ -1,3 +1,4 @@
+import 'idioma.dart';
 import 'package:flutter/material.dart';
 
 import '../data/models.dart';
@@ -41,7 +42,7 @@ Color? _hex(String? h) {
 
 Equipacion equipacionDe(BuildContext context, int n) {
   final l = EquipacionesScope.of(context);
-  return (n >= 1 && n <= l.length) ? l[n - 1] : Equipacion('Equipo ${String.fromCharCode(64 + n)}');
+  return (n >= 1 && n <= l.length) ? l[n - 1] : Equipacion(trf('Equipo {a}', {'a': String.fromCharCode(64 + n)}));
 }
 
 /// Nombre del equipo según su equipación: «Blanco», «Color», «Petos»…

@@ -95,7 +95,7 @@ class _TemporadaScreenState extends ConsumerState<TemporadaScreen> {
     }
     final r = await showDatePicker(
       context: context,
-      helpText: 'Fecha sin partido (festivo, vacaciones…)',
+      helpText: tr('Fecha sin partido (festivo, vacaciones…)'),
       initialDate: candidatas.first,
       firstDate: candidatas.first,
       lastDate: _hasta,
@@ -108,10 +108,11 @@ class _TemporadaScreenState extends ConsumerState<TemporadaScreen> {
     final coste = double.tryParse(_coste.text.trim().replaceAll(',', '.')) ?? 0;
     if (!await confirmar(
       context,
-      'Programar ${fechas.length} partidos',
-      'Se crearán ${fechas.length} partidos los ${_dias.map((d) => nombresDias[d - 1]).join(', ')} a las $_horaTexto'
-          '${_horaFija ? '' : ' (hora por confirmar cada semana)'}. '
-          'Los fijos quedarán apuntados en todos.',
+      trf('Programar {a} partidos', {'a': fechas.length}),
+      trf(_horaFija
+              ? 'Se crearán {a} partidos los {b} a las {c}. Los fijos quedarán apuntados en todos.'
+              : 'Se crearán {a} partidos los {b} a las {c} (hora por confirmar cada semana). Los fijos quedarán apuntados en todos.',
+          {'a': fechas.length, 'b': _dias.map((d) => nombresDias[d - 1]).join(', '), 'c': _horaTexto}),
       accion: 'Programar',
     )) {
       return;
@@ -154,7 +155,7 @@ class _TemporadaScreenState extends ConsumerState<TemporadaScreen> {
       body: ListView(padding: const EdgeInsets.all(16), children: [
         TextField(
           controller: _nombre,
-          decoration:  InputDecoration(labelText: tr('Nombre (opcional)'), hintText: 'Temporada 2026-27'),
+          decoration:  InputDecoration(labelText: tr('Nombre (opcional)'), hintText: tr('p. ej. Temporada 25/26')),
         ),
         const SizedBox(height: 12),
         Row(children: [
@@ -175,7 +176,7 @@ class _TemporadaScreenState extends ConsumerState<TemporadaScreen> {
           ),
         ]),
         const SizedBox(height: 16),
-        Text('Días de la semana', style: t.titleSmall),
+        Tx('Días de la semana', style: t.titleSmall),
         const SizedBox(height: 8),
         Wrap(spacing: 6, children: [
           for (var d = 1; d <= 7; d++)
@@ -189,7 +190,7 @@ class _TemporadaScreenState extends ConsumerState<TemporadaScreen> {
         ListTile(
           contentPadding: EdgeInsets.zero,
           leading: const Icon(Icons.schedule),
-          title: Text('Hora: $_horaTexto'),
+          title: Text(trf('Hora: {a}', {'a': _horaTexto})),
           trailing: const Icon(Icons.edit),
           onTap: () async {
             final r = await showTimePicker(context: context, initialTime: _hora);
@@ -200,8 +201,8 @@ class _TemporadaScreenState extends ConsumerState<TemporadaScreen> {
           contentPadding: EdgeInsets.zero,
           value: _horaFija,
           onChanged: (v) => setState(() => _horaFija = v),
-          title: Text(_horaFija ? 'Hora fija' : 'Hora variable'),
-          subtitle: Text(_horaFija
+          title: Tx(_horaFija ? 'Hora fija' : 'Hora variable'),
+          subtitle: Tx(_horaFija
               ? 'Todos los partidos a la misma hora, ya confirmada.'
               : 'Se crean con hora tentativa y el admin la confirma cada semana.'),
         ),
@@ -212,7 +213,7 @@ class _TemporadaScreenState extends ConsumerState<TemporadaScreen> {
           decoration: InputDecoration(
             labelText: tr('Coste por partido'),
             suffixText: '€',
-            helperText: mi.liga.facturaMensual ? 'Con factura mensual puedes dejarlo en 0.' : null,
+            helperText: mi.liga.facturaMensual ? tr('Con factura mensual puedes dejarlo en 0.') : null,
           ),
         ),
         const SizedBox(height: 16),
@@ -225,23 +226,23 @@ class _TemporadaScreenState extends ConsumerState<TemporadaScreen> {
             InputChip(label: Text(fechaCorta(d)), onDeleted: () => setState(() => _excluir.remove(d))),
         ]),
         const Divider(height: 32),
-        Text('Vista previa: ${fechas.length} partidos', style: t.titleMedium),
+        Text(trf('Vista previa: {a} partidos', {'a': fechas.length}), style: t.titleMedium),
         if (fechas.length > 120)
-          Text('Máximo 120 partidos por temporada: acorta las fechas.',
+          Tx('Máximo 120 partidos por temporada: acorta las fechas.',
               style: TextStyle(color: AppColores.of(context).aviso)),
         const SizedBox(height: 4),
-        for (final d in fechas.take(6)) Text('• ${fechaCorta(d)} · $_horaTexto${_horaFija ? '' : ' (por confirmar)'}'),
-        if (fechas.length > 6) Text('… y ${fechas.length - 6} más hasta ${fechaCorta(fechas.last)}'),
+        for (final d in fechas.take(6)) Text('• ${fechaCorta(d)} · $_horaTexto${_horaFija ? '' : ' (${tr('por confirmar')})'}'),
+        if (fechas.length > 6) Text(trf('… y {a} más hasta {b}', {'a': fechas.length - 6, 'b': fechaCorta(fechas.last)})),
         const SizedBox(height: 16),
         FilledButton.icon(
           icon: const Icon(Icons.event_repeat),
-          label: Text(_guardando ? 'Programando…' : 'Programar ${fechas.length} partidos'),
+          label: Text(_guardando ? tr('Programando…') : trf('Programar {a} partidos', {'a': fechas.length})),
           onPressed: _guardando || fechas.isEmpty || fechas.length > 120 || _dias.isEmpty
               ? null
               : () => _programar(mi.liga.id, fechas),
         ),
         const Divider(height: 40),
-        Text('Temporadas programadas', style: t.titleMedium),
+        Tx('Temporadas programadas', style: t.titleMedium),
         temporadas.when(
           loading: () => const Padding(padding: EdgeInsets.all(16), child: Cargando()),
           error: (e, _) => ErrorVista(e, onRetry: () => ref.invalidate(temporadasProvider(mi.liga.id))),
@@ -256,7 +257,7 @@ class _TemporadaScreenState extends ConsumerState<TemporadaScreen> {
                       subtitle: Text(
                         '${tp.diasSemana.map((d) => nombresDias[d >= 1 && d <= 7 ? d - 1 : 0]).join(', ')} · '
                         '${tp.hora.length >= 5 ? tp.hora.substring(0, 5) : tp.hora}'
-                        '${tp.horaFija ? '' : ' (variable)'}',
+                        '${tp.horaFija ? '' : ' (${tr('variable')})'}',
                       ),
                       trailing: TextButton(
                         style: AppButtons.peligroTexto(context),

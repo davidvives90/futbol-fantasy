@@ -82,7 +82,7 @@ class PalmaresScreen extends ConsumerWidget {
         title: const Tx('Cerrar temporada'),
         content: SingleChildScrollView(
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Text('Se guarda la clasificación, se reparten los premios y la clasificación de la nueva temporada '
+          const Tx('Se guarda la clasificación, se reparten los premios y la clasificación de la nueva temporada '
               'empieza de cero (el histórico se conserva).'),
           const SizedBox(height: 12),
           TextField(
@@ -166,7 +166,7 @@ class _TarjetaTemporada extends StatelessWidget {
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(t.nombre, style: t2.titleLarge),
-                Text('${fechaCorta(t.desde)} – ${fechaCorta(t.hasta)} · ${t.partidos} partidos',
+                Text(trf('{a} – {b} · {c} partidos', {'a': fechaCorta(t.desde), 'b': fechaCorta(t.hasta), 'c': t.partidos}),
                     style: t2.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
               ]),
             ),
@@ -198,8 +198,8 @@ class _TarjetaTemporada extends StatelessWidget {
                   ListTile(
                     dense: true,
                     leading: SizedBox(width: 24, child: Text('${i + 1}', textAlign: TextAlign.center)),
-                    title: Text(miembros[clasif[i].miembroId]?.nombre ?? 'Exjugador'),
-                    subtitle: Text('${clasif[i].partidos} PJ · ${clasif[i].goles} goles · ${clasif[i].mvps} MVP'),
+                    title: Text(miembros[clasif[i].miembroId]?.nombre ?? tr('Exjugador')),
+                    subtitle: Text(trf('{a} PJ · {b} goles · {c} MVP', {'a': clasif[i].partidos, 'b': clasif[i].goles, 'c': clasif[i].mvps})),
                     trailing: Text('${clasif[i].puntosTotal.toStringAsFixed(0)} pts'),
                     onTap: () => context.push('/ficha/${clasif[i].miembroId}'),
                   ),
@@ -225,7 +225,7 @@ class _FilaPremio extends StatelessWidget {
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(tr(info.titulo), style: Theme.of(context).textTheme.labelMedium),
-              Text(premios.map((p) => miembros[p.miembroId]?.nombre ?? 'Exjugador').join(', '),
+              Text(premios.map((p) => miembros[p.miembroId]?.nombre ?? tr('Exjugador')).join(', '),
                   style: Theme.of(context).textTheme.titleSmall),
             ]),
           ),

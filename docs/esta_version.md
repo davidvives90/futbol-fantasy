@@ -1,11 +1,8 @@
 # Novedades de esta versión
 
-## Más sencillo
-- **Una sola ficha de jugador:** sus números, gráficas, con quién juega, logros y partidos, igual se abra desde donde se abra.
-- **Reglas en una pantalla:** vuestras normas, el partido, el juego y la convivencia.
-- **Buscar:** partidos y ligas en el mismo sitio. Las ligas, por nombre o por ciudad.
-- **Liga:** más limpia, con los mismos iconos arriba que en las demás pestañas.
-- **Convocatoria y pagos:** cada opción se explica en una línea y ves lo que pagaría cada uno.
+## Ligas públicas
+- **Con su ciudad:** para abrir una liga hay que poner la ciudad. Si falta, la app la pide ahí mismo, y sin ella no sale en «Buscar».
+- Si tu liga ya estaba abierta sin ciudad, lo verás en la pestaña Liga: un toque y lista.
 
-## Torneos
-- **Pagar con el bote:** la cuota del torneo puede salir del bote del equipo, sin que nadie pague.
+## Idiomas
+- **Más de 400 textos traducidos** a los otros 8 idiomas: ajustes del Fantasy, Cómo funciona, votaciones, temporadas, palmarés…

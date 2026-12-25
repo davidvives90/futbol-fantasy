@@ -61,16 +61,16 @@ class JugadorMercadoScreen extends ConsumerWidget {
       } else if (!p.autoFichaje && miembroId == mi.yo.id) {
         motivoNoCompra = tr('En esta liga no puedes ficharte a ti mismo.');
       } else if (plantilla.length >= p.maxPlantilla) {
-        motivoNoCompra = 'Tu plantilla ya tiene ${p.maxPlantilla} jugadores: vende uno antes.';
+        motivoNoCompra = trf('Tu plantilla ya tiene {a} jugadores: vende uno antes.', {'a': p.maxPlantilla});
       } else if (fila.noHabitual && plantilla.any((j) => j.noHabitual)) {
         motivoNoCompra = 'Solo 1 invitado por plantilla.';
       } else if (fila.hayLibres && saldo != null && saldo < fila.precio) {
-        motivoNoCompra = 'Saldo insuficiente (${millones(saldo)}).';
+        motivoNoCompra = trf('Saldo insuficiente ({a}).', {'a': millones(saldo)});
       }
     }
 
     return Scaffold(
-      appBar: AppBar(title: Text(miembro?.nombre ?? 'Jugador'), actions: [
+      appBar: AppBar(title: Text(miembro?.nombre ?? tr('Jugador')), actions: [
         // Sus estadísticas en la liga (gráficas, partidos, notas)
         IconButton(
           tooltip: tr('Ver estadísticas del jugador'),
@@ -183,7 +183,7 @@ class JugadorMercadoScreen extends ConsumerWidget {
             _ComprarCopias(
               mi: mi,
               jugadorId: miembroId,
-              nombre: miembro?.nombre ?? 'Jugador',
+              nombre: miembro?.nombre ?? tr('Jugador'),
               motivoNoCompra: motivoNoCompra,
               saldo: saldo,
             ),
@@ -283,10 +283,10 @@ class _DuenosFichas extends ConsumerWidget {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Row(children: [
                     Expanded(child: Text(f.propietarioNombre ?? '…', style: t.titleSmall)),
-                    Text('Cláusula ${millones(f.clausula)}'),
+                    Text(trf('Cláusula {a}', {'a': millones(f.clausula)})),
                   ]),
                   if (f.protegida || f.cedida)
-                    Text(
+                    Tx(
                       f.cedida
                           ? 'Cedida esta jornada: no se puede clausular ni ofertar.'
                           : 'Protegida hasta que se cierre el próximo partido.',
@@ -301,14 +301,14 @@ class _DuenosFichas extends ConsumerWidget {
                           : () async {
                               final importe = await dialogoOferta(context,
                                   jugador: jugadorNombre,
-                                  propietario: f.propietarioNombre ?? 'su dueño',
+                                  propietario: f.propietarioNombre ?? tr('su dueño'),
                                   precioMercado: precio,
                                   clausula: f.clausula,
                                   saldo: saldo,
                                   horasCaducidad: p.horasCaducidadOferta);
                               if (importe == null || !context.mounted) return;
                               final ok = await ejecutar(context, () => FantasyRepo.hacerOferta(f.fichaId, importe),
-                                  ok: 'Oferta enviada a ${f.propietarioNombre ?? 'su dueño'}');
+                                  ok: trf('Oferta enviada a {a}', {'a': f.propietarioNombre ?? tr('su dueño')}));
                               if (ok) refrescarFantasy(ref, kYo);
                             },
                     ),
@@ -332,7 +332,7 @@ class _DuenosFichas extends ConsumerWidget {
                               }
                               if (!context.mounted) return;
                               final ok = await ejecutar(context, () => FantasyRepo.pagarClausula(f.fichaId),
-                                  ok: '¡$jugadorNombre es tuyo!');
+                                  ok: trf('¡{a} es tuyo!', {'a': jugadorNombre}));
                               if (ok) refrescarFantasy(ref, kYo);
                             },
                     ),
@@ -341,7 +341,7 @@ class _DuenosFichas extends ConsumerWidget {
               ),
             ),
           if (saldo != null && conDueno.any((f) => f.clausulable && (f.clausula ?? 0) > saldo!))
-            Text('Tu saldo (${millones(saldo)}) no llega para alguna cláusula.', style: t.bodySmall),
+            Text(trf('Tu saldo ({a}) no llega para alguna cláusula.', {'a': millones(saldo)}), style: t.bodySmall),
         ]);
       },
     );

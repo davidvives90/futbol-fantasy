@@ -53,7 +53,7 @@ class OfertasTab extends ConsumerWidget {
               if (enviadas.isEmpty)
                 const Padding(
                   padding: EdgeInsets.all(12),
-                  child: Text('Cuando un jugador no tenga fichas libres, puedes ofertar por la de un rival desde su ficha de mercado.'),
+                  child: Tx('Cuando un jugador no tenga fichas libres, puedes ofertar por la de un rival desde su ficha de mercado.'),
                 ),
               for (final o in enviadas) _TarjetaOferta(oferta: o, mi: mi, saldo: saldo),
             ]);
@@ -61,14 +61,15 @@ class OfertasTab extends ConsumerWidget {
         ),
         if (mi.liga.fantasy.cesionesActivas) ...[
         const Divider(height: 32),
-        Text('Cesiones para el próximo partido', style: t.titleMedium),
+        Tx('Cesiones para el próximo partido', style: t.titleMedium),
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 4),
           child: Text(
-            'Cada mánager puede ceder 1 ficha y recibir 1 por jornada. La cedida ocupa una plaza extra, '
-            'solo tú puedes alinearla ese partido y después vuelve a su dueño.'
-            '${yaRecibida ? ' Ya tienes una cedida esta jornada.' : ''}'
-            '${yaCedida ? ' Ya has ofrecido o cedido una ficha esta jornada.' : ''}',
+            [
+              tr('Cada mánager puede ceder 1 ficha y recibir 1 por jornada. La cedida ocupa una plaza extra, solo tú puedes alinearla ese partido y después vuelve a su dueño.'),
+              if (yaRecibida) tr('Ya tienes una cedida esta jornada.'),
+              if (yaCedida) tr('Ya has ofrecido o cedido una ficha esta jornada.'),
+            ].join(' '),
             style: t.bodySmall,
           ),
         ),
@@ -98,9 +99,9 @@ class OfertasTab extends ConsumerWidget {
                       ],
                     ]),
                     subtitle: Text([
-                      c.esMia ? 'Tu ficha' : 'De ${c.propietarioNombre ?? '…'}',
-                      '${pctTexto(c.pct)} de ${millones(c.precioMercado)}',
-                      if (c.cierre != null) 'hasta ${fechaHora(c.cierre!)}',
+                      c.esMia ? tr('Tu ficha') : trf('De {n}', {'n': c.propietarioNombre ?? '…'}),
+                      trf('{a} de {b}', {'a': pctTexto(c.pct), 'b': millones(c.precioMercado)}),
+                      if (c.cierre != null) trf('hasta {a}', {'a': fechaHora(c.cierre!)}),
                     ].join(' · ')),
                     onTap: () => context.push('/fantasy/jugador/${c.jugadorId}'),
                     trailing: c.esMia
@@ -121,8 +122,7 @@ class OfertasTab extends ConsumerWidget {
                                     if (!await confirmar(
                                       context,
                                       'Aceptar la cesión',
-                                      'Pagas ${millones(c.importe)} a ${c.propietarioNombre ?? 'su dueño'} y podrás alinear a '
-                                          '${c.jugadorNombre ?? 'este jugador'} en el próximo partido. Después vuelve a su dueño.',
+                                      trf('Pagas {a} a {b} y podrás alinear a {c} en el próximo partido. Después vuelve a su dueño.', {'a': millones(c.importe), 'b': c.propietarioNombre ?? tr('su dueño'), 'c': c.jugadorNombre ?? tr('este jugador')}),
                                       accion: 'Aceptar',
                                       tipo: TipoConfirmacion.premium,
                                     )) {
@@ -155,15 +155,15 @@ class _TarjetaOferta extends ConsumerWidget {
   String _estado(Oferta o) {
     if (o.pendiente) {
       final exp = o.expiraEn;
-      return exp == null ? 'Pendiente' : 'Pendiente · caduca ${fechaHora(exp)}';
+      return exp == null ? tr('Pendiente') : trf('Pendiente · caduca {a}', {'a': fechaHora(exp)});
     }
-    return switch (o.estado) {
+    return tr(switch (o.estado) {
       EstadoOferta.pendiente => 'Caducada',
       EstadoOferta.aceptada => 'Aceptada',
       EstadoOferta.rechazada => 'Rechazada',
       EstadoOferta.cancelada => 'Cancelada',
       EstadoOferta.caducada => 'Caducada',
-    };
+    });
   }
 
   @override
@@ -183,8 +183,8 @@ class _TarjetaOferta extends ConsumerWidget {
             Expanded(
               child: Text(
                 o.recibida
-                    ? '${contraparte ?? '…'} ofrece por ${o.jugadorNombre ?? 'tu jugador'}'
-                    : 'Por ${o.jugadorNombre ?? '…'} a ${contraparte ?? '…'}',
+                    ? trf('{a} ofrece por {b}', {'a': contraparte ?? '…', 'b': o.jugadorNombre ?? tr('tu jugador')})
+                    : trf('Por {a} a {b}', {'a': o.jugadorNombre ?? '…', 'b': contraparte ?? '…'}),
                 style: t.titleSmall,
               ),
             ),
@@ -193,8 +193,8 @@ class _TarjetaOferta extends ConsumerWidget {
           Text(
             [
               _estado(o),
-              if (o.precioMercado != null) 'valor ${millones(o.precioMercado)}',
-              if (o.clausulaActual != null) 'cláusula ${millones(o.clausulaActual)}',
+              if (o.precioMercado != null) trf('valor {a}', {'a': millones(o.precioMercado)}),
+              if (o.clausulaActual != null) trf('cláusula {a}', {'a': millones(o.clausulaActual)}),
             ].join(' · '),
             style: t.bodySmall,
           ),
@@ -232,8 +232,7 @@ class _TarjetaOferta extends ConsumerWidget {
         !await confirmar(
           context,
           'Aceptar la oferta',
-          'Vendes tu ficha de ${o.jugadorNombre ?? 'este jugador'} a ${o.compradorNombre ?? 'este mánager'} '
-              'por ${millones(o.importe)}.',
+          trf('Vendes tu ficha de {a} a {b} por {c}.', {'a': o.jugadorNombre ?? tr('este jugador'), 'b': o.compradorNombre ?? tr('este mánager'), 'c': millones(o.importe)}),
           accion: 'Aceptar',
           tipo: TipoConfirmacion.premium,
         )) {
@@ -247,7 +246,7 @@ class _TarjetaOferta extends ConsumerWidget {
     if (!context.mounted) return;
     if (ok) {
       mostrarOk(context, switch (resultado) {
-        'aceptada' => 'Oferta aceptada: has cobrado ${millones(o.importe)}',
+        'aceptada' => trf('Oferta aceptada: has cobrado {a}', {'a': millones(o.importe)}),
         'rechazada' => 'Oferta rechazada',
         'caducada' => 'La oferta ya había caducado',
         _ => 'Hecho',

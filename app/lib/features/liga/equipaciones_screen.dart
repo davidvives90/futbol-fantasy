@@ -68,7 +68,7 @@ class _EquipacionesScreenState extends ConsumerState<EquipacionesScreen> {
                 }, guardando: _guardando),
       appBar: AppBar(title: const Tx('Equipaciones')),
       body: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 32), children: [
-        Text('Elige qué lleva cada equipo. Se verá en los equipos, la votación y el resultado.',
+        Tx('Elige qué lleva cada equipo. Se verá en los equipos, la votación y el resultado.',
             style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),
         for (var i = 0; i < n; i++)
           Card(
@@ -76,7 +76,7 @@ class _EquipacionesScreenState extends ConsumerState<EquipacionesScreen> {
             child: Padding(
               padding: const EdgeInsets.all(14),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('Equipo ${i + 1}', style: Theme.of(context).textTheme.titleMedium),
+                Text(trf('Equipo {a}', {'a': i + 1}), style: Theme.of(context).textTheme.titleMedium),
                 const SizedBox(height: 10),
                 Wrap(spacing: 8, runSpacing: 8, children: [
                   for (final (nombre, hex) in paletaEquipaciones)

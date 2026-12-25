@@ -190,7 +190,7 @@ class _UnirseScreenState extends ConsumerState<UnirseScreen> {
     return Scaffold(
       appBar: AppBar(title: const Tx('Unirse a una liga')),
       body: ListView(padding: const EdgeInsets.all(16), children: [
-        const Text('Pega el código de la liga (6 letras) o el enlace de invitación que te enviaron por WhatsApp.'),
+        const Tx('Pega el código de la liga (6 letras) o el enlace de invitación que te enviaron por WhatsApp.'),
         const SizedBox(height: 16),
         TextField(
           controller: _codigo,
@@ -199,7 +199,7 @@ class _UnirseScreenState extends ConsumerState<UnirseScreen> {
           onSubmitted: (_) => _unirse(),
         ),
         const SizedBox(height: 16),
-        FilledButton(onPressed: _enviando ? null : _unirse, child: Text(_enviando ? 'Uniéndote…' : 'Unirme')),
+        FilledButton(onPressed: _enviando ? null : _unirse, child: Tx(_enviando ? 'Uniéndote…' : 'Unirme')),
         const SizedBox(height: 24),
         TextButton.icon(
           onPressed: () => context.push('/buscar-ligas'),

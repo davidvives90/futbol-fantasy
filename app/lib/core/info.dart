@@ -10,7 +10,7 @@ class InfoBoton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => IconButton(
-        tooltip: 'Qué es «${ayuda.$1}»',
+        tooltip: trf('Qué es «{a}»', {'a': tr(ayuda.$1)}),
         visualDensity: VisualDensity.compact,
         iconSize: tamano,
         icon: Icon(Icons.info_outline, color: Theme.of(context).colorScheme.onSurfaceVariant),
@@ -53,7 +53,7 @@ abstract final class Ayuda {
           'Invitado: alguien de fuera. Entra el último de la lista de espera y, en el Fantasy, cada mánager puede tener como mucho uno.');
   static const apertura = ('Apertura de la convocatoria',
       'La convocatoria de cada partido empieza vacía y se abre unas horas después de acabar el anterior '
-          '(2 h por defecto). Entonces todos, también los fijos, pulsan «Voy», «Duda» o «No voy».\n\n'
+          '(2 h por defecto). Entonces todos, también los fijos, pulsan «Voy» o «No voy».\n\n'
           'Los fijos tienen su plaza guardada hasta 24 h antes del partido. Si no contestan a tiempo, '
           'su plaza pasa al primero de la lista de espera.');
   static const repartoInicial = ('Equipo inicial del Fantasy',
@@ -84,7 +84,7 @@ abstract final class Ayuda {
       'Opcional: marca en qué destacó un compañero (hasta 2 cosas). No suma puntos, pero alimenta sus estadísticas '
           '(«Destacó en defensa ×5») y ayuda a hacer equipos equilibrados.');
   static const disputas = ('Cómo se junta lo que pone cada uno',
-      'Cada jugador envía su parte y la app los pondera (el del admin pesa un poco más). Si la mayoría dice lo mismo, '
+      'La app junta lo que pone cada uno (lo del admin pesa un poco más). Si la mayoría dice lo mismo, '
           'vale eso. Si no, se queda con el valor del medio y reparte goles y asistencias para que siempre cuadren con '
           'el resultado: un equipo no puede tener más goles que los que marcó ni más asistencias que goles.\n\n'
           'Solo se pregunta al administrador lo que de verdad no está claro (por ejemplo, si no se ponen de acuerdo en '

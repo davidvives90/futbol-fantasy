@@ -140,7 +140,7 @@ class _CrearPartidoScreenState extends ConsumerState<CrearPartidoScreen> {
             decoration:  InputDecoration(labelText: tr('Coste total del campo'), suffixText: '€'),
             validator: (v) {
               final d = double.tryParse((v ?? '').replaceAll(',', '.'));
-              return (d == null || d < 0) ? 'Importe no válido' : null;
+              return (d == null || d < 0) ? tr('Importe no válido') : null;
             },
           ),
           const SizedBox(height: 12),
@@ -149,9 +149,9 @@ class _CrearPartidoScreenState extends ConsumerState<CrearPartidoScreen> {
             keyboardType: TextInputType.url,
             decoration: InputDecoration(
               labelText: tr('Otro campo (enlace de Maps, opcional)'),
-              helperText: 'Vacío = ${liga.campoNombre ?? 'el campo de la liga'}',
+              helperText: trf('Vacío = {a}', {'a': liga.campoNombre ?? tr('el campo de la liga')}),
             ),
-            validator: (v) => (v == null || v.trim().isEmpty || esEnlaceMaps(v)) ? null : 'No parece un enlace de Google Maps',
+            validator: (v) => (v == null || v.trim().isEmpty || esEnlaceMaps(v)) ? null : tr('No parece un enlace de Google Maps'),
           ),
           const SizedBox(height: 24),
           FilledButton(onPressed: _guardando ? null : _guardar, child: const Tx('Crear convocatoria')),

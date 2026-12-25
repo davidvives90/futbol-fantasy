@@ -66,15 +66,15 @@ class _DialogoClausulaState extends State<_DialogoClausula> {
     String? error;
     String info = '';
     if (nueva == null) {
-      error = 'Importe no válido';
+      error = tr('Importe no válido');
     } else if (nueva <= widget.actual) {
       // 0083: la cláusula es fija; solo se puede subir
       error = trf('Solo se puede subir: ahora es {x}', {'x': millones(widget.actual)});
     } else {
       final coste = widget.params.costeSubida(widget.actual, nueva);
       if (coste > 0) {
-        info = 'Subirla te cuesta el $pct % de la subida: ${millones(coste)}.';
-        if (widget.saldo != null && coste > widget.saldo!) error = 'Saldo insuficiente (${millones(widget.saldo)})';
+        info = trf('Subirla te cuesta el {a} % de la subida: {b}.', {'a': pct, 'b': millones(coste)});
+        if (widget.saldo != null && coste > widget.saldo!) error = trf('Saldo insuficiente ({a})', {'a': millones(widget.saldo)});
       }
     }
     return AlertDialog(
@@ -161,15 +161,14 @@ class _DialogoOfertaState extends State<_DialogoOferta> {
     final v = _leerImporte(_c.text);
     String? error;
     if (v == null || v <= 0) {
-      error = 'Importe no válido';
+      error = tr('Importe no válido');
     } else if (widget.saldo != null && v > widget.saldo!) {
-      error = 'Más que tu saldo (${millones(widget.saldo)}): si la acepta, fallará';
+      error = trf('Más que tu saldo ({a}): si la acepta, fallará', {'a': millones(widget.saldo)});
     }
     return AlertDialog(
       title: Text(trf('Oferta por {n}', {'n': widget.jugador})),
       content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('Ficha de ${widget.propietario}. Valor ${millones(widget.precioMercado)}'
-            '${widget.clausula != null ? ' · cláusula ${millones(widget.clausula)}' : ''}.'),
+        Text(trf('Ficha de {a}. Valor {b}{c}.', {'a': widget.propietario, 'b': millones(widget.precioMercado), 'c': widget.clausula != null ? ' · ${trf('cláusula {a}', {'a': millones(widget.clausula)})}' : ''})),
         const SizedBox(height: 12),
         TextField(
           controller: _c,
@@ -181,8 +180,7 @@ class _DialogoOfertaState extends State<_DialogoOferta> {
         ),
         const SizedBox(height: 8),
         Text(
-          'El dueño la acepta o la rechaza. Caduca en ${widget.horasCaducidad} h o al cerrarse el mercado. '
-          'El dinero no se reserva: se comprueba tu saldo al aceptarla.',
+          trf('El dueño la acepta o la rechaza. Caduca en {a} h o al cerrarse el mercado. El dinero no se reserva: se comprueba tu saldo al aceptarla.', {'a': widget.horasCaducidad}),
           style: Theme.of(context).textTheme.bodySmall,
         ),
       ]),
@@ -228,15 +226,14 @@ class _DialogoCesionState extends State<_DialogoCesion> {
     final min = widget.params.cesionPctMin, max = widget.params.cesionPctMax;
     final divisiones = ((max - min) * 100).round();
     return AlertDialog(
-      title: Text('Ceder a ${widget.jugador}'),
+      title: Text(trf('Ceder a {a}', {'a': widget.jugador})),
       content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('Para el próximo partido. Quien la acepte te paga ese % de su valor '
-            '(${millones(widget.precioMercado)}) y solo él podrá alinearlo esa jornada; después vuelve a ti.'),
+        Text(trf('Para el próximo partido. Quien la acepte te paga ese % de su valor ({a}) y solo él podrá alinearlo esa jornada; después vuelve a ti.', {'a': millones(widget.precioMercado)})),
         const SizedBox(height: 16),
         Row(children: [
           Text(pctTexto(_pct), style: Theme.of(context).textTheme.titleLarge),
           const Spacer(),
-          Text('Cobras ${millones(_pct * widget.precioMercado)}'),
+          Text(trf('Cobras {a}', {'a': millones(_pct * widget.precioMercado)})),
         ]),
         Slider(
           value: _pct.clamp(min, max),
@@ -246,8 +243,7 @@ class _DialogoCesionState extends State<_DialogoCesion> {
           label: pctTexto(_pct),
           onChanged: (v) => setState(() => _pct = v),
         ),
-        Text('Entre ${pctTexto(min)} y ${pctTexto(max)}. Solo puedes ceder una ficha por jornada; '
-            'mientras está ofrecida o cedida no puedes venderla ni alinearla si la aceptan.',
+        Text(trf('Entre {a} y {b}. Solo puedes ceder una ficha por jornada; mientras está ofrecida o cedida no puedes venderla ni alinearla si la aceptan.', {'a': pctTexto(min), 'b': pctTexto(max)}),
             style: Theme.of(context).textTheme.bodySmall),
       ]),
       actions: [

@@ -27,7 +27,7 @@ Future<void> editarNormas(BuildContext context, WidgetRef ref, String ligaId, St
           maxLength: 6000,
           decoration: const InputDecoration(
             hintText: 'Ej.:\n• Llegar 10 min antes.\n• Darse de baja antes del domingo a las 20:00.\n'
-                '• Pagar antes del siguiente partido.\n• Equipación: blanco y color.',
+                '• Pagar antes del siguiente partido.\n• Equipación: blanco y color.'),
           ),
         ),
       ),
@@ -59,27 +59,27 @@ class GuiaScreen extends ConsumerWidget {
 
     Widget seccion(String texto) => Padding(
           padding: const EdgeInsets.fromLTRB(20, 24, 20, 8),
-          child: Text(texto.toUpperCase(), style: t.labelMedium?.copyWith(letterSpacing: 1, color: cs.onSurfaceVariant)),
+          child: Text(tr(texto).toUpperCase(), style: t.labelMedium?.copyWith(letterSpacing: 1, color: cs.onSurfaceVariant)),
         );
     Widget dato(IconData i, String titulo, String valor) => ListTile(
           dense: true,
           leading: Icon(i, size: 20),
-          title: Text(titulo),
-          trailing: Text(valor, style: t.labelLarge),
+          title: Tx(titulo),
+          trailing: Tx(valor, style: t.labelLarge),
         );
     Widget tema((String, String) a, IconData i) => ExpansionTile(
           leading: Icon(i),
-          title: Text(a.$1),
+          title: Tx(a.$1),
           childrenPadding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
           expandedCrossAxisAlignment: CrossAxisAlignment.start,
-          children: [Text(a.$2, style: t.bodyMedium)],
+          children: [Tx(a.$2, style: t.bodyMedium)],
         );
 
     return Scaffold(
       appBar: AppBar(title: const Tx('Cómo funciona')),
       body: ListView(padding: const EdgeInsets.only(bottom: 40), children: [
         // ───── Palabras de la app, en una línea cada una
-        seccion(tr('Palabras de la app')),
+        seccion('Palabras de la app'),
         for (final (palabra, significado) in [
           ('Fijo', 'Juega todas las semanas: ya está en la lista y solo dice si no puede ir.'),
           ('Reserva', 'Juega cuando hay hueco: se apunta como suplente y entra por orden.'),
@@ -100,7 +100,7 @@ class GuiaScreen extends ConsumerWidget {
 
         // ───── Cómo está configurada esta liga
         seccion('Cómo está configurada'),
-        dato(Icons.sports_soccer, 'Formato', '${l.jugadoresPorEquipo} contra ${l.jugadoresPorEquipo} · ${l.numEquipos} equipos'),
+        dato(Icons.sports_soccer, 'Formato', trf('{a} contra {a} · {b} equipos', {'a': l.jugadoresPorEquipo, 'b': l.numEquipos})),
         dato(Icons.groups, 'Plazas por partido', '${l.plazas}${l.plazasFijas != null ? ' (${l.plazasFijas} fijos)' : ''}'),
         ListTile(
           dense: true,
@@ -115,19 +115,19 @@ class GuiaScreen extends ConsumerWidget {
             tr(modosConvocatoria.firstWhere((m) => m.$1 == l.modoConvocatoria, orElse: () => modosConvocatoria.first).$2)),
         if (l.modoConvocatoria == 'apertura' || l.modoConvocatoria == 'turnos')
           dato(Icons.schedule, 'Se abre',
-              l.aperturaAleatoria ? tr('En las 3 horas siguientes al partido anterior, a una hora al azar') : '${l.horasAperturaConvocatoria} h tras el partido anterior'),
+              l.aperturaAleatoria ? tr('En las 3 horas siguientes al partido anterior, a una hora al azar') : trf('{a} h tras el partido anterior', {'a': l.horasAperturaConvocatoria})),
         if (l.modoConvocatoria == 'turnos')
-          dato(Icons.timelapse, 'Turnos', 'Fijos → reservas → invitados, cada ${l.horasTurno} h'),
+          dato(Icons.timelapse, 'Turnos', trf('Fijos → reservas → invitados, cada {a} h', {'a': l.horasTurno})),
         if (l.modoConvocatoria == 'minimo')
           dato(Icons.groups_outlined, 'Mínimo de jugadores',
-              '${l.minimoJugadores ?? l.plazas} · se decide ${l.horasDecision} h antes'),
+              trf('{a} · se decide {b} h antes', {'a': l.minimoJugadores ?? l.plazas, 'b': l.horasDecision})),
         dato(Icons.format_list_numbered, 'Lista de espera', l.fijosPrimero ? 'Los fijos primero' : 'Por orden de apuntarse'),
         dato(Icons.assignment_outlined, 'Acta del partido',
             tr(modosActa.firstWhere((m) => m.$1 == l.quienRellena, orElse: () => modosActa.first).$2)),
         dato(Icons.how_to_vote_outlined, 'Valoración', l.votaPodio ? 'Podio Top 3 (1.º, 2.º y 3.º)' : l.valoracionDetallada ? 'Detallada (por aspectos)' : 'Rápida (1 a 5)'),
-        dato(Icons.shield_outlined, 'Fantasy', l.fantasyActivo ? 'Plantillas de hasta ${f.maxPlantilla} jugadores' : 'Desactivado'),
-        if (l.fantasyActivo) dato(Icons.verified_user_outlined, 'Protección tras fichar', '${f.proteccionDias} días'),
-        dato(Icons.lock_clock, 'Cierre de alineación', '${f.horasCierreAlineacion.toStringAsFixed(0)} h antes'),
+        dato(Icons.shield_outlined, 'Fantasy', l.fantasyActivo ? trf('Plantillas de hasta {a} jugadores', {'a': f.maxPlantilla}) : 'Desactivado'),
+        if (l.fantasyActivo) dato(Icons.verified_user_outlined, 'Protección tras fichar', trf('{a} días', {'a': f.proteccionDias})),
+        dato(Icons.lock_clock, 'Cierre de alineación', trf('{a} h antes', {'a': f.horasCierreAlineacion.toStringAsFixed(0)})),
         dato(Icons.star_half, 'Multiplicador de invitados',
             f.bonusNoHabitual > 1 ? '×${f.bonusNoHabitual.toStringAsFixed(1).replaceAll('.', ',')}' : 'Desactivado'),
         dato(Icons.sports_handball, 'Bonus por rol', f.bonusRoles ? 'Activado' : 'Desactivado'),
@@ -160,7 +160,7 @@ class GuiaScreen extends ConsumerWidget {
         ])
           ListTile(
             leading: CircleAvatar(radius: 14, child: Text(n, style: const TextStyle(fontSize: 13))),
-            title: Text(texto),
+            title: Tx(texto),
           ),
 
         // ───── Explicaciones

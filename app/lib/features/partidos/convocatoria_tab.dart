@@ -214,7 +214,7 @@ class ConvocatoriaTab extends ConsumerWidget {
                     Expanded(
                       child: OutlinedButton.icon(
                         icon: const Icon(Icons.share),
-                        label: const FittedBox(fit: BoxFit.scaleDown, child: Text('WhatsApp', maxLines: 1)),
+                        label: const FittedBox(fit: BoxFit.scaleDown, child: Tx('WhatsApp', maxLines: 1)),
                         onPressed: () => compartirTexto(context, texto()),
                       ),
                     ),

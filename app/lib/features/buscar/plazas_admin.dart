@@ -7,6 +7,7 @@ import '../../core/ui.dart';
 import '../../core/utils.dart';
 import '../../data/models.dart';
 import '../../data/repos/buscar_repo.dart';
+import 'liga_abierta_screen.dart';
 
 /// 0106 (admin): abrir plazas de este partido a gente de fuera de la liga y responder a quien las pide.
 /// Solo vale para este partido: el resto de la liga sigue cerrada (salvo que sea una liga abierta).
@@ -229,7 +230,12 @@ class _PublicarState extends State<_Publicar> {
             child: ListTile(
               leading: const Icon(Icons.location_city_outlined),
               title: const Tx('Falta la ciudad de la liga'),
-              subtitle: const Tx('Ponla en Ajustes › Día, hora y campo'),
+              subtitle: const Tx('Hace falta para que os encuentren. Toca para ponerla.'),
+              trailing: const Icon(Icons.chevron_right),
+              // Al guardarla, esta hoja se cierra: al volver a abrirla ya tiene la ciudad
+              onTap: () async {
+                if (await pedirCiudadLiga(context, ref, widget.mi.liga) && context.mounted) Navigator.pop(context, false);
+              },
             ),
           ),
         const SizedBox(height: 8),

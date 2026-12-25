@@ -220,10 +220,10 @@ class _AlineacionCampoState extends ConsumerState<AlineacionCampo> {
 
   String _cuentaAtras() {
     final d = _cierre.difference(DateTime.now());
-    if (d.isNegative) return 'Cerrada desde ${fechaHora(_cierre)}';
-    if (d.inDays > 0) return 'Cierra en ${d.inDays} d ${d.inHours % 24} h';
-    if (d.inHours > 0) return 'Cierra en ${d.inHours} h ${d.inMinutes % 60} min';
-    return 'Cierra en ${d.inMinutes} min';
+    if (d.isNegative) return trf('Cerrada desde {a}', {'a': fechaHora(_cierre)});
+    if (d.inDays > 0) return trf('Cierra en {a} d {b} h', {'a': d.inDays, 'b': d.inHours % 24});
+    if (d.inHours > 0) return trf('Cierra en {a} h {b} min', {'a': d.inHours, 'b': d.inMinutes % 60});
+    return trf('Cierra en {a} min', {'a': d.inMinutes});
   }
 
   @override
@@ -304,7 +304,7 @@ class _AlineacionCampoState extends ConsumerState<AlineacionCampo> {
           Row(children: [
             Icon(bloqueada ? Icons.lock : Icons.lock_open, size: 20, color: bloqueada ? cs.outline : cs.primary),
             const SizedBox(width: 8),
-            Expanded(child: Text('Alineación · ${fechaHora(widget.partido.fechaHora)}', style: t.titleMedium)),
+            Expanded(child: Text(trf('Alineación · {a}', {'a': fechaHora(widget.partido.fechaHora)}), style: t.titleMedium)),
           ]),
           const SizedBox(height: 4),
           Text(
@@ -372,10 +372,10 @@ class _AlineacionCampoState extends ConsumerState<AlineacionCampo> {
             if (errorRoles != null)
               Padding(
                 padding: const EdgeInsets.only(top: 8),
-                child: Text(errorRoles, style: t.bodySmall?.copyWith(color: cs.error)),
+                child: Tx(errorRoles, style: t.bodySmall?.copyWith(color: cs.error)),
               ),
             const SizedBox(height: 12),
-            Text(bloqueada ? 'Plantilla' : 'Toca para alinear · toca en el campo para el rol, capitán o ariete',
+            Tx(bloqueada ? 'Plantilla' : 'Toca para alinear · toca en el campo para el rol, capitán o ariete',
                 style: t.labelLarge),
             const SizedBox(height: 6),
             if (widget.plantilla.isEmpty)
@@ -387,8 +387,8 @@ class _AlineacionCampoState extends ConsumerState<AlineacionCampo> {
                     avatar: IconoConvocatoria(estado[j.jugadorId]),
                     label: Text([
                       nombre(j.jugadorId),
-                      if (j.cedidaAMi) '(cedido)',
-                      if (j.cedidaAOtro) '(cedido a otro)',
+                      if (j.cedidaAMi) tr('(cedido)'),
+                      if (j.cedidaAOtro) tr('(cedido a otro)'),
                     ].join(' ')),
                     onPressed: bloqueada || !j.alineable ? null : () => _anadir(j.jugadorId),
                   ),
@@ -398,13 +398,12 @@ class _AlineacionCampoState extends ConsumerState<AlineacionCampo> {
                 Padding(
                   padding: const EdgeInsets.only(top: 6),
                   child: Text(
-                    '⚠ ${nombre(id)} '
-                    '${switch (estado[id]) {
-                      EstadoInscripcion.duda => 'está en duda',
-                      EstadoInscripcion.baja => 'se ha dado de baja',
-                      EstadoInscripcion.espera => 'es suplente',
-                      _ => 'no está apuntado',
-                    }}: si no juega, puntúa 0.',
+                    '⚠ ${trf(switch (estado[id]) {
+                      EstadoInscripcion.duda => '{a} está en duda: si no juega, puntúa 0.',
+                      EstadoInscripcion.baja => '{a} no viene: si no juega, puntúa 0.',
+                      EstadoInscripcion.espera => '{a} es suplente: si no juega, puntúa 0.',
+                      _ => '{a} no está apuntado: si no juega, puntúa 0.',
+                    }, {'a': nombre(id)})}',
                     style: t.bodySmall?.copyWith(color: AppColores.of(context).aviso),
                   ),
                 ),
@@ -413,7 +412,7 @@ class _AlineacionCampoState extends ConsumerState<AlineacionCampo> {
               LeyendaBonusRoles(bonus: bonus),
             ] else if (!params.bonusRoles) ...[
               const SizedBox(height: 8),
-              Text('En esta liga el rol es solo estético: no da puntos extra.', style: t.bodySmall),
+              Tx('En esta liga el rol es solo estético: no da puntos extra.', style: t.bodySmall),
             ],
           ],
           const SizedBox(height: 8),
@@ -429,7 +428,7 @@ class _AlineacionCampoState extends ConsumerState<AlineacionCampo> {
             ),
           ]),
           if (!bloqueada && _guardada.isEmpty)
-            Text('Si no guardas ninguna, se repetirá la del partido anterior.', style: t.bodySmall),
+            Tx('Si no guardas ninguna, se repetirá la del partido anterior.', style: t.bodySmall),
         ]),
       ),
     );
@@ -462,11 +461,11 @@ class LeyendaBonusRoles extends StatelessWidget {
         borderRadius: BorderRadius.circular(8),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('Bonus por rol (solo para ti)', style: t.labelLarge),
+        Tx('Bonus por rol (solo para ti)', style: t.labelLarge),
         const SizedBox(height: 4),
         for (final e in _textos.entries)
           if (bonus[e.key] != null && bonus[e.key] != 0)
-            Text('${e.value}: ${fmt(bonus[e.key]!)}', style: t.bodySmall),
+            Text('${tr(e.value)}: ${fmt(bonus[e.key]!)}', style: t.bodySmall),
       ]),
     );
   }

@@ -218,7 +218,7 @@ class _PerfilFormScreenState extends ConsumerState<PerfilFormScreen> {
     _rellenar(ref.watch(miPerfilProvider).valueOrNull);
     return Scaffold(
       bottomNavigationBar: BarraGuardar(onGuardar: _guardando ? null : _guardar, guardando: _guardando),
-      appBar: AppBar(title: Text(widget.inicial ? 'Tu perfil de jugador' : 'Editar perfil')),
+      appBar: AppBar(title: Tx(widget.inicial ? 'Tu perfil de jugador' : 'Editar perfil')),
       body: Form(
         key: _form,
         child: ListView(padding: const EdgeInsets.all(16), children: [
@@ -253,7 +253,7 @@ class _PerfilFormScreenState extends ConsumerState<PerfilFormScreen> {
           ),
           const SizedBox(height: 4),
           Center(
-            child: Text('Con foto, tus compañeros te reconocen al momento',
+            child: Tx('Con foto, tus compañeros te reconocen al momento',
                 style: Theme.of(context).textTheme.bodySmall),
           ),
           const SizedBox(height: 16),
@@ -261,7 +261,7 @@ class _PerfilFormScreenState extends ConsumerState<PerfilFormScreen> {
             controller: _nombre,
             decoration:  InputDecoration(labelText: tr('Nombre y apellido')),
             textCapitalization: TextCapitalization.words,
-            validator: (v) => (v == null || v.trim().length < 2) ? 'Obligatorio' : null,
+            validator: (v) => (v == null || v.trim().length < 2) ? tr('Obligatorio') : null,
           ),
           if (widget.inicial)
             // 0070: lo primero, solo nombre y foto. El resto, plegado y opcional

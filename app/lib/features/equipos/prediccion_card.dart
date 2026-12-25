@@ -36,9 +36,9 @@ class PrediccionCard extends ConsumerWidget {
     final total = xa + xb;
     final ritmo = total >= 12 ? 'con muchos goles' : (total <= 6 ? 'cerrado, de pocos goles' : 'con goles');
     final quien = (pa - pb).abs() < 10
-        ? 'Partido igualado $ritmo'
-        : '${pa > pb ? a : b} sale favorito (${pa > pb ? pa : pb} %) en un partido $ritmo';
-    return goleador == null ? '$quien.' : '$quien. Más peligroso: $goleador.';
+        ? trf('Partido igualado {a}', {'a': tr(ritmo)})
+        : trf('{a} sale favorito ({b} %) en un partido {c}', {'a': pa > pb ? a : b, 'b': pa > pb ? pa : pb, 'c': tr(ritmo)});
+    return goleador == null ? '$quien.' : trf('{a}. Más peligroso: {b}.', {'a': quien, 'b': goleador});
   }
 
   @override

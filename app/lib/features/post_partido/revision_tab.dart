@@ -103,11 +103,11 @@ class RevisionTab extends ConsumerWidget {
               ]);
           final suma = goles.values.fold<int>(0, (a, g) => a + g);
           return AlertDialog(
-            title: Text(equipo == null ? 'Corregir goles' : 'Corregir goles del equipo $equipo'),
+            title: Text(equipo == null ? tr('Corregir goles') : trf('Corregir goles del equipo {a}', {'a': equipo})),
             content: SizedBox(
               width: double.maxFinite,
               child: ListView(shrinkWrap: true, children: [
-                Text('Suma de goles de los jugadores: $suma'),
+                Text(trf('Suma de goles de los jugadores: {a}', {'a': suma})),
                 const SizedBox(height: 8),
                 for (final e in encuentros.where((e) => marcador.containsKey((e.n, 'goles_local'))))
                   Row(children: [
@@ -123,7 +123,7 @@ class RevisionTab extends ConsumerWidget {
                     contador(goles[j.miembroId]!, (v) => goles[j.miembroId] = v),
                   ]),
                 const SizedBox(height: 8),
-                const Text('Los autogoles del rival también cuentan para este equipo.', style: TextStyle(fontSize: 12)),
+                const Tx('Los autogoles del rival también cuentan para este equipo.', style: TextStyle(fontSize: 12)),
               ]),
             ),
             actions: [
@@ -190,7 +190,7 @@ class RevisionTab extends ConsumerWidget {
                       '${nombreEquipo(context, e.equipoLocal)} ${e.conResultado ? '${e.golesLocal} - ${e.golesVisitante}' : '–'} ${nombreEquipo(context, e.equipoVisitante)}'),
                   subtitle: !e.conResultado
                       ? Text(tr('Aún sin resultado'))
-                      : e.confianza == null ? null : Text('Coincidencia ${e.confianza!.round()} %'),
+                      : e.confianza == null ? null : Text(trf('Coincidencia {a} %', {'a': e.confianza!.round()})),
                   trailing: !e.conResultado
                       ? Icon(Icons.hourglass_empty, color: Theme.of(context).colorScheme.outline)
                       : e.enDisputa
@@ -239,13 +239,12 @@ class RevisionTab extends ConsumerWidget {
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(
                       _equipoDescuadre(d) == null
-                          ? 'Los goles no cuadran con el resultado'
-                          : 'Equipo ${_equipoDescuadre(d)}: los goles no cuadran con el resultado',
+                          ? tr('Los goles no cuadran con el resultado')
+                          : trf('Equipo {a}: los goles no cuadran con el resultado', {'a': _equipoDescuadre(d)}),
                       style: Theme.of(context).textTheme.titleMedium,
                     ),
                     const SizedBox(height: 4),
-                    Text('Resultado: ${d.valores['resultado'] ?? '?'} · '
-                        'suma de goles de los jugadores: ${d.valores['suma_jugadores'] ?? '?'}'),
+                    Text(trf('Resultado: {a} · suma de goles de los jugadores: {b}', {'a': d.valores['resultado'] ?? '?', 'b': d.valores['suma_jugadores'] ?? '?'})),
                     const SizedBox(height: 8),
                     FilledButton.tonalIcon(
                       icon: const Icon(Icons.edit),
@@ -262,8 +261,8 @@ class RevisionTab extends ConsumerWidget {
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(
                       d.tipo == 'encuentro'
-                          ? 'Encuentro #${d.n ?? 1}: ${_nombresCampo[d.campo] ?? d.campo}'
-                          : '${miembros[d.sujetoId]?.nombre ?? '…'}: ${_nombresCampo[d.campo] ?? d.campo}',
+                          ? trf('Encuentro #{a}: {b}', {'a': d.n ?? 1, 'b': tr(_nombresCampo[d.campo] ?? '${d.campo}')})
+                          : '${miembros[d.sujetoId]?.nombre ?? '…'}: ${tr(_nombresCampo[d.campo] ?? '${d.campo}')}',
                       style: Theme.of(context).textTheme.titleMedium,
                     ),
                     const SizedBox(height: 4),

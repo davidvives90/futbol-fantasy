@@ -172,7 +172,7 @@ class AvatarMiembro extends StatelessWidget {
 /// «28 años» o null.
 String? textoEdad(Miembro? m) {
   final e = m?.perfil?.edad;
-  return e == null ? null : '$e años';
+  return e == null ? null : trf('{a} años', {'a': e});
 }
 
 /// Fila de avatares solapados («quién va»): hasta [max] y luego «+N».

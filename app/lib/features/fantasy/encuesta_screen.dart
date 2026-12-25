@@ -117,19 +117,19 @@ class _EncuestaScreenState extends ConsumerState<EncuestaScreen> {
     final sujeto = _encuesta!.sujetoId;
 
     return Scaffold(
-      appBar: AppBar(title: Text('${_paso + 1}/6 · ${a.etiqueta}')),
+      appBar: AppBar(title: Text('${_paso + 1}/6 · ${tr(a.etiqueta)}')),
       body: Column(children: [
         LinearProgressIndicator(value: _hechos.length / Atributo.values.length),
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-          child: Text(a.pregunta, style: Theme.of(context).textTheme.titleMedium),
+          child: Tx(a.pregunta, style: Theme.of(context).textTheme.titleMedium),
         ),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Text(
             sujeto != null
-                ? 'Arrastra a ${miembros[sujeto]?.nombre ?? 'el jugador nuevo'} hasta el puesto donde lo pondrías.'
-                : 'Arrastra para ordenar: arriba el mejor. Tu nota sobre ti mismo no cuenta.',
+                ? trf('Arrastra a {a} hasta el puesto donde lo pondrías.', {'a': miembros[sujeto]?.nombre ?? tr('el jugador nuevo')})
+                : tr('Arrastra para ordenar: arriba el mejor. Tu nota sobre ti mismo no cuenta.'),
             style: Theme.of(context).textTheme.bodySmall,
           ),
         ),
@@ -173,7 +173,7 @@ class _EncuestaScreenState extends ConsumerState<EncuestaScreen> {
             if (_hechos.contains(a)) const Padding(padding: EdgeInsets.only(right: 8), child: Icon(Icons.check)),
             FilledButton(
               onPressed: _enviando ? null : () => _enviar(mi),
-              child: Text(_paso == Atributo.values.length - 1 ? 'Enviar y terminar' : 'Enviar y seguir'),
+              child: Tx(_paso == Atributo.values.length - 1 ? 'Enviar y terminar' : 'Enviar y seguir'),
             ),
           ]),
         ),

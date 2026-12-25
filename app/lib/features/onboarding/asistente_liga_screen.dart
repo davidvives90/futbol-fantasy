@@ -67,7 +67,7 @@ class _AsistenteLigaScreenState extends ConsumerState<AsistenteLigaScreen> {
       (
         'Jugadores fijos',
         ListView(padding: const EdgeInsets.all(16), children: [
-          const Text('Los fijos tienen plaza guardada en cada partido hasta 24 h antes. '
+          const Tx('Los fijos tienen plaza guardada en cada partido hasta 24 h antes. '
               'Escribe sus nombres (uno por línea) y les crearemos la ficha: cuando se registren con su enlace, la heredan.'),
           const SizedBox(height: 12),
           SwitchListTile(
@@ -84,7 +84,7 @@ class _AsistenteLigaScreenState extends ConsumerState<AsistenteLigaScreen> {
             decoration:  InputDecoration(labelText: tr('Nombres de los fijos'), hintText: 'Juan\nPedro\nLuis', alignLabelWithHint: true),
           ),
           const SizedBox(height: 8),
-          Text('Los demás (reservas e invitados) pueden unirse luego con el código de la liga.',
+          Tx('Los demás (reservas e invitados) pueden unirse luego con el código de la liga.',
               style: t.bodySmall?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant)),
         ]),
       ),
@@ -98,9 +98,7 @@ class _AsistenteLigaScreenState extends ConsumerState<AsistenteLigaScreen> {
           Text(trf('Código de la liga: {c}', {'c': mi.liga.codigoInvitacion}), style: t.titleMedium, textAlign: TextAlign.center),
           const SizedBox(height: 16),
           FilledButton.icon(
-            onPressed: () => Share.share('⚽ Únete a «${mi.liga.nombre}» en Pachanga Fantasy.\n'
-                'Entra en ${Env.webApp} (o en la app) y usa el código *${mi.liga.codigoInvitacion}*.\n'
-                'Si te he creado ficha, en la pestaña Liga tienes tu enlace personal.'),
+            onPressed: () => Share.share(trf('⚽ Únete a «{a}» en Pachanga Fantasy.\nEntra en {b} (o en la app) y usa el código *{c}*.\nSi te he creado ficha, en la pestaña Liga tienes tu enlace personal.', {'a': mi.liga.nombre, 'b': Env.webApp, 'c': mi.liga.codigoInvitacion})),
             icon: const Icon(Icons.share),
             label: const Tx('Compartir invitación'),
           ),
@@ -111,7 +109,7 @@ class _AsistenteLigaScreenState extends ConsumerState<AsistenteLigaScreen> {
             label: const Tx('Crear el primer partido'),
           ),
           const SizedBox(height: 8),
-          Text('Los enlaces personales de cada fijo están en Liga › Jugadores. Puedes cambiar todo esto en Ajustes de la liga.',
+          Tx('Los enlaces personales de cada fijo están en Liga › Jugadores. Puedes cambiar todo esto en Ajustes de la liga.',
               textAlign: TextAlign.center, style: t.bodySmall),
         ]),
       ),
@@ -210,8 +208,7 @@ class _PasoReglas extends ConsumerWidget {
           for (final c in _clavesPrincipales) ...lista.where((r) => r.clave == c),
         ];
         return ListView(padding: const EdgeInsets.all(16), children: [
-          Text('${mi.liga.nombreModalidad}: estas son las estándar. Cambia lo que hagáis distinto; '
-              'el resto lo tienes en Liga › Reglamento.'),
+          Text(trf('{a}: estas son las estándar. Cambia lo que hagáis distinto; el resto lo tienes en Liga › Reglamento.', {'a': mi.liga.nombreModalidad})),
           const SizedBox(height: 8),
           for (final r in principales)
             if (r.tipo == 'si_no')

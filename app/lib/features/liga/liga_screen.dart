@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:share_plus/share_plus.dart';
+import '../buscar/liga_abierta_screen.dart';
 import 'asistencia_screen.dart';
 import '../../data/repos/reglamento_repo.dart';
 
@@ -140,6 +141,19 @@ class _MiLiga extends ConsumerWidget {
         },
         child: ListView(padding: const EdgeInsets.fromLTRB(0, 0, 0, 32), children: [
           GuiaObjetivo(id: 'liga.datos', child: _Datos(mi: mi)),
+          // Abierta pero sin ciudad: nadie la encuentra
+          if (mi.soyAdmin && liga.publica && (liga.ciudad ?? '').trim().isEmpty)
+            Card(
+              margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              color: AppColores.of(context).avisoClaro,
+              child: ListTile(
+                leading: const Icon(Icons.location_city_outlined),
+                title: const Tx('Falta la ciudad de la liga'),
+                subtitle: const Tx('Está abierta, pero sin ciudad no sale en «Buscar». Toca para ponerla.'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => pedirCiudadLiga(context, ref, liga),
+              ),
+            ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 11),
             child: Column(children: [
@@ -191,7 +205,7 @@ class _MiLiga extends ConsumerWidget {
               icon: const Icon(Icons.logout, size: 18),
               label: const Tx('Abandonar la liga'),
               onPressed: () async {
-                if (!await confirmar(context, 'Abandonar ${liga.nombre}',
+                if (!await confirmar(context, trf('Abandonar {a}', {'a': liga.nombre}),
                     'Dejarás de ver sus partidos. Tu historial y tus deudas se conservan.',
                     accion: 'Abandonar', tipo: TipoConfirmacion.peligro)) {
                   return;
@@ -324,7 +338,7 @@ Future<void> precrearJugadores(BuildContext context, WidgetRef ref, MiLiga mi) a
           controller: ctrl,
           minLines: 4,
           maxLines: 10,
-          decoration: const InputDecoration(hintText: 'Un nombre por línea\nPepe\nLuis\nCarlos'),
+          decoration: const InputDecoration(hintText: tr('Un nombre por línea\nPepe\nLuis\nCarlos')),
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(c), child: const Tx('Cancelar')),
@@ -564,14 +578,14 @@ class _Miembros extends ConsumerWidget {
     switch (accion) {
       case 'admin':
         op = () => LigasRepo.cambiarRol(m.id, RolLiga.admin);
-        ok = '${m.nombre} ahora es administrador';
+        ok = trf('{a} ahora es administrador', {'a': m.nombre});
       case 'quitar_admin':
         op = () => LigasRepo.cambiarRol(m.id, RolLiga.jugador);
-        ok = '${m.nombre} ya no es administrador';
+        ok = trf('{a} ya no es administrador', {'a': m.nombre});
       case 'expulsar':
         if (!await confirmar(
           context,
-          'Expulsar a ${m.nombre}',
+          trf('Expulsar a {a}', {'a': m.nombre}),
           'Perderá el acceso a la liga y no podrá volver con el código. '
               'Sus inscripciones a próximos partidos se cancelarán. Su historial y sus deudas se conservan, '
               'y puedes readmitirlo cuando quieras desde Ajustes › Jugadores expulsados.',
@@ -581,12 +595,12 @@ class _Miembros extends ConsumerWidget {
           return;
         }
         op = () => LigasRepo.expulsar(m.id);
-        ok = '${m.nombre} expulsado';
+        ok = trf('{a} expulsado', {'a': m.nombre});
       case 'rango_fijo' || 'rango_reserva' || 'rango_invitado':
         final rango = RangoMiembro.values.firstWhere((r) => 'rango_${r.name}' == accion);
         if (rango == m.rango) return;
         op = () => LigasRepo.cambiarRango(m.id, rango);
-        ok = '${m.nombre} ahora es ${rango.etiqueta.toLowerCase()}';
+        ok = trf('{a} ahora es {b}', {'a': m.nombre, 'b': rango.etiqueta.toLowerCase()});
       case 'espectador' || 'jugador':
         final esp = accion == 'espectador';
         if (esp &&
@@ -703,7 +717,7 @@ class _Miembros extends ConsumerWidget {
             color: AppColores.of(context).avisoClaro,
             child: ListTile(
               leading: const Icon(Icons.warning_amber),
-              title: Text('Hay $numFijos fijos y $plazasFijas plazas'),
+              title: Text(trf('Hay {a} fijos y {b} plazas', {'a': numFijos, 'b': plazasFijas})),
               subtitle: const Tx('Los que no quepan quedarán en la lista de espera de cada partido.'),
             ),
           ),
@@ -713,17 +727,17 @@ class _Miembros extends ConsumerWidget {
           leading: AvatarMiembro(m),
           onTap: () => context.push('/ficha/${m.id}'),
           title: Row(children: [
-            Flexible(child: Text(m.nombre + (m.id == mi.yo.id ? ' (tú)' : ''), overflow: TextOverflow.ellipsis)),
+            Flexible(child: Text(m.nombre + (m.id == mi.yo.id ? ' (${tr('tú')})' : ''), overflow: TextOverflow.ellipsis)),
             const SizedBox(width: 8),
             ChipRango(m.rango),
             if (deBaja.contains(m.id)) ...[
               const SizedBox(width: 6),
-              Tooltip(message: 'De baja', child: Icon(Icons.healing, size: 18, color: Colors.amber.shade700)),
+              Tooltip(message: tr('De baja'), child: Icon(Icons.healing, size: 18, color: Colors.amber.shade700)),
             ],
           ]),
           subtitle: Text([
-            if (m.esAdmin) 'Administrador',
-            if (!m.registrado) 'Pendiente de registro' else etiquetaPosicion(m.posicion),
+            if (m.esAdmin) tr('Administrador'),
+            if (!m.registrado) tr('Pendiente de registro') else etiquetaPosicion(m.posicion),
             if (textoEdad(m) != null) textoEdad(m)!,
           ].join(' · ')),
           trailing: mi.soyAdmin
@@ -753,7 +767,7 @@ class _Miembros extends ConsumerWidget {
         for (final m in espectadores)
           ListTile(
             leading: AvatarMiembro(m),
-            title: Text(m.nombre + (m.id == mi.yo.id ? ' (tú)' : '')),
+            title: Text(m.nombre + (m.id == mi.yo.id ? ' (${tr('tú')})' : '')),
             subtitle: Tx('Espectador'),
             trailing: mi.soyAdmin && m.id != mi.yo.id
                 ? PopupMenuButton<String>(

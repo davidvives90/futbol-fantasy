@@ -1723,7 +1723,7 @@ class _Equipos extends ConsumerWidget {
                         } else if (v == 'pago') {
                           await apuntarPagoEquipo(context, ref, torneoId, e, cuota);
                         } else if (v == 'quitar') {
-                          if (await confirmar(context, 'Quitar ${e['nombre']}', 'Sale del torneo.', accion: 'Quitar', tipo: TipoConfirmacion.peligro)) {
+                          if (await confirmar(context, trf('Quitar {a}', {'a': e['nombre']}), 'Sale del torneo.', accion: 'Quitar', tipo: TipoConfirmacion.peligro)) {
                             await accion(e['id'] as String, 'quitar');
                           }
                         } else {

@@ -129,7 +129,7 @@ class _TarjetaVotacion extends ConsumerWidget {
                 onSelected: (a) async {
                   final cancelar = a == 'cancelar';
                   if (!await confirmar(context, cancelar ? 'Cancelar votación' : 'Cerrar ya',
-                      cancelar ? 'Se anula sin resultado.' : 'Se cierra ahora con los votos que hay${v.reglaClave != null ? ' y, si gana una opción, se aplica al reglamento' : ''}.',
+                      cancelar ? 'Se anula sin resultado.' : (v.reglaClave != null ? 'Se cierra ahora con los votos que hay y, si gana una opción, se aplica al reglamento.' : 'Se cierra ahora con los votos que hay.'),
                       accion: cancelar ? 'Cancelar votación' : 'Cerrar',
                       tipo: cancelar ? TipoConfirmacion.peligro : TipoConfirmacion.normal)) {
                     return;
@@ -154,8 +154,8 @@ class _TarjetaVotacion extends ConsumerWidget {
               if (v.reglaClave != null) 'Cambia el reglamento',
               if (v.multiple) 'Marca todas las que te vayan bien',
               v.anonima ? 'Anónima' : 'Voto público',
-              abierta ? 'Cierra ${fechaHora(v.cierraEn)}' : (v.estado == 'cerrada' ? 'Cerrada' : 'Cancelada'),
-              if (res != null) '${res.total} de ${res.censo} han votado',
+              abierta ? trf('Cierra {a}', {'a': fechaHora(v.cierraEn)}) : tr(v.estado == 'cerrada' ? 'Cerrada' : 'Cancelada'),
+              if (res != null) trf('{a} de {b} han votado', {'a': res.total, 'b': res.censo}),
             ].join(' · '),
             style: t.bodySmall?.copyWith(color: cs.onSurfaceVariant),
           ),
@@ -183,8 +183,8 @@ class _TarjetaVotacion extends ConsumerWidget {
                 v.ganadora == null
                     ? 'Sin ganadora (empate o sin votos): no cambia nada.'
                     : v.aplicada
-                        ? 'Ganó «${v.opciones[v.ganadora!]}» y ya está en el reglamento.'
-                        : 'Ganó «${v.opciones[v.ganadora!]}».',
+                        ? trf('Ganó «{a}» y ya está en el reglamento.', {'a': v.opciones[v.ganadora!]})
+                        : trf('Ganó «{a}».', {'a': v.opciones[v.ganadora!]}),
                 style: t.bodySmall?.copyWith(fontWeight: FontWeight.w600),
               ),
             ),
@@ -247,9 +247,9 @@ class _Opcion extends StatelessWidget {
 
 /// Formulario de nueva votación (admin). Con [regla], las opciones salen de los valores posibles de la regla.
 Future<void> nuevaVotacion(BuildContext context, WidgetRef ref, MiLiga mi, {ReglaJuego? regla}) async {
-  final titulo = TextEditingController(text: regla == null ? '' : '¿Cómo jugamos: ${regla.titulo.toLowerCase()}?');
+  final titulo = TextEditingController(text: regla == null ? '' : trf('¿Cómo jugamos: {a}?', {'a': regla.titulo.toLowerCase()}));
   final descripcion = TextEditingController(
-      text: regla == null ? '' : 'Ahora: ${regla.textoValor}. La opción ganadora pasará al reglamento.');
+      text: regla == null ? '' : trf('Ahora: {a}. La opción ganadora pasará al reglamento.', {'a': regla.textoValor}));
   final opciones = regla == null
       ? [TextEditingController(text: 'Sí'), TextEditingController(text: 'No')]
       : <TextEditingController>[];
@@ -264,7 +264,7 @@ Future<void> nuevaVotacion(BuildContext context, WidgetRef ref, MiLiga mi, {Regl
         padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + MediaQuery.viewInsetsOf(ctx).bottom),
         child: SingleChildScrollView(
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Text(regla == null ? 'Nueva votación' : 'Votar: ${regla.titulo}', style: Theme.of(ctx).textTheme.titleLarge),
+            Text(regla == null ? tr('Nueva votación') : trf('Votar: {a}', {'a': regla.titulo}), style: Theme.of(ctx).textTheme.titleLarge),
             const SizedBox(height: 12),
             TextField(controller: titulo, maxLength: 140, decoration:  InputDecoration(labelText: tr('Pregunta'))),
             const SizedBox(height: 12),
@@ -282,7 +282,7 @@ Future<void> nuevaVotacion(BuildContext context, WidgetRef ref, MiLiga mi, {Regl
             else ...[
               for (var i = 0; i < opciones.length; i++)
                 Row(children: [
-                  Expanded(child: TextField(controller: opciones[i], decoration: InputDecoration(hintText: 'Opción ${i + 1}'))),
+                  Expanded(child: TextField(controller: opciones[i], decoration: InputDecoration(hintText: trf('Opción {a}', {'a': i + 1})))),
                   if (opciones.length > 2)
                     IconButton(tooltip: tr('Quitar'), onPressed: () => setState(() => opciones.removeAt(i)), icon: const Icon(Icons.close)),
                 ]),
@@ -302,7 +302,7 @@ Future<void> nuevaVotacion(BuildContext context, WidgetRef ref, MiLiga mi, {Regl
             Wrap(spacing: 6, children: [
               for (final h in const [24, 48, 72, 168])
                 ChoiceChip(
-                  label: Text(h == 168 ? '1 semana' : (h == 24 ? '1 día' : '${h ~/ 24} días')),
+                  label: Text(h == 168 ? tr('1 semana') : (h == 24 ? tr('1 día') : trf('{a} días', {'a': h ~/ 24}))),
                   selected: horas == h,
                   onSelected: (_) => setState(() => horas = h),
                 ),
@@ -310,7 +310,7 @@ Future<void> nuevaVotacion(BuildContext context, WidgetRef ref, MiLiga mi, {Regl
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
               title: const Tx('Voto anónimo'),
-              subtitle: Text(anonima ? 'Solo se ve el recuento' : 'Se ve quién votó qué'),
+              subtitle: Tx(anonima ? 'Solo se ve el recuento' : 'Se ve quién votó qué'),
               value: anonima,
               onChanged: (v) => setState(() => anonima = v),
             ),
@@ -370,7 +370,7 @@ Future<void> nuevaEncuestaFechas(BuildContext context, WidgetRef ref, MiLiga mi)
             Tx('Encuesta de día y hora', style: Theme.of(ctx).textTheme.titleLarge),
             const SizedBox(height: 8),
             TextField(controller: titulo, maxLength: 140, decoration:  InputDecoration(labelText: tr('Pregunta'))),
-            Text('Opciones (${fechas.length}/6)', style: Theme.of(ctx).textTheme.labelLarge),
+            Text(trf('Opciones ({a}/6)', {'a': fechas.length}), style: Theme.of(ctx).textTheme.labelLarge),
             for (var i = 0; i < fechas.length; i++)
               ListTile(
                 dense: true,
@@ -404,7 +404,7 @@ Future<void> nuevaEncuestaFechas(BuildContext context, WidgetRef ref, MiLiga mi)
             Wrap(spacing: 6, children: [
               for (final h in const [24, 48, 72, 168])
                 ChoiceChip(
-                  label: Text(h == 168 ? '1 semana' : (h == 24 ? '1 día' : '${h ~/ 24} días')),
+                  label: Text(h == 168 ? tr('1 semana') : (h == 24 ? tr('1 día') : trf('{a} días', {'a': h ~/ 24}))),
                   selected: horas == h,
                   onSelected: (_) => setState(() => horas = h),
                 ),
@@ -427,7 +427,7 @@ Future<void> nuevaEncuestaFechas(BuildContext context, WidgetRef ref, MiLiga mi)
                       if (hecho && ctx.mounted) Navigator.pop(ctx, true);
                     },
               icon: const Icon(Icons.send),
-              label: Text(fechas.length < 2 ? 'Añade al menos 2 opciones' : 'Abrir encuesta'),
+              label: Tx(fechas.length < 2 ? 'Añade al menos 2 opciones' : 'Abrir encuesta'),
             ),
           ]),
         ),

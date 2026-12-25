@@ -29,7 +29,7 @@ class InsigniaNoHabitual extends StatelessWidget {
         borderRadius: BorderRadius.circular(8),
         border: Border.all(color: cs.tertiary.withValues(alpha: 0.5)),
       ),
-      child: Text(corta ? (x.isEmpty ? 'Inv.' : x) : 'Invitado $x'.trim(),
+      child: Text(corta ? (x.isEmpty ? tr('Inv.') : x) : '${tr('Invitado')} $x'.trim(),
           style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: cs.onTertiary)),
     );
   }
@@ -112,7 +112,7 @@ class GraficoPrecios extends StatelessWidget {
     if (puntos.length < 2) {
       return SizedBox(
         height: 60,
-        child: Center(child: Text(puntos.isEmpty ? 'Sin historial todavía' : 'Precio inicial ${millones(puntos.first.precio)}')),
+        child: Center(child: Text(puntos.isEmpty ? tr('Sin historial todavía') : trf('Precio inicial {a}', {'a': millones(puntos.first.precio)}))),
       );
     }
     final cs = Theme.of(context).colorScheme;
@@ -272,9 +272,9 @@ class DesgloseManager extends StatelessWidget {
                     if (l.entraPor != null) trf('Entra por {n}', {'n': nombres[l.entraPor] ?? '…'}),
                     if (!l.jugo) tr('No jugó'),
                     if (l.jugo) '${fmt(l.puntos)} pts',
-                    if (l.jugo && l.bonusRol != 0) '${l.bonusRol > 0 ? '+' : ''}${fmt(l.bonusRol)} rol',
-                    if (l.multiplicador != 1) '×${fmt(l.multiplicador)} invitado',
-                    if (l.rareza != 1) '×${fmt(l.rareza)} copia',
+                    if (l.jugo && l.bonusRol != 0) trf('{a}{b} rol', {'a': l.bonusRol > 0 ? '+' : '', 'b': fmt(l.bonusRol)}),
+                    if (l.multiplicador != 1) trf('×{a} invitado', {'a': fmt(l.multiplicador)}),
+                    if (l.rareza != 1) trf('×{a} copia', {'a': fmt(l.rareza)}),
                     if (l.capitan) tr('×2 capitán'),
                     if (l.ariete) tr('+3 ariete'),
                     if (l.doble) tr('×2 jornada especial'),

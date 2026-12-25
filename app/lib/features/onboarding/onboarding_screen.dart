@@ -37,7 +37,7 @@ class OnboardingScreen extends ConsumerWidget {
           ref.invalidate(_solicitudesProvider);
         },
         child: ListView(padding: const EdgeInsets.all(16), children: [
-        Text('¡Hola, $nombre!', style: t.headlineSmall),
+        Text(trf('¡Hola, {a}!', {'a': nombre}), style: t.headlineSmall),
         const SizedBox(height: 4),
         const Tx('Busca un partido cerca, únete a la liga de tus amigos o crea la tuya.'),
         if (solicitudes.isNotEmpty) ...[

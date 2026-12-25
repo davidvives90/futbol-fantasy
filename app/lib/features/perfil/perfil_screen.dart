@@ -159,7 +159,7 @@ class PerfilCuerpo extends ConsumerWidget {
           ListTile(
             leading: Icon(Icons.shield_outlined, color: cs.tertiary),
             title: const Tx('Panel máster'),
-            subtitle: const Text('Control interno, códigos promocionales y registro'),
+            subtitle: const Tx('Control interno, códigos promocionales y registro'),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => context.push('/master'),
           ),
@@ -219,7 +219,7 @@ class PerfilCuerpo extends ConsumerWidget {
         ),
         ListTile(
           leading: const Icon(Icons.translate),
-          title: const Text('Idioma · Language'),
+          title: const Tx('Idioma · Language'),
           subtitle: Row(children: [
             BanderaIdioma(ref.watch(idiomaProvider), alto: 13),
             const SizedBox(width: 8),
@@ -229,7 +229,7 @@ class PerfilCuerpo extends ConsumerWidget {
           onTap: () => showDialog<void>(
             context: context,
             builder: (c) => SimpleDialog(
-              title: const Text('Idioma · Language'),
+              title: const Tx('Idioma · Language'),
               children: [
                 for (final e in idiomas.entries)
                   RadioListTile<String>(
@@ -365,7 +365,7 @@ Future<void> eliminarCuenta(BuildContext context, WidgetRef ref) async {
       builder: (ctx, setState) => AlertDialog(
         title: const Tx('Eliminar mi cuenta'),
         content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Text('Se borrarán tu perfil, tu foto y tu acceso. Tus partidos se conservan como «Exjugador» '
+          const Tx('Se borrarán tu perfil, tu foto y tu acceso. Tus partidos se conservan como «Exjugador» '
               'para no alterar las clasificaciones de tus compañeros. No se puede deshacer.'),
           const SizedBox(height: 12),
           TextField(

@@ -340,7 +340,7 @@ Future<void> registrarBaja(BuildContext context, WidgetRef ref, MiLiga mi, {Stri
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Tx('Baja temporal', style: Theme.of(ctx).textTheme.titleLarge),
               const SizedBox(height: 4),
-              const Text('Mientras dure no recibe avisos de convocatoria, no ocupa plaza de fijo y esos partidos no le cuentan como faltas.'),
+              const Tx('Mientras dure no recibe avisos de convocatoria, no ocupa plaza de fijo y esos partidos no le cuentan como faltas.'),
               const SizedBox(height: 12),
               if (mi.soyAdmin)
                 DropdownButtonFormField<String>(
@@ -369,7 +369,7 @@ Future<void> registrarBaja(BuildContext context, WidgetRef ref, MiLiga mi, {Stri
                 contentPadding: EdgeInsets.zero,
                 leading: const Icon(Icons.event_available),
                 title: const Tx('Vuelve'),
-                trailing: Text(hasta == null ? 'No se sabe' : 'después del ${_dia.format(hasta!)}'),
+                trailing: Text(hasta == null ? tr('No se sabe') : trf('después del {a}', {'a': _dia.format(hasta!)})),
                 onTap: () async {
                   final d = await elegir(hasta ?? desde, desde);
                   if (d != null) setState(() => hasta = d);
@@ -378,7 +378,7 @@ Future<void> registrarBaja(BuildContext context, WidgetRef ref, MiLiga mi, {Stri
               Wrap(spacing: 6, children: [
                 for (final s in const [7, 30, 90])
                   ActionChip(
-                    label: Text(s == 7 ? '1 semana' : (s == 30 ? '1 mes' : '3 meses')),
+                    label: Tx(s == 7 ? '1 semana' : (s == 30 ? '1 mes' : '3 meses')),
                     onPressed: () => setState(() => hasta = desde.add(Duration(days: s))),
                   ),
                 ActionChip(label: const Tx('Sin fecha'), onPressed: () => setState(() => hasta = null)),

@@ -154,7 +154,7 @@ class _PartidosScreenState extends ConsumerState<PartidosScreen> {
                   Center(
                     child: TextButton(
                       onPressed: () => setState(() => _verTodosAnteriores = !_verTodosAnteriores),
-                      child: Text(_verTodosAnteriores ? 'Ver menos' : 'Ver todos (${anteriores.length})'),
+                      child: Text(_verTodosAnteriores ? tr('Ver menos') : trf('Ver todos ({a})', {'a': anteriores.length})),
                     ),
                   ),
               ],
@@ -216,7 +216,7 @@ class _ProximoPartido extends ConsumerWidget {
     final dias = DateTime(partido.fechaHora.year, partido.fechaHora.month, partido.fechaHora.day)
         .difference(DateTime(DateTime.now().year, DateTime.now().month, DateTime.now().day))
         .inDays;
-    final cuando = switch (dias) { 0 => 'Hoy', 1 => 'Mañana', _ when dias < 7 => 'En $dias días', _ => 'Próximo partido' };
+    final cuando = switch (dias) { 0 => 'Hoy', 1 => 'Mañana', _ when dias < 7 => trf('En {a} días', {'a': dias}), _ => 'Próximo partido' };
     // Widget del móvil: el mismo resumen que esta tarjeta
     WidgetInicio.actualizar(
       ref.read(prefsProvider),
@@ -266,7 +266,7 @@ class _ProximoPartido extends ConsumerWidget {
                   Icon(Icons.place_outlined, size: 18, color: cs.onSurfaceVariant),
                   const SizedBox(width: 4),
                   Flexible(
-                    child: Text(mi.liga.campoNombre ?? 'Ver campo en Maps',
+                    child: Text(mi.liga.campoNombre ?? tr('Ver campo en Maps'),
                         style: t.bodyMedium?.copyWith(color: cs.onSurfaceVariant), overflow: TextOverflow.ellipsis),
                   ),
                 ]),
@@ -278,14 +278,14 @@ class _ProximoPartido extends ConsumerWidget {
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  faltan > 0 ? '${confirmados.length}/${partido.plazas} · faltan $faltan' : '¡Completo! ${confirmados.length}/${partido.plazas}',
+                  faltan > 0 ? trf('{a}/{b} · faltan {c}', {'a': confirmados.length, 'b': partido.plazas, 'c': faltan}) : trf('¡Completo! {a}/{b}', {'a': confirmados.length, 'b': partido.plazas}),
                   style: t.titleMedium,
                 ),
               ),
               if (importe != null)
-                Text('${euros(importe)}/jug.', style: t.labelLarge)
+                Text('${euros(importe)}/${tr('jug.')}', style: t.labelLarge)
               else if (mi.liga.precioEstimado != null)
-                Text('~${euros(mi.liga.precioEstimado)}/jug.', style: t.labelLarge),
+                Text('~${euros(mi.liga.precioEstimado)}/${tr('jug.')}', style: t.labelLarge),
             ]),
             const SizedBox(height: 8),
             ClipRRect(
@@ -598,7 +598,7 @@ class _FilaPartido extends ConsumerWidget {
         ],
       ]);
     } else {
-      subtitulo = Text(p.estado.etiqueta + (!p.horaConfirmada && p.estado.antesDeJugar ? ' · hora por confirmar' : ''));
+      subtitulo = Text(p.estado.etiqueta + (!p.horaConfirmada && p.estado.antesDeJugar ? ' · ${tr('hora por confirmar')}' : ''));
     }
 
     return ListTile(

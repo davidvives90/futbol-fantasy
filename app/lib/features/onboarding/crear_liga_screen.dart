@@ -115,7 +115,7 @@ class _CrearLigaScreenState extends ConsumerState<CrearLigaScreen> {
     final plazas = _jugadoresPorEquipo * _numEquipos;
     return Scaffold(
       bottomNavigationBar: BarraGuardar(onGuardar: _guardando ? null : _guardar, guardando: _guardando, texto: 'Guardar cambios'),
-      appBar: AppBar(title: Text(widget.editar ? 'Editar liga' : 'Nueva liga')),
+      appBar: AppBar(title: Tx(widget.editar ? 'Editar liga' : 'Nueva liga')),
       body: Form(
         key: _form,
         child: ListView(padding: const EdgeInsets.all(16), children: [
@@ -123,7 +123,7 @@ class _CrearLigaScreenState extends ConsumerState<CrearLigaScreen> {
             controller: _nombre,
             decoration:  InputDecoration(labelText: tr('Nombre de la liga')),
             textCapitalization: TextCapitalization.sentences,
-            validator: (v) => (v == null || v.trim().length < 3) ? 'Mínimo 3 caracteres' : null,
+            validator: (v) => (v == null || v.trim().length < 3) ? tr('Mínimo 3 caracteres') : null,
           ),
           const SizedBox(height: 12),
           TextFormField(
@@ -132,9 +132,17 @@ class _CrearLigaScreenState extends ConsumerState<CrearLigaScreen> {
             maxLines: 2,
           ),
           const SizedBox(height: 12),
-          TextFormField(controller: _ciudad, decoration:  InputDecoration(labelText: tr('Ciudad'))),
+          TextFormField(
+            controller: _ciudad,
+            textCapitalization: TextCapitalization.words,
+            decoration: InputDecoration(
+                labelText: tr('Ciudad'), helperText: _publica ? tr('Así os encuentra la gente en «Buscar»') : null),
+            validator: (v) => _publica && (v == null || v.trim().length < 2)
+                ? tr('Una liga pública necesita su ciudad: se busca por ciudad')
+                : null,
+          ),
           const SizedBox(height: 24),
-          Text('Campo', style: Theme.of(context).textTheme.titleMedium),
+          Tx('Campo', style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: 8),
           TextFormField(controller: _campo, decoration:  InputDecoration(labelText: tr('Nombre del campo'))),
           const SizedBox(height: 12),
@@ -176,11 +184,11 @@ class _CrearLigaScreenState extends ConsumerState<CrearLigaScreen> {
             validator: (v) {
               if (v == null || v.trim().isEmpty) return null;
               final d = double.tryParse(v.replaceAll(',', '.'));
-              return (d == null || d < 0) ? 'Importe no válido' : null;
+              return (d == null || d < 0) ? tr('Importe no válido') : null;
             },
           ),
           const SizedBox(height: 24),
-          Text('Formato', style: Theme.of(context).textTheme.titleMedium),
+          Tx('Formato', style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: 8),
           Text(trf('Jugadores por equipo: {n}', {'n': _jugadoresPorEquipo})),
           Wrap(spacing: 8, runSpacing: 8, children: [
@@ -206,7 +214,7 @@ class _CrearLigaScreenState extends ConsumerState<CrearLigaScreen> {
           const SizedBox(height: 8),
           Text(trf('Plazas por partido: {n}', {'n': plazas}), style: Theme.of(context).textTheme.bodySmall),
           const SizedBox(height: 24),
-          Text('Reglas', style: Theme.of(context).textTheme.titleMedium),
+          Tx('Reglas', style: Theme.of(context).textTheme.titleMedium),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
             title: const Tx('Liga pública'),
@@ -245,6 +253,7 @@ class _NuevaLigaState extends ConsumerState<_NuevaLiga> {
   String _nivel = 'medio';
   final _nombre = TextEditingController();
   final _campo = TextEditingController();
+  final _ciudad = TextEditingController();
   final _precio = TextEditingController();
   int _jugadores = 7;
   final _dias = <int>{1};
@@ -277,7 +286,7 @@ class _NuevaLigaState extends ConsumerState<_NuevaLiga> {
 
   @override
   void dispose() {
-    for (final c in [_nombre, _campo, _precio, _valorBase, _comision]) {
+    for (final c in [_nombre, _campo, _ciudad, _precio, _valorBase, _comision]) {
       c.dispose();
     }
     super.dispose();
@@ -313,6 +322,7 @@ class _NuevaLigaState extends ConsumerState<_NuevaLiga> {
       final id = await LigasRepo.crearLiga({
         'nombre': _nombre.text.trim(),
         'campo_nombre': _campo.text.trim().isEmpty ? null : _campo.text.trim(),
+        'ciudad': _ciudad.text.trim().isEmpty ? null : _ciudad.text.trim(),
         'precio_estimado': precio,
         'jugadores_por_equipo': _jugadores,
         'num_equipos': 2,
@@ -477,6 +487,20 @@ class _NuevaLigaState extends ConsumerState<_NuevaLiga> {
             _interruptor('Pronóstico del partido', 'La app estima goles y probabilidades con los equipos hechos', _xg,
                 (v) => _xg = v),
             _interruptor('Liga pública', 'Aparece en el buscador', _publica, (v) => _publica = v),
+            if (_publica) ...[
+              const SizedBox(height: 4),
+              TextField(
+                controller: _ciudad,
+                textCapitalization: TextCapitalization.words,
+                onChanged: (_) => setState(() {}),
+                decoration: InputDecoration(
+                  labelText: tr('Ciudad'),
+                  hintText: tr('Ej.: Barcelona'),
+                  helperText: tr('Una liga pública necesita su ciudad: se busca por ciudad'),
+                  helperMaxLines: 2,
+                ),
+              ),
+            ],
             const SizedBox(height: 12),
             Tx('¿Quién hace los equipos?', style: t.titleMedium),
             const SizedBox(height: 8),
@@ -616,6 +640,7 @@ class _NuevaLigaState extends ConsumerState<_NuevaLiga> {
 
     final puedeSeguir = switch (_actual) {
       'liga' => _nombre.text.trim().length >= 3,
+      'opciones' => !_publica || _ciudad.text.trim().length >= 2,
       'cuando' => _dias.isNotEmpty || !_programar,
       _ => true,
     };

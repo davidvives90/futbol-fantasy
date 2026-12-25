@@ -211,7 +211,7 @@ class BannerMercadoCerrado extends ConsumerWidget {
     final p = sinLiquidar ?? proximo;
     final texto = p == null
         ? 'Mercado cerrado.'
-        : 'Mercado cerrado hasta que se calculen los puntos del partido del ${fechaHora(p.fechaHora)}.';
+        : trf('Mercado cerrado hasta que se calculen los puntos del partido del {a}.', {'a': fechaHora(p.fechaHora)});
     return MaterialBanner(
       leading: const Icon(Icons.lock_clock),
       content: Text(texto),

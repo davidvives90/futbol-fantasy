@@ -198,7 +198,7 @@ class _PuntosManagerSeccion extends ConsumerWidget {
           if (datos.puntos?.ingreso != null)
             Text(trf('Ingreso para el mercado: {m}', {'m': millones(datos.puntos!.ingreso)}), style: t.bodySmall)
           else if (datos.puntos == null)
-            Text('Provisional: se liquida al cerrar el partido.', style: t.bodySmall),
+            Tx('Provisional: se liquida al cerrar el partido.', style: t.bodySmall),
         ]),
       ),
     );
@@ -219,7 +219,7 @@ String _destacados(PuntosFantasy p) {
   final d = p.desglose['destacados'];
   if (d is! Map || d.isEmpty) return '';
   final e = d.entries.toList()..sort((a, b) => (b.value as num).compareTo(a.value as num));
-  return 'Destacó en ${e.map((x) => '${_nombreDestacado[x.key] ?? x.key} ×${x.value}').join(', ')}';
+  return trf('Destacó en {a}', {'a': e.map((x) => '${tr(_nombreDestacado[x.key] ?? x.key)} ×${x.value}').join(', ')});
 }
 
 

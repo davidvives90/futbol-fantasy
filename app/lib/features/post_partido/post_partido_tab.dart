@@ -204,10 +204,9 @@ class _PostPartidoTabState extends ConsumerState<PostPartidoTab> {
               {'e': nombreEquipo(context, eq), 'a': asist, 'g': resultado - autogolesDe(rival)});
         }
         if (suma > resultado) {
-          error ??= '${nombreEquipo(context, eq)}: hay $suma goles asignados y el resultado dice $resultado.';
+          error ??= trf('{a}: hay {b} goles asignados y el resultado dice {c}.', {'a': nombreEquipo(context, eq), 'b': suma, 'c': resultado});
         } else if (exigido && suma < resultado) {
-          error ??= '${nombreEquipo(context, eq)}: faltan ${resultado - suma} goles por asignar '
-              '(o marca «No me fijé»).';
+          error ??= trf('{a}: faltan {b} goles por asignar (o marca «No me fijé»).', {'a': nombreEquipo(context, eq), 'b': resultado - suma});
         }
       }
     } else if (enc.length > 1) {
@@ -225,9 +224,9 @@ class _PostPartidoTabState extends ConsumerState<PostPartidoTab> {
         error ??= trf('Hay más asistencias ({a}) que goles ({g}). Cada asistencia es de un gol.', {'a': asist, 'g': total});
       }
       if (suma > total) {
-        error = 'Hay $suma goles asignados y los marcadores suman $total.';
+        error = trf('Hay {a} goles asignados y los marcadores suman {b}.', {'a': suma, 'b': total});
       } else if (todos && suma < total) {
-        error = 'Faltan ${total - suma} goles por asignar (o marca «No me fijé» en algún equipo).';
+        error = trf('Faltan {a} goles por asignar (o marca «No me fijé» en algún equipo).', {'a': total - suma});
       }
     }
     return (equipos: equipos, error: error);
@@ -405,7 +404,7 @@ class _PostPartidoTabState extends ConsumerState<PostPartidoTab> {
             textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleMedium),
         const SizedBox(height: 4),
         if (p.votacionCierra != null)
-          Text('Puedes corregirlo hasta: ${fechaHora(p.votacionCierra!)}', textAlign: TextAlign.center),
+          Text(trf('Puedes corregirlo hasta: {a}', {'a': fechaHora(p.votacionCierra!)}), textAlign: TextAlign.center),
         const SizedBox(height: 16),
         Center(
           child: OutlinedButton.icon(
@@ -523,7 +522,7 @@ class _PostPartidoTabState extends ConsumerState<PostPartidoTab> {
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
                 child: Column(children: [
-                  if (b.encuentros.length > 1) Text('Encuentro ${e.n}', style: t.labelLarge),
+                  if (b.encuentros.length > 1) Text(trf('Encuentro {a}', {'a': e.n}), style: t.labelLarge),
                   Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
                     _Marcador(
                       equipo: e.equipoLocal,
@@ -617,7 +616,7 @@ class _PostPartidoTabState extends ConsumerState<PostPartidoTab> {
             child: TextButton.icon(
               onPressed: () => setState(() => b.masDatos = !b.masDatos),
               icon: Icon(b.masDatos ? Icons.expand_less : Icons.expand_more),
-              label: Text(b.masDatos ? 'Menos datos' : 'Más datos (autogoles, paradas, penaltis)'),
+              label: Tx(b.masDatos ? 'Menos datos' : 'Más datos (autogoles, paradas, penaltis)'),
             ),
           ),
           const SizedBox(height: 12),
@@ -693,7 +692,7 @@ class _PostPartidoTabState extends ConsumerState<PostPartidoTab> {
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
                 child: DropdownButtonFormField<String?>(
-                  key: ValueKey('podio-$i-${b.podio[i]}'),
+                  key: ValueKey('podio-${i}-${b.podio[i]}'),
                   value: b.podio[i],
                   isExpanded: true,
                   decoration: InputDecoration(
@@ -722,7 +721,7 @@ class _PostPartidoTabState extends ConsumerState<PostPartidoTab> {
           // ───── 3. Notas (solo quien jugó)
           if (asisto && !esPodio) ...[
           _Titulo(hagoActa ? '3' : '1', detallada ? 'Valora a tus compañeros' : 'Notas de tus compañeros', ayuda: Ayuda.notas),
-          Text(
+          Tx(
             detallada
                 ? 'Del 1 al 5 en cada aspecto (3 = normal).'
                 : 'Puntúa a todos del 1 al 5 (empiezan en 3, normal) y marca con la estrella a tu MVP.',
@@ -852,7 +851,7 @@ class _PostPartidoTabState extends ConsumerState<PostPartidoTab> {
                     icon: _enviando
                         ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
                         : const Icon(Icons.send),
-                    label: Text(_editando ? 'Guardar cambios' : 'Enviar'),
+                    label: Tx(_editando ? 'Guardar cambios' : 'Enviar'),
                   ),
                 ),
               ]),
@@ -981,7 +980,7 @@ class _BloqueEquipo extends StatelessWidget {
           if (noMeFije)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 6),
-              child: Text('No envías datos de este equipo: cuentan los del resto.',
+              child: Tx('No envías datos de este equipo: cuentan los del resto.',
                   style: Theme.of(context).textTheme.bodySmall),
             )
           else
@@ -1202,7 +1201,7 @@ class _TarjetaNota extends StatelessWidget {
                 if (v == 'novi') onSinValorar(!sinValorar);
               },
               itemBuilder: (_) => [
-                PopupMenuItem(value: 'novi', child: Text(sinValorar ? 'Sí le vi: valorar' : 'No le vi (no valorar)')),
+                PopupMenuItem(value: 'novi', child: Tx(sinValorar ? 'Sí le vi: valorar' : 'No le vi (no valorar)')),
               ],
             ),
           ]),
@@ -1244,7 +1243,7 @@ class _TarjetaNota extends StatelessWidget {
                   onPressed: onAbrir,
                   child: Text(destacados.isEmpty
                       ? (abierto ? 'Ocultar' : '+ Destacó en…')
-                      : 'Destacó en: ${destacados.map((d) => _nombresDestacado[d] ?? d).join(', ')}'),
+                      : trf('Destacó en: {a}', {'a': destacados.map((d) => tr(_nombresDestacado[d] ?? d)).join(', ')})),
                 ),
               ),
             if (avanzado && !detallada && abierto)

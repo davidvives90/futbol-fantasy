@@ -152,7 +152,7 @@ class _AjustesFantasyScreenState extends ConsumerState<AjustesFantasyScreen> {
     );
     if (elegido == null || !mounted) return;
     final ok = await ejecutar(context, () => FantasyRepo.abrirEncuesta(mi.liga.id, sujetoId: elegido.id),
-        ok: 'Mini-encuesta abierta para ${elegido.nombre}');
+        ok: trf('Mini-encuesta abierta para {a}', {'a': elegido.nombre}));
     if (ok) ref.invalidate(encuestasAbiertasProvider(mi.liga.id));
   }
 
@@ -246,7 +246,7 @@ class _AjustesFantasyScreenState extends ConsumerState<AjustesFantasyScreen> {
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
           title: const Tx('Multiplicador de invitados'),
-          subtitle: Text(_multActivo ? 'Los puntos del invitado alineado se multiplican' : 'Desactivado: el invitado puntúa como todos'),
+          subtitle: Tx(_multActivo ? 'Los puntos del invitado alineado se multiplican' : 'Desactivado: el invitado puntúa como todos'),
           value: _multActivo,
           onChanged: (v) => setState(() => _multActivo = v),
         ),
@@ -300,7 +300,7 @@ class _AjustesFantasyScreenState extends ConsumerState<AjustesFantasyScreen> {
                 padding: const EdgeInsets.only(bottom: 12),
                 child: TextFormField(
                   controller: _c[clave],
-                  decoration: InputDecoration(labelText: etiqueta, helperText: ayuda),
+                  decoration: InputDecoration(labelText: tr(etiqueta), helperText: tr(ayuda)),
                   keyboardType: const TextInputType.numberWithOptions(decimal: true),
                   inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'))],
                   validator: (v) => _validar(clave, v),
@@ -308,7 +308,7 @@ class _AjustesFantasyScreenState extends ConsumerState<AjustesFantasyScreen> {
               ),
           ]),
         ),
-        const Text('Los cambios de precio mínimo y máximo se aplican a partir de la siguiente jornada. '
+        const Tx('Los cambios de precio mínimo y máximo se aplican a partir de la siguiente jornada. '
             'Los bonus de cada rol se editan en Reglas de puntuación.',
             style: TextStyle(fontSize: 12)),
         const SizedBox(height: 12),
@@ -352,7 +352,7 @@ class _AjustesFantasyScreenState extends ConsumerState<AjustesFantasyScreen> {
           ],
         ),
         const Divider(height: 32),
-        Text('Empezar de cero', style: t.titleMedium),
+        Tx('Empezar de cero', style: t.titleMedium),
         const SizedBox(height: 4),
         const AyudaTexto('Vacía todas las plantillas, saldos, ofertas y cesiones. Cada mánager vuelve a empezar según el modo de '
             'inicio de la liga (reparto, mercado, subasta o draft) con el presupuesto inicial.', etiqueta: 'Qué hace'),
@@ -429,11 +429,11 @@ class _FilaEncuestaState extends ConsumerState<_FilaEncuesta> {
     final pct = (_completos == null || total == 0) ? null : _completos! / total;
     return Card(
       child: ListTile(
-        title: Text(e.esMini ? 'Mini-encuesta: ${widget.miembros[e.sujetoId]?.nombre ?? '…'}' : 'Encuesta general'),
+        title: Text(e.esMini ? trf('Mini-encuesta: {a}', {'a': widget.miembros[e.sujetoId]?.nombre ?? '…'}) : 'Encuesta general'),
         subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          if (e.creadaEn != null) Text('Abierta el ${fechaCorta(e.creadaEn!)}'),
+          if (e.creadaEn != null) Text(trf('Abierta el {a}', {'a': fechaCorta(e.creadaEn!)})),
           if (pct != null) ...[
-            Text('$_completos de $total mánagers (${(pct * 100).round()} %)'),
+            Text(trf('{a} de {b} mánagers ({c} %)', {'a': _completos, 'b': total, 'c': (pct * 100).round()})),
             const SizedBox(height: 4),
             LinearProgressIndicator(value: pct.clamp(0.0, 1.0)),
           ] else if (_sinDato)
@@ -442,9 +442,9 @@ class _FilaEncuestaState extends ConsumerState<_FilaEncuesta> {
         trailing: FilledButton.tonal(
           style: FilledButton.styleFrom(minimumSize: const Size(0, 40)),
           onPressed: () async {
-            final aviso = pct != null && pct < 0.6 ? ' Solo ha respondido el ${(pct * 100).round()} %.' : '';
+            final aviso = pct != null && pct < 0.6 ? ' ${trf('Solo ha respondido el {a} %.', {'a': (pct * 100).round()})}' : '';
             if (!await confirmar(context, 'Cerrar encuesta',
-                'Se calcularán las valoraciones${e.esMini ? '' : ', los precios iniciales y los presupuestos'}.$aviso',
+                tr(e.esMini ? 'Se calcularán las valoraciones.' : 'Se calcularán las valoraciones, los precios iniciales y los presupuestos.') + aviso,
                 accion: 'Cerrar')) {
               return;
             }

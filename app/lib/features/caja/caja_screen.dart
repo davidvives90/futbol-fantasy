@@ -472,7 +472,7 @@ class _Deudores extends ConsumerWidget {
                         if (!context.mounted) return;
                         await ejecutar(context, () async {
                           final n = await CajaRepo.recordarDeudas(mi.liga.id);
-                          if (context.mounted) mostrarOk(context, n == 1 ? 'Aviso enviado a 1 jugador' : 'Avisos enviados a $n jugadores');
+                          if (context.mounted) mostrarOk(context, n == 1 ? 'Aviso enviado a 1 jugador' : trf('Avisos enviados a {a} jugadores', {'a': n}));
                         });
                       },
                 icon: const Icon(Icons.notifications_active_outlined),
@@ -481,9 +481,7 @@ class _Deudores extends ConsumerWidget {
             ),
             Padding(
               padding: const EdgeInsets.all(16),
-              child: Text('Toca a un jugador para registrar un pago o un ajuste. '
-                  'Recordatorio automático: ${const {'nunca': 'desactivado', 'semanal': 'cada semana', 'mensual': 'cada mes', 'trimestral': 'cada trimestre'}[mi.liga.recordatorioDeudas] ?? mi.liga.recordatorioDeudas} '
-                  '(se cambia en Ajustes › Pagos).'),
+              child: Text(trf('Toca a un jugador para registrar un pago o un ajuste. Recordatorio automático: {a} (se cambia en Ajustes › Pagos).', {'a': tr(const {'nunca': 'desactivado', 'semanal': 'cada semana', 'mensual': 'cada mes', 'trimestral': 'cada trimestre'}[mi.liga.recordatorioDeudas] ?? mi.liga.recordatorioDeudas)})),
             ),
           ]),
         );

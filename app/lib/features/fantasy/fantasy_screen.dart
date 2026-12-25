@@ -91,7 +91,7 @@ class EncuestaPendienteCard extends ConsumerWidget {
       color: cs.tertiaryContainer,
       child: ListTile(
         leading: Icon(Icons.how_to_vote_outlined, color: cs.onTertiaryContainer),
-        title: Text(e.esMini ? 'Coloca a ${miembros[e.sujetoId]?.nombre ?? 'un jugador nuevo'}' : 'Valora a los jugadores de la liga',
+        title: Text(e.esMini ? trf('Coloca a {a}', {'a': miembros[e.sujetoId]?.nombre ?? tr('un jugador nuevo')}) : tr('Valora a los jugadores de la liga'),
             style: TextStyle(color: cs.onTertiaryContainer, fontWeight: FontWeight.w600)),
         subtitle: Text(
           tr(e.esMini

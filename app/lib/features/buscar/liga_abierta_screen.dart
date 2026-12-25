@@ -2,13 +2,50 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/idioma.dart';
-import '../../core/liga_activa.dart';
 import '../../core/theme.dart';
 import '../../core/ui.dart';
 import '../../core/utils.dart';
+import '../../data/models.dart';
 import '../../data/providers.dart';
 import '../../data/repos/buscar_repo.dart';
 import '../../data/repos/ligas_repo.dart';
+
+/// Pide la ciudad de la liga y la guarda (con [otros] cambios, si los hay). True si se ha guardado.
+/// Sin ciudad, una liga abierta no sale en «Buscar».
+Future<bool> pedirCiudadLiga(BuildContext context, WidgetRef ref, Liga liga, {Map<String, dynamic> otros = const {}}) async {
+  final c = TextEditingController(text: liga.ciudad ?? '');
+  final ciudad = await showDialog<String>(
+    context: context,
+    builder: (d) => StatefulBuilder(
+      builder: (d, set) => AlertDialog(
+        title: const Tx('¿En qué ciudad jugáis?'),
+        content: TextField(
+          controller: c,
+          autofocus: true,
+          textCapitalization: TextCapitalization.words,
+          onChanged: (_) => set(() {}),
+          decoration: InputDecoration(
+            labelText: tr('Ciudad'),
+            hintText: tr('Ej.: Barcelona'),
+            helperText: tr('Así os encuentra la gente en «Buscar»'),
+            helperMaxLines: 2,
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(d), child: const Tx('Cancelar')),
+          FilledButton(
+            onPressed: c.text.trim().length < 2 ? null : () => Navigator.pop(d, c.text.trim()),
+            child: const Tx('Guardar'),
+          ),
+        ],
+      ),
+    ),
+  );
+  if (ciudad == null || !context.mounted) return false;
+  final ok = await ejecutar(context, () => LigasRepo.actualizarLiga(liga.id, {'ciudad': ciudad, ...otros}));
+  if (ok) refrescarLigas(ref);
+  return ok;
+}
 
 /// 0106 (admin): liga abierta. Si lo está, sale en «Buscar» y la gente de tu ciudad puede pedir entrar
 /// (siempre como reserva). Para abrir solo un partido, se hace desde su convocatoria.
@@ -39,7 +76,11 @@ class LigaAbiertaScreen extends ConsumerWidget {
             child: ListTile(
               leading: const Icon(Icons.location_city_outlined),
               title: const Tx('Falta la ciudad de la liga'),
-              subtitle: const Tx('Ponla en Ajustes › Día, hora y campo: se busca por ciudad'),
+              subtitle: Tx(l.publica
+                  ? 'Está abierta, pero sin ciudad no sale en «Buscar». Toca para ponerla.'
+                  : 'Hace falta para abrirla: se busca por ciudad. Toca para ponerla.'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => pedirCiudadLiga(context, ref, l),
             ),
           ),
         const SizedBox(height: 12),
@@ -50,7 +91,10 @@ class LigaAbiertaScreen extends ConsumerWidget {
               title: const Tx('Liga abierta'),
               subtitle: const Tx('Sale en «Buscar» y se puede pedir entrar'),
               value: l.publica,
-              onChanged: sinCiudad ? null : (v) => cambiar({'visibilidad': v ? 'publica' : 'privada'}),
+              // Para abrirla hace falta la ciudad: si no está, se pide aquí mismo
+              onChanged: (v) => v && sinCiudad
+                  ? pedirCiudadLiga(context, ref, l, otros: {'visibilidad': 'publica'})
+                  : cambiar({'visibilidad': v ? 'publica' : 'privada'}),
             ),
             SwitchListTile(
               title: const Tx('El admin aprueba a cada uno'),

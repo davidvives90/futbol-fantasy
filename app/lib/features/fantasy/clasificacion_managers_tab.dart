@@ -206,7 +206,7 @@ class _DetalleManager extends ConsumerWidget {
                     ),
                 ];
           return ListView(controller: scroll, padding: const EdgeInsets.all(16), children: [
-            Text(miembros[managerId]?.nombre ?? 'Mánager', style: t.titleLarge),
+            Text(miembros[managerId]?.nombre ?? tr('Mánager'), style: t.titleLarge),
             const SizedBox(height: 12),
             Tx('Plantilla', style: t.titleMedium),
             if (d.plantilla.isEmpty) const Tx('Sin jugadores.'),
@@ -216,7 +216,7 @@ class _DetalleManager extends ConsumerWidget {
                 contentPadding: EdgeInsets.zero,
                 leading: AvatarMiembro(miembros[f.jugadorId], radio: 16),
                 title: Text(miembros[f.jugadorId]?.nombre ?? '…'),
-                subtitle: Text('Cláusula ${millones(_clausula(f.clausula, precio[f.jugadorId]))}'),
+                subtitle: Text(trf('Cláusula {a}', {'a': millones(_clausula(f.clausula, precio[f.jugadorId]))})),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () {
                   final router = GoRouter.of(context);
@@ -228,7 +228,7 @@ class _DetalleManager extends ConsumerWidget {
             Text(
               d.ultima == null
                   ? 'Sin jornadas liquidadas'
-                  : 'Última jornada: ${DesgloseManager.fmt(d.ultima!.puntos)} puntos',
+                  : trf('Última jornada: {a} puntos', {'a': DesgloseManager.fmt(d.ultima!.puntos)}),
               style: t.titleMedium,
             ),
             const SizedBox(height: 4),

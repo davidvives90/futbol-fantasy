@@ -92,14 +92,14 @@ class _Reglas extends ConsumerWidget {
         return ListView(children: [
           const Padding(
             padding: EdgeInsets.fromLTRB(16, 16, 16, 4),
-            child: Text('Puntos del partido real: iguales para todos, sin importar la posición '
+            child: Tx('Puntos del partido real: iguales para todos, sin importar la posición '
                 '(en la liga se rota en la portería).'),
           ),
           for (final r in partido) fila(r),
           const Divider(height: 24),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
-            child: Text(bonusRoles
+            child: Tx(bonusRoles
                 ? 'Bonus de rol en la alineación Fantasy: solo los suma el mánager que pone a ese jugador en ese rol.'
                 : 'Bonus de rol desactivados en Ajustes Fantasy: el rol de la alineación es solo estético.'),
           ),
@@ -160,7 +160,7 @@ class _Aspectos extends ConsumerWidget {
           const Divider(),
           const Padding(
             padding: EdgeInsets.fromLTRB(16, 8, 16, 8),
-            child: Text('Aspectos: en modo rápido son los chips de «Destacó en…»; en modo detallado se puntúan '
+            child: Tx('Aspectos: en modo rápido son los chips de «Destacó en…»; en modo detallado se puntúan '
                 'del 1 al 5. Se aplican a todos los jugadores por igual, porque no hay posiciones fijas.'),
           ),
           for (final a in lista.where((a) => a.clave != 'general'))

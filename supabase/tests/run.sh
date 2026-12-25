@@ -123,3 +123,4 @@ PGOPTIONS="" aplicar tests/escenario_0116.sql
 PGOPTIONS="" aplicar tests/escenario_0117.sql
 PGOPTIONS="" aplicar tests/escenario_0118.sql
 PGOPTIONS="" aplicar tests/escenario_0119.sql
+PGOPTIONS="" aplicar tests/escenario_0120.sql

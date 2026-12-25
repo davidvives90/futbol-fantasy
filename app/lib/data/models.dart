@@ -1,3 +1,4 @@
+import 'package:intl/intl.dart';
 import 'package:flutter/material.dart';
 // Los valores de los enums coinciden con los de Postgres (snake_case).
 // ignore_for_file: constant_identifier_names
@@ -387,7 +388,7 @@ class Liga {
   final bool publica, requiereAprobacion, puntuarPorPosicion;
 
   String get formato =>
-      esFutbol ? 'Fútbol $jugadoresPorEquipo · $numEquipos equipos' : '$jugadoresPorEquipo × $jugadoresPorEquipo · $numEquipos equipos';
+      esFutbol ? trf('Fútbol {a} · {b} equipos', {'a': jugadoresPorEquipo, 'b': numEquipos}) : trf('{a} × {a} · {b} equipos', {'a': jugadoresPorEquipo, 'b': numEquipos});
 
   factory Liga.fromMap(Map<String, dynamic> m) {
     final jpe = toInt(m['jugadores_por_equipo'], 5);
@@ -906,8 +907,12 @@ class Temporada {
       );
 }
 
-const nombresDiasCortos = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
-const nombresDias = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábados', 'domingos'];
+/// Días de lunes a domingo en el idioma elegido: la inicial y el nombre (en español, «los sábados»).
+List<String> get nombresDiasCortos => idiomaActual == 'es' ? const ['L', 'M', 'X', 'J', 'V', 'S', 'D'] : _dias('EEEEE');
+List<String> get nombresDias =>
+    idiomaActual == 'es' ? const ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábados', 'domingos'] : _dias('EEEE');
+List<String> _dias(String formato) =>
+    [for (var d = 1; d <= 7; d++) DateFormat(formato, idiomaActual).format(DateTime(2024, 1, d))]; // el 1-1-2024 fue lunes
 
 class Encuentro {
   Encuentro({
@@ -1207,7 +1212,7 @@ const nombresReglas = <String, String>{
 bool reglaObsoleta(String clave) =>
     clave.startsWith('gol_') || clave.startsWith('porteria_cero_') || clave == 'goles_encajados_3';
 
-String nombreRegla(String clave) => nombresReglas[clave] ?? clave;
+String nombreRegla(String clave) => tr(nombresReglas[clave] ?? clave);
 
 /// Nombres por defecto de los aspectos de valoración.
 const nombresAspectos = <String, String>{

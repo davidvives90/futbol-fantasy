@@ -85,8 +85,8 @@ Future<void> anadirAlCalendario(BuildContext context, Partido p, Liga l) async {
     builder: (ctx) => SafeArea(
       child: Column(mainAxisSize: MainAxisSize.min, children: [
         ListTile(
-          title: Text('Partido del ${fechaHora(p.fechaHora)}'),
-          subtitle: Text('Con aviso 2 horas antes${p.horaConfirmada ? '' : ' · la hora aún no está confirmada'}'),
+          title: Text(trf('Partido del {a}', {'a': fechaHora(p.fechaHora)})),
+          subtitle: Tx(p.horaConfirmada ? 'Con aviso 2 horas antes' : 'Con aviso 2 horas antes · la hora aún no está confirmada'),
         ),
         if (CalendarioMovil.disponible)
           ListTile(
@@ -132,7 +132,7 @@ Future<void> exportarProximos(BuildContext context, List<Partido> todos, Liga l)
     return;
   }
   await _compartirIcs(context, icsDePartidos(proximos, l), 'partidos.ics');
-  if (context.mounted) mostrarOk(context, '${proximos.length} partidos listos para tu calendario');
+  if (context.mounted) mostrarOk(context, trf('{a} partidos listos para tu calendario', {'a': proximos.length}));
 }
 
 /// Calendario suscrito: el móvil lo consulta solo cada pocas horas y recoge partidos nuevos, cambios de hora y cancelaciones.

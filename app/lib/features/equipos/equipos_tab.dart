@@ -223,7 +223,7 @@ class _EquiposTabState extends ConsumerState<EquiposTab> {
     }
 
     if (conf.length < _k * 2) {
-      return Vacio('Hacen falta al menos ${_k * 2} confirmados para hacer equipos (hay ${conf.length}).',
+      return Vacio(trf('Hacen falta al menos {a} confirmados para hacer equipos (hay {b}).', {'a': _k * 2, 'b': conf.length}),
           icono: Icons.group_off);
     }
 
@@ -660,7 +660,7 @@ class _TarjetaEquipo extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Row(children: [
               EtiquetaEquipo(numero, estilo: Theme.of(context).textTheme.titleMedium),
-              Text('  ·  ${jugadores.length} jugadores', style: Theme.of(context).textTheme.bodyMedium),
+              Text(trf('  ·  {a} jugadores', {'a': jugadores.length}), style: Theme.of(context).textTheme.bodyMedium),
             ]),
           ),
           for (final j in ordenados)
@@ -689,7 +689,7 @@ class _TarjetaEquipo extends StatelessWidget {
                       final destino = await showDialog<int>(
                         context: context,
                         builder: (c) => SimpleDialog(
-                          title: Text('Mover a ${j.nombre}'),
+                          title: Text(trf('Mover a {a}', {'a': j.nombre})),
                           children: [
                             for (var e = 0; e < numEquipos; e++)
                               if (e != numero - 1)

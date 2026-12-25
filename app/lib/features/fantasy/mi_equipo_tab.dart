@@ -97,7 +97,7 @@ class MiEquipoTab extends ConsumerWidget {
         Padding(
           padding: const EdgeInsets.fromLTRB(4, 16, 4, 4),
           child: Row(children: [
-            Text('Plantilla (${propias.length}/${params.maxPlantilla})', style: t.titleMedium),
+            Text(trf('Plantilla ({a}/{b})', {'a': propias.length, 'b': params.maxPlantilla}), style: t.titleMedium),
             const Spacer(),
             PopupMenuButton<(String, String)>(
               tooltip: tr('Ayuda del Fantasy'),
@@ -145,7 +145,7 @@ class MiEquipoTab extends ConsumerWidget {
         if (recibida.isNotEmpty) ...[
           Padding(
             padding: const EdgeInsets.fromLTRB(4, 16, 4, 4),
-            child: Text('Cedido a ti esta jornada (plaza extra)', style: t.titleMedium),
+            child: Tx('Cedido a ti esta jornada (plaza extra)', style: t.titleMedium),
           ),
           for (final j in recibida)
             Card(
