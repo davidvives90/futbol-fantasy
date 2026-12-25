@@ -10,3 +10,12 @@ begin
   return v;
 end $$;
 grant execute on function t_equipo(text, text) to authenticated;
+-- Un jugador sin móvil en la liga de ese equipo. Devuelve su id de miembro.
+create or replace function t_jugador(p_equipo uuid, p_nombre text) returns uuid language plpgsql security definer set search_path = public as $$
+declare v uuid;
+begin
+  insert into miembros (liga_id, nombre_provisional, estado) select liga_id, p_nombre, 'pendiente_registro' from torneo_equipos where id = p_equipo
+  returning id into v;
+  return v;
+end $$;
+grant execute on function t_jugador(uuid, text) to authenticated;

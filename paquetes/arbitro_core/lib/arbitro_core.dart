@@ -153,11 +153,7 @@ class DatosArbitro {
   final List<JugadorArbitro> jugadores;
 
   List<JugadorArbitro> de(int equipo) => jugadores.where((j) => j.equipo == equipo).toList();
-  JugadorArbitro? jugador(String? id) => id == null
-      ? null
-      : jugadores.where((j) => j.id == id).firstOrNull ??
-          // Torneo: alguien que no está en la liga se escribe a mano y su id es «n:Nombre»
-          (id.startsWith('n:') ? JugadorArbitro(id, id.substring(2), null, 0) : null);
+  JugadorArbitro? jugador(String? id) => id == null ? null : jugadores.where((j) => j.id == id).firstOrNull;
   EquipoArbitro equipo(int n) => equipos[n] ?? EquipoArbitro(n, 'Equipo $n', 0xFF607D8B);
 
   static int _color(String? hex, int n) {

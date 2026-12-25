@@ -29,6 +29,8 @@ select id as p1, (local = :'eq') as l1 from torneo_partidos where torneo_id = :'
 select id as p2 from torneo_partidos where torneo_id = :'tor' and :'eq' in (local, visitante) order by fecha_hora offset 1 limit 1 \gset
 select id as p3 from torneo_partidos where torneo_id = :'tor' and :'eq' in (local, visitante) order by fecha_hora offset 2 limit 1 \gset
 select case when :'l1' then 1 else 2 end as mi, case when :'l1' then 2 else 1 end as otro \gset
+select case when :'l1' then visitante else local end as rival from torneo_partidos where id = :'p1' \gset
+select t_jugador(:'rival', 'Joan Pi') as joan, t_jugador(:'rival', 'Oriol') as oriol \gset
 -- Árbitro del torneo: ve el partido en el reloj y sus datos
 select set_config('request.jwt.claim.sub', :'arb', false);
 set role authenticated;
@@ -46,11 +48,11 @@ select arbitro_anotar(:'p1', jsonb_build_array(
   jsonb_build_object('id', gen_random_uuid(), 'n', 1, 'equipo', :mi, 'tipo', 'gol', 'autor_id', :'jum', 'minuto', 3),
   jsonb_build_object('id', gen_random_uuid(), 'n', 1, 'equipo', :mi, 'tipo', 'gol', 'autor_id', :'jum', 'minuto', 9),
   jsonb_build_object('id', '00000000-0000-4000-8000-000000000113', 'n', 1, 'equipo', :mi, 'tipo', 'gol', 'autor_id', null),
-  jsonb_build_object('id', gen_random_uuid(), 'n', 1, 'equipo', :otro, 'tipo', 'gol', 'autor_id', 'n:Joan Pi', 'asistente_id', 'n:Oriol'),
-  jsonb_build_object('id', gen_random_uuid(), 'n', 1, 'equipo', :mi, 'tipo', 'autogol', 'autor_id', 'n:Oriol'),
+  jsonb_build_object('id', gen_random_uuid(), 'n', 1, 'equipo', :otro, 'tipo', 'gol', 'autor_id', :'joan', 'asistente_id', :'oriol'),
+  jsonb_build_object('id', gen_random_uuid(), 'n', 1, 'equipo', :mi, 'tipo', 'autogol', 'autor_id', :'oriol'),
   jsonb_build_object('id', gen_random_uuid(), 'n', 1, 'equipo', :mi, 'tipo', 'jugada', 'jugada', '_roja', 'autor_id', :'jum'),
-  jsonb_build_object('id', gen_random_uuid(), 'n', 1, 'equipo', :otro, 'tipo', 'jugada', 'jugada', '_portero', 'autor_id', 'n:Oriol'),
-  jsonb_build_object('id', gen_random_uuid(), 'n', 1, 'equipo', :otro, 'tipo', 'jugada', 'jugada', '_mvp', 'autor_id', 'n:Joan Pi')));
+  jsonb_build_object('id', gen_random_uuid(), 'n', 1, 'equipo', :otro, 'tipo', 'jugada', 'jugada', '_portero', 'autor_id', :'oriol'),
+  jsonb_build_object('id', gen_random_uuid(), 'n', 1, 'equipo', :otro, 'tipo', 'jugada', 'jugada', '_mvp', 'autor_id', :'joan')));
 select arbitro_anotar(:'p1', '[{"id":"00000000-0000-4000-8000-000000000113","borrado":true}]');
 select t_debe_fallar(format('select arbitro_anotar(%L, %L)', :'p1', jsonb_build_array(jsonb_build_object('id', gen_random_uuid(), 'n', 1, 'equipo', :otro, 'tipo', 'gol', 'autor_id', :'jum'))), 'un jugador no marca con el otro equipo');
 select t_check((arbitro_enviar(:'p1') -> 'resultados' -> 0 ->> (case when :mi = 1 then 'goles_local' else 'goles_visitante' end))::int = 3, 'dos goles y un autogol del rival (el borrado no cuenta)');
@@ -85,10 +87,11 @@ set role authenticated;
 select t_equipo(:'cv', 'V1'); select t_equipo(:'cv', 'V2');
 select torneo_generar_playoffs(:'vo', 1::smallint, false, false, now() - interval '1 hour', null);
 reset role;
-select id as pv from torneo_partidos where torneo_id = :'vo' \gset
+select id as pv, local as pvl from torneo_partidos where torneo_id = :'vo' \gset
+select t_jugador(:'pvl', 'Clara') as clara \gset
 set role authenticated;
 select t_check((arbitro_datos(:'pv') ->> 'decide')::boolean, 'la final decide');
-select arbitro_anotar(:'pv', (select jsonb_agg(jsonb_build_object('id', gen_random_uuid(), 'n', 1, 'equipo', 1, 'tipo', case when g <= 2 then 'set' else 'jugada' end, 'jugada', case when g > 2 then 'ace' end, 'autor_id', case when g > 2 then 'n:Clara' end)) from generate_series(1, 5) g));
+select arbitro_anotar(:'pv', (select jsonb_agg(jsonb_build_object('id', gen_random_uuid(), 'n', 1, 'equipo', 1, 'tipo', case when g <= 2 then 'set' else 'jugada' end, 'jugada', case when g > 2 then 'ace' end, 'autor_id', case when g > 2 then :'clara' end)) from generate_series(1, 5) g));
 select arbitro_enviar(:'pv');
 reset role;
 select t_check((select goles_local = 2 and goles_visitante = 0 from torneo_partidos where id = :'pv'), 'el marcador son los sets');

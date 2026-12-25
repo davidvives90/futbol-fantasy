@@ -25,15 +25,6 @@ class QuienJuegaScreen extends ConsumerStatefulWidget {
 class _QuienJuegaScreenState extends ConsumerState<QuienJuegaScreen> {
   List<Map<String, dynamic>>? _equipos;
   final Set<(int, String)> _van = {};
-  final _nuevo = {1: TextEditingController(), 2: TextEditingController()};
-
-  @override
-  void dispose() {
-    for (final c in _nuevo.values) {
-      c.dispose();
-    }
-    super.dispose();
-  }
 
   List<Map<String, dynamic>> _l(Object? x) => [for (final e in (x as List? ?? const [])) Map<String, dynamic>.from(e as Map)];
 
@@ -46,24 +37,6 @@ class _QuienJuegaScreenState extends ConsumerState<QuienJuegaScreen> {
         if (j['juega'] == true) _van.add(((e['n'] as num).toInt(), j['id'] as String));
       }
     }
-  }
-
-  void _anadir(Map<String, dynamic> e) {
-    final n = (e['n'] as num).toInt();
-    final nombre = _nuevo[n]!.text.trim();
-    if (nombre.isEmpty) return;
-    final baja = nombre.toLowerCase();
-    if ((e['sancionados'] as List? ?? const []).any((s) => '$s'.toLowerCase() == baja)) {
-      mostrarError(context, trf('{n} está sancionado y no puede jugar', {'n': nombre}));
-      return;
-    }
-    final lista = e['jugadores'] as List<Map<String, dynamic>>;
-    final ya = lista.where((j) => (j['nombre'] as String).toLowerCase() == baja).firstOrNull;
-    setState(() {
-      if (ya == null) lista.add({'id': 'n:$nombre', 'nombre': nombre});
-      _van.add((n, (ya?['id'] as String?) ?? 'n:$nombre'));
-      _nuevo[n]!.clear();
-    });
   }
 
   @override
@@ -100,25 +73,14 @@ class _QuienJuegaScreenState extends ConsumerState<QuienJuegaScreen> {
                 value: _van.contains((n, j['id'])),
                 onChanged: (v) => setState(() => v == true ? _van.add((n, j['id'] as String)) : _van.remove((n, j['id'] as String))),
                 title: Text(j['nombre'] as String, style: t.bodyLarge),
-                subtitle: '${j['id']}'.startsWith('n:')
-                    ? null
-                    : Text(tr(j['va'] == true ? 'Ha dicho que va' : (j['va'] == false ? 'Ha dicho que no va' : 'Sin contestar')),
+                subtitle: Text(tr(j['va'] == true ? 'Ha dicho que va' : (j['va'] == false ? 'Ha dicho que no va' : 'Sin contestar')),
                         style: t.bodySmall?.copyWith(color: j['va'] == true ? colores.exito : cs.onSurfaceVariant)),
               ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 4, 4, 0),
-              child: Row(children: [
-                Expanded(
-                  child: TextField(
-                    controller: _nuevo[n],
-                    textCapitalization: TextCapitalization.words,
-                    decoration: InputDecoration(hintText: tr('Otro jugador (nombre)'), isDense: true),
-                    onSubmitted: (_) => _anadir(e),
-                  ),
-                ),
-                IconButton(tooltip: tr('Añadir'), icon: const Icon(Icons.person_add_alt), onPressed: () => _anadir(e)),
-              ]),
-            ),
+            if (jugadores.isEmpty)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+                child: Text(tr('Su liga no tiene jugadores disponibles'), style: t.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
+              ),
             if (sancionados.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
@@ -156,7 +118,7 @@ class _QuienJuegaScreenState extends ConsumerState<QuienJuegaScreen> {
               ? ErrorVista(datos.error!, onRetry: () => ref.invalidate(convocadosTorneoProvider(widget.partidoId)))
               : const Cargando()
           : ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 24), children: [
-              Text(tr('Están marcados los que han dicho que van. En el acta solo saldrán los de esta lista.'),
+              Text(tr('Están marcados los que han dicho que van. En el acta solo saldrán los de esta lista. Si falta alguien, su administrador tiene que añadirlo antes a la liga.'),
                   style: t.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),
               const SizedBox(height: 8),
               for (final e in _equipos!) equipo(e),

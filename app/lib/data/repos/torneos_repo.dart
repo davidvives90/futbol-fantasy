@@ -90,7 +90,14 @@ class TorneosRepo {
   static Future<List<Map<String, dynamic>>> partidosDeLiga(String ligaId) async =>
       _l(await sb.rpc('partidos_torneo_liga', params: {'p_liga': ligaId}));
 
-  static Future<void> cuotaACaja(String equipoId) => sb.rpc('torneo_cuota_a_caja', params: {'p_equipo': equipoId});
+  // 0116: la organización lleva lo que ha pagado cada equipo; cada equipo, su reparto
+  static Future<void> pagoEquipo(String equipoId, double importe) =>
+      sb.rpc('torneo_equipo_pago', params: {'p_equipo': equipoId, 'p_importe': importe});
+  static Future<Map<String, dynamic>> cuentasEquipo(String equipoId, {String? metodo, List<String>? miembros}) async =>
+      _m(await sb.rpc('torneo_cuentas_equipo', params: {'p_equipo': equipoId, 'p_metodo': metodo, 'p_miembros': miembros}));
+  static Future<void> repartoAplicar(String equipoId, String metodo, {List<String>? miembros, Map<String, double>? manual}) =>
+      sb.rpc('torneo_reparto_aplicar', params: {'p_equipo': equipoId, 'p_metodo': metodo, 'p_miembros': miembros, 'p_manual': manual});
+  static Future<void> repartoQuitar(String equipoId) => sb.rpc('torneo_reparto_quitar', params: {'p_equipo': equipoId});
 
   static Future<Map<String, dynamic>> fantasy(String torneoId) async => _m(await sb.rpc('torneo_fantasy', params: {'p_torneo': torneoId}));
 
@@ -122,9 +129,6 @@ class TorneosRepo {
       _m(await sb.rpc('torneo_convocados_ver', params: {'p_partido': partidoId}));
   static Future<void> guardarConvocados(String partidoId, List<Map<String, dynamic>> lista) =>
       sb.rpc('torneo_convocados_guardar', params: {'p_partido': partidoId, 'p_lista': lista});
-
-  static Future<void> guardarGoles(String partidoId, String equipoId, List<Map<String, dynamic>> filas) =>
-      sb.rpc('torneo_guardar_goles', params: {'p_partido': partidoId, 'p_equipo': equipoId, 'p_filas': filas});
 
   static Future<List<Map<String, dynamic>>> jugadores(String torneoId) async =>
       _l(await sb.rpc('torneo_jugadores', params: {'p_torneo': torneoId}));

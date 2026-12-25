@@ -13,12 +13,12 @@ select p.id as otro from perfiles p where p.id not in (:'ad', :'org')
 
 select set_config('request.jwt.claim.sub', :'org', false);
 set role authenticated;
-select crear_torneo('{"nombre":"Copa test","vueltas":1,"divisiones":[{"nombre":"Primera","bajan":1},{"nombre":"Segunda","suben":1}]}') as tor \gset
+select crear_torneo('{"nombre":"Copa test","vueltas":1,"cuota_equipo":50,"divisiones":[{"nombre":"Primera","bajan":1},{"nombre":"Segunda","suben":1}]}') as tor \gset
 reset role;
 select codigo as cod from torneos where id = :'tor' \gset
 set role authenticated;
 select t_debe_fallar('select * from torneos', 'las tablas no se leen directamente');
--- El organizador mete 4 equipos sueltos (quedan inscritos directamente)
+-- El organizador mete 4 equipos (quedan inscritos directamente)
 select t_equipo(:'cod', 'Equipo A') as ea \gset
 select t_equipo(:'cod', 'Equipo B') as eb \gset
 select t_equipo(:'cod', 'Equipo C') as ec \gset

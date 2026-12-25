@@ -21,11 +21,7 @@ set role authenticated;
 select inscribir_equipo(:'cod', null, :'li') as eq \gset
 select t_equipo(:'cod', 'Rivales') as ri \gset
 select torneo_generar_calendario(:'tor', current_date + 1, null, null);
--- La cuota a la caja, una vez
-select torneo_cuota_a_caja(:'eq');
-select t_debe_fallar(format('select torneo_cuota_a_caja(%L)', :'eq'), 'la cuota no se apunta dos veces');
 reset role;
-select t_check(exists (select 1 from caja_extras where liga_id = :'li' and concepto = 'Inscripción Copa Fantasy' and importe = 120), 'gasto en la caja');
 -- El jugador ve el partido en su liga y responde
 select set_config('request.jwt.claim.sub', :'ju', false);
 set role authenticated;

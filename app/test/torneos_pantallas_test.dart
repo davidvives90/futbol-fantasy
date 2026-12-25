@@ -22,6 +22,7 @@ import 'package:futbol_fantasy/features/torneos/torneos_screen.dart';
 import 'package:futbol_fantasy/features/torneos/torneo_en_liga.dart';
 import 'package:futbol_fantasy/data/repos/torneos_repo.dart';
 import 'package:futbol_fantasy/features/torneos/acta_torneo.dart';
+import 'package:futbol_fantasy/features/torneos/cuentas_torneo.dart';
 import 'package:futbol_fantasy/features/torneos/torneo_personas.dart';
 import 'package:futbol_fantasy/features/torneos/torneo_publico_screen.dart';
 import 'package:futbol_fantasy/features/torneos/torneo_screen.dart';
@@ -58,7 +59,7 @@ Map<String, dynamic> _torneo(String deporte) => {
         for (final (i, n) in _nombres.indexed)
           {
             'id': 'e$i', 'nombre': n, 'division_id': i < 4 ? 'd1' : 'd2', 'liga_id': 'l$i', 'estado': 'inscrito',
-            'pagado': i.isEven, 'jugadores': 12, 'delegado_yo': i == 0, 'mio': i == 0, 'juego': i == 0, 'delegado': 'David',
+            'pagado': i.isEven, 'pagado_importe': i.isEven ? 120 : (i == 1 ? 60 : 0), 'jugadores': 12, 'delegado_yo': i == 0, 'mio': i == 0, 'juego': i == 0, 'delegado': 'David',
           },
       ],
       'partidos': [
@@ -184,7 +185,7 @@ final _convocados = {
     {
       'n': 2, 'nombre': 'Los Galácticos de Poblenou', 'de_liga': true,
       'jugadores': [
-        {'id': 'n:Marc', 'nombre': 'Marc', 'dorsal': null, 'va': null, 'juega': true},
+        {'id': 'm', 'nombre': 'Marc', 'dorsal': null, 'va': null, 'juega': true},
       ],
       'sancionados': [],
     },
@@ -192,6 +193,15 @@ final _convocados = {
 };
 String _deporteArbitro = 'futbol';
 Map<String, dynamic> _info = {};
+Map<String, dynamic> _cuentas = {};
+Map<String, dynamic> _cuentasDe(String metodo, Map<String, num> importes, {bool admin = true, bool guardado = false}) => {
+      'torneo': 'Copa de Primavera de Barcelona', 'equipo': 'Partit de dilluns', 'cuota': 80, 'pagado_importe': 40, 'pagado': false,
+      'admin': admin, 'metodo': metodo, 'guardado': guardado, 'aplicado_en': guardado ? '2026-12-20T10:00:00Z' : null, 'partidos': 6, 'jugados': 2,
+      'jugadores': [
+        for (final (i, e) in importes.entries.indexed)
+          {'miembro_id': 'j$i', 'nombre': e.key, 'fijo': i.isEven, 'partidos': i, 'importe': e.value, 'ya': guardado ? e.value : 0, 'yo': i == 0},
+      ],
+    };
 final _llamadas = <(String, Map<String, dynamic>)>[];
 late SharedPreferences _prefs;
 
@@ -272,7 +282,7 @@ void main() {
         httpClient: MockClient((p) async {
           final f = p.url.pathSegments.last;
           _llamadas.add((f, p.body.isEmpty ? <String, dynamic>{} : (jsonDecode(p.body) as Map).cast<String, dynamic>()));
-          final r = switch (f) { 'arbitro_datos' => _arbitro(_deporteArbitro), 'arbitro_anotar' => 1, 'torneo_info' => _info, 'inscribir_equipo' => 'e9', _ => <String, dynamic>{} };
+          final r = switch (f) { 'arbitro_datos' => _arbitro(_deporteArbitro), 'arbitro_anotar' => 1, 'torneo_info' => _info, 'inscribir_equipo' => 'e9', 'torneo_cuentas_equipo' => _cuentas, _ => <String, dynamic>{} };
           return http.Response.bytes(utf8.encode(jsonEncode(r)), 200, headers: {'content-type': 'application/json; charset=utf-8'}, request: p);
         }),
         url: 'http://localhost',
@@ -330,20 +340,12 @@ void main() {
       expect(find.widgetWithText(CheckboxListTile, 'Oriol'), findsNothing);
       await _foto(t, '${deporte}_9_quien_juega');
       await t.tap(find.text('Jordi'));
-      // Un sancionado, ni escribiéndolo
-      final campo = find.byType(TextField).first;
-      await t.ensureVisible(campo);
-      await t.enterText(campo, 'oriol');
-      await t.testTextInput.receiveAction(TextInputAction.done);
-      await t.pumpAndSettle();
-      expect(find.textContaining('está sancionado'), findsOneWidget);
-      await t.enterText(campo, 'Nuevo');
-      await t.testTextInput.receiveAction(TextInputAction.done);
-      await t.pumpAndSettle();
+      // 0116: no se escriben nombres a mano
+      expect(find.byType(TextField), findsNothing);
       await t.tap(find.text('Confirmar quién juega'));
       await t.pumpAndSettle();
       final lista = _llamadas.where((x) => x.$1 == 'torneo_convocados_guardar').single.$2['p_lista'] as List;
-      expect(lista.map((x) => x['id']).toSet(), {'a', 'c', 'n:Nuevo', 'n:Marc'});
+      expect(lista.map((x) => x['id']).toSet(), {'a', 'c', 'm'});
       await t.pumpWidget(const SizedBox());
     });
 
@@ -402,13 +404,12 @@ void main() {
       await toca(find.textContaining('Marc Rodríguez').last);
       expect(find.textContaining('Marc Rodríguez'), findsWidgets);
       await _foto(t, '${deporte}_d_arbitro');
-      // Un sancionado escrito a mano no se admite
+      // 0116: solo los de la liga, sin escribir nombres
       await toca(find.widgetWithText(ActionChip, deporte == 'futbol' ? 'Amarilla' : 'Rebote'));
       expect(find.textContaining('Marc Rodríguez de la Fuente ·'), findsNothing);
-      await toca(find.text('Otro jugador (nombre) · Partit de dilluns'));
-      await t.enterText(find.byType(TextField).last, 'oriol');
-      await toca(find.text('Aceptar'));
-      expect(find.textContaining('está sancionado'), findsOneWidget);
+      expect(find.textContaining('Otro jugador'), findsNothing);
+      await t.tapAt(const Offset(180, 8));
+      await t.pumpAndSettle();
       // Terminar: el acta única, ya rellena; decide y va 0-0 → desempate
       await toca(find.text('Terminar y repasar el acta'));
       expect(find.text('Acta del partido'), findsOneWidget);
@@ -441,6 +442,73 @@ void main() {
     await _abrir(t, 'futbol', const Scaffold(body: Column(children: [SizedBox(height: 100), AvisoSancionado(motivo: 'roja', pendientes: 1)])));
     await _foto(t, 'sancionado');
     expect(find.text('Estás sancionado: no juegas este partido'), findsOneWidget);
+  });
+
+  // 0116: la organización, por equipos; cada equipo, su reparto
+  testWidgets('cuentas del torneo por equipos', (t) async {
+    await _abrir(t, 'futbol', const CuentasTorneoScreen(torneoId: 't1'));
+    await _foto(t, 'cuentas_organizacion');
+    _llamadas.clear();
+    await t.tap(find.text(_nombres[1]));
+    await t.pumpAndSettle();
+    await _foto(t, 'cuentas_pago');
+    await t.enterText(find.byType(TextField), '500');
+    await t.tap(find.text('Guardar'));
+    await t.pumpAndSettle();
+    expect(find.textContaining('Pon un importe entre'), findsOneWidget);
+    await t.tap(find.text('Ha pagado todo'));
+    await t.pumpAndSettle();
+    expect(_llamadas.where((x) => x.$1 == 'torneo_equipo_pago').single.$2['p_importe'], 120);
+    await t.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('cuentas del equipo: el admin elige el reparto', (t) async {
+    _cuentas = _cuentasDe('iguales', {'Bartomeu Casadevall i Puigdomènech': 20, 'Jordi': 20, 'Pau': 20, 'Tià': 20});
+    await _abrir(t, 'futbol', const CuentasEquipoScreen(equipoId: 'e0'));
+    await _foto(t, 'cuentas_equipo_iguales');
+    expect(find.text('Pasar a las cuentas'), findsOneWidget);
+    _llamadas.clear();
+    await t.ensureVisible(find.text('Pau'));
+    await t.tap(find.text('Pau'));
+    await t.pumpAndSettle();
+    expect((_llamadas.last.$2['p_miembros'] as List).length, 3);
+    _cuentas = _cuentasDe('partidos', {'Bartomeu Casadevall i Puigdomènech': 6.67, 'Jordi': 10, 'Pau': 5, 'Tià': 5});
+    await t.ensureVisible(find.text('Por partido'));
+    await t.tap(find.text('Por partido'));
+    await t.pumpAndSettle();
+    expect(find.textContaining('de los partidos sin jugar'), findsOneWidget);
+    await _foto(t, 'cuentas_equipo_partidos');
+    await t.ensureVisible(find.text('A mano'));
+    await t.tap(find.text('A mano'));
+    await t.pumpAndSettle();
+    expect(find.textContaining('Por repartir'), findsOneWidget);
+    // Sin cuadrar no se puede pasar a las cuentas
+    expect(t.widget<FilledButton>(find.widgetWithText(FilledButton, 'Pasar a las cuentas')).onPressed, isNull);
+    final campos = find.byType(TextField);
+    for (final (i, v) in ['30', '20,5', '29,5', ''].indexed) {
+      await t.ensureVisible(campos.at(i));
+      await t.enterText(campos.at(i), v);
+    }
+    await t.pumpAndSettle();
+    expect(find.textContaining('cuadra'), findsOneWidget);
+    await _foto(t, 'cuentas_equipo_mano');
+    await t.tap(find.text('Pasar a las cuentas'));
+    await t.pumpAndSettle();
+    await t.tap(find.widgetWithText(FilledButton, 'Pasar a las cuentas').last);
+    await t.pumpAndSettle();
+    final p = _llamadas.where((x) => x.$1 == 'torneo_reparto_aplicar').single.$2;
+    expect(p['p_metodo'], 'mano');
+    expect(p['p_manual'], {'j0': 30, 'j1': 20.5, 'j2': 29.5});
+    await t.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('cuentas del equipo: un jugador solo mira', (t) async {
+    _cuentas = _cuentasDe('iguales', {'Marc': 40, 'Jordi': 40, 'Pau': 0}, admin: false, guardado: true);
+    await _abrir(t, 'futbol', const CuentasEquipoScreen(equipoId: 'e0'));
+    await _foto(t, 'cuentas_equipo_jugador');
+    expect(find.text('Pasar a las cuentas'), findsNothing);
+    expect(find.text('Pau'), findsNothing);
+    await t.pumpWidget(const SizedBox());
   });
 
   // 0115: en un torneo solo entran ligas de la app

@@ -22,6 +22,7 @@ select inscribir_equipo(:'cod', 'Míos', :'li') as eq \gset
 select set_config('request.jwt.claim.sub', :'org', false);
 select t_equipo(:'cod', 'Sueltos') as su \gset
 reset role;
+select t_jugador(:'su', 'Joan Pi') as joan, t_jugador(:'su', 'Oriol') as oriol, t_jugador(:'su', 'Nuevo') as nuevo \gset
 update torneo_equipos set estado = 'inscrito' where torneo_id = :'tor';
 set role authenticated;
 select torneo_generar_calendario(:'tor', current_date, null, null);
@@ -48,9 +49,9 @@ select set_config('request.jwt.claim.sub', :'org', false);
 create temp table v as select e ->> 'n' n, j ->> 'id' id, (j ->> 'juega')::boolean juega
   from jsonb_array_elements(torneo_convocados_ver(:'p1') -> 'equipos') e, jsonb_array_elements(e -> 'jugadores') j;
 select t_check((select array_agg(id) from v where juega) = array[:'m1'], 'solo sale marcado el que dijo Voy');
-select t_check((select jsonb_array_length(arbitro_datos(:'p1') -> 'jugadores')) = 1 and not (arbitro_datos(:'p1') ->> 'revisado')::boolean, 'sin revisar: el que dijo Voy');
+select t_check((select jsonb_array_length(arbitro_datos(:'p1') -> 'jugadores')) = 4 and not (arbitro_datos(:'p1') ->> 'revisado')::boolean, 'sin revisar: el que dijo Voy y, del rival sin respuestas, todos');
 select torneo_convocados_guardar(:'p1', jsonb_build_array(jsonb_build_object('equipo', :mi, 'id', :'m1'), jsonb_build_object('equipo', :mi, 'id', :'m2'),
-  jsonb_build_object('equipo', :otro, 'id', 'n:Joan Pi'), jsonb_build_object('equipo', :otro, 'id', 'n:Oriol')));
+  jsonb_build_object('equipo', :otro, 'id', :'joan'), jsonb_build_object('equipo', :otro, 'id', :'oriol')));
 select t_check(jsonb_array_length(arbitro_datos(:'p1') -> 'jugadores') = 4 and (arbitro_datos(:'p1') ->> 'revisado')::boolean, 'revisado: los cuatro convocados');
 select t_debe_fallar(format('select torneo_convocados_guardar(%L, %L)', :'p1', jsonb_build_array(jsonb_build_object('equipo', :otro, 'id', :'m1'))), 'nadie juega con el otro equipo');
 -- Cambio de última hora
@@ -67,9 +68,9 @@ select arbitro_anotar(:'p1', jsonb_build_array(
   jsonb_build_object('id', gen_random_uuid(), 'n', 1, 'equipo', :mi, 'tipo', 'gol', 'autor_id', :'m1'),
   jsonb_build_object('id', gen_random_uuid(), 'n', 1, 'equipo', :mi, 'tipo', 'jugada', 'jugada', 'asistencia', 'autor_id', :'m2'),
   jsonb_build_object('id', gen_random_uuid(), 'n', 1, 'equipo', :mi, 'tipo', 'gol', 'autor_id', null),
-  jsonb_build_object('id', gen_random_uuid(), 'n', 1, 'equipo', :otro, 'tipo', 'gol', 'autor_id', 'n:Joan Pi'),
-  jsonb_build_object('id', gen_random_uuid(), 'n', 1, 'equipo', :otro, 'tipo', 'jugada', 'jugada', '_roja', 'autor_id', 'n:Oriol'),
-  jsonb_build_object('id', gen_random_uuid(), 'n', 1, 'equipo', :otro, 'tipo', 'jugada', 'jugada', '_portero', 'autor_id', 'n:Nuevo'),
+  jsonb_build_object('id', gen_random_uuid(), 'n', 1, 'equipo', :otro, 'tipo', 'gol', 'autor_id', :'joan'),
+  jsonb_build_object('id', gen_random_uuid(), 'n', 1, 'equipo', :otro, 'tipo', 'jugada', 'jugada', '_roja', 'autor_id', :'oriol'),
+  jsonb_build_object('id', gen_random_uuid(), 'n', 1, 'equipo', :otro, 'tipo', 'jugada', 'jugada', '_portero', 'autor_id', :'nuevo'),
   jsonb_build_object('id', gen_random_uuid(), 'n', 1, 'equipo', :mi, 'tipo', 'jugada', 'jugada', '_mvp', 'autor_id', :'m1')));
 select t_debe_fallar(format('select torneo_convocados_guardar(%L, %L)', :'p1', jsonb_build_array(jsonb_build_object('equipo', :mi, 'id', :'m2'))), 'no se quita a quien ya sale en el acta');
 select arbitro_enviar(:'p1');
@@ -83,9 +84,9 @@ select t_check((select count(*) from torneo_arbitro_eventos where partido_id = :
 set role authenticated;
 select t_check(not exists (select 1 from jsonb_array_elements(torneo_convocados_ver(:'p2') -> 'equipos') e, jsonb_array_elements(e -> 'jugadores') j where j ->> 'nombre' = 'Oriol'), 'el sancionado no se puede marcar');
 select t_check(exists (select 1 from jsonb_array_elements(torneo_convocados_ver(:'p2') -> 'equipos') e where e -> 'sancionados' ? 'Oriol'), 'se dice quién está sancionado');
-select t_debe_fallar(format('select torneo_convocados_guardar(%L, %L)', :'p2', jsonb_build_array(jsonb_build_object('equipo', :mi, 'id', 'n:Oriol'), jsonb_build_object('equipo', :otro, 'id', 'n:Oriol'))), 'ni escribiéndolo');
+select t_debe_fallar(format('select torneo_convocados_guardar(%L, %L)', :'p2', jsonb_build_array(jsonb_build_object('equipo', :otro, 'id', :'oriol'))), 'ni marcándolo a la fuerza');
 -- Una versión anterior de la app guarda el acta a su manera: los apuntes se rehacen
-select torneo_guardar_goles(:'p1', :'su', '[{"nombre":"Joan Pi","goles":1,"asistencias":0},{"nombre":"Oriol","amarillas":1}]');
+select torneo_guardar_goles(:'p1', :'su', jsonb_build_array(jsonb_build_object('miembro_id', :'joan', 'goles', 1), jsonb_build_object('miembro_id', :'oriol', 'amarillas', 1)));
 select t_check((select count(*) from jsonb_array_elements(arbitro_datos(:'p1') -> 'eventos') x where not (x ->> 'borrado')::boolean and x ->> 'jugada' = '_roja') = 0, 'los apuntes siguen al acta');
 select t_check((select sum((x ->> 'valor')::int) from jsonb_array_elements(arbitro_datos(:'p1') -> 'eventos') x where not (x ->> 'borrado')::boolean and x ->> 'tipo' = 'gol' and (x ->> 'equipo')::int = :mi) = 3, 'con el gol sin autor');
 -- Quitar el resultado vacía el acta

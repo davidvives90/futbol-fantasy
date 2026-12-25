@@ -12,6 +12,7 @@ import '../../core/utils.dart';
 import '../../data/repos/torneos_repo.dart';
 import '../arbitro/arbitro_screen.dart';
 import 'acta_torneo.dart';
+import 'cuentas_torneo.dart';
 import 'palabras_torneo.dart';
 import 'torneo_fantasy.dart';
 import 'torneo_en_liga.dart' show AvisoSancionado, BotonesVoyTorneo;
@@ -1572,8 +1573,9 @@ class _Equipos extends ConsumerWidget {
     final cs = Theme.of(context).colorScheme;
     final colores = AppColores.of(context);
     final codigo = torneo['codigo'] as String? ?? '';
-    final cuota = (torneo['cuota_equipo'] as num?) ?? 0;
+    final cuota = ((torneo['cuota_equipo'] as num?) ?? 0).toDouble();
     final inscritos = equipos.where((e) => e['estado'] == 'inscrito').length;
+    final cobrado = equipos.where((e) => e['estado'] == 'inscrito').fold(0.0, (s, e) => s + ((e['pagado_importe'] as num?) ?? 0));
 
     Future<void> accion(String equipo, String a, {String? division}) async {
       if (await ejecutar(context, () => TorneosRepo.accionEquipo(equipo, a, divisionId: division))) {
@@ -1612,6 +1614,15 @@ class _Equipos extends ConsumerWidget {
               ].join(' · '),
               style: t.bodySmall?.copyWith(color: cs.onSurfaceVariant),
             ),
+            if (organizo && cuota > 0) ...[
+              const SizedBox(height: 12),
+              OutlinedButton.icon(
+                icon: const Icon(Icons.savings_outlined),
+                label: Text(trf('Cuentas: cobrado {a} de {b}', {'a': euros(cobrado), 'b': euros(cuota * inscritos)})),
+                onPressed: () =>
+                    Navigator.of(context).push(MaterialPageRoute(builder: (_) => CuentasTorneoScreen(torneoId: torneoId))),
+              ),
+            ],
             if (torneo['estado'] == 'inscripcion') ...[
               const SizedBox(height: 12),
               Row(children: [
@@ -1688,27 +1699,17 @@ class _Equipos extends ConsumerWidget {
                     chip(tr('Inscrito'), colores.exitoClaro, colores.exito)
                   else
                     chip(tr('Pendiente'), colores.avisoClaro, textoNoVoy),
-                  if (cuota > 0)
-                    e['pagado'] == true
-                        ? chip(tr('Pagado'), colores.exitoClaro, colores.exito)
-                        : chip(tr('Pago pendiente'), colores.avisoClaro, textoNoVoy),
+                  // 0116: lo que ha pagado un equipo lo ven la organización y ese equipo
+                  if (cuota > 0 && e['pagado'] != null) ChipPagoTorneo(equipo: e, cuota: cuota),
                   if ((e['jugadores'] as num? ?? 0) > 0) Text(trf('{n} jugadores', {'n': e['jugadores']}), style: t.bodySmall),
                   if (e['delegado'] != null) Text(trf('delegado: {n}', {'n': e['delegado']}), style: t.bodySmall),
-                  // 0111: la inscripción como gasto de la caja de la liga
-                  if (cuota > 0 && e['liga_id'] != null && e['delegado_yo'] == true)
+                  if (cuota > 0 && e['liga_id'] != null && e['mio'] == true)
                     ActionChip(
                       avatar: const Icon(Icons.savings_outlined, size: 16),
-                      label: Text(tr('Cuota a la caja')),
+                      label: Text(tr('Cuentas del equipo')),
                       visualDensity: VisualDensity.compact,
-                      onPressed: () async {
-                        if (!await confirmar(context, 'Apuntar la cuota en la caja',
-                            trf('Se apunta {e} como gasto de este mes en la caja de la liga y se reparte entre los jugadores.', {'e': euros(cuota)}),
-                            accion: 'Apuntar')) {
-                          return;
-                        }
-                        if (!context.mounted) return;
-                        await ejecutar(context, () => TorneosRepo.cuotaACaja(e['id'] as String), ok: tr('Apuntada en la caja'));
-                      },
+                      onPressed: () =>
+                          Navigator.of(context).push(MaterialPageRoute(builder: (_) => CuentasEquipoScreen(equipoId: e['id'] as String))),
                     ),
                 ]),
               ),
@@ -1718,6 +1719,8 @@ class _Equipos extends ConsumerWidget {
                       onSelected: (v) async {
                         if (v.startsWith('div:')) {
                           await accion(e['id'] as String, 'division', division: v.substring(4));
+                        } else if (v == 'pago') {
+                          await apuntarPagoEquipo(context, ref, torneoId, e, cuota);
                         } else if (v == 'quitar') {
                           if (await confirmar(context, 'Quitar ${e['nombre']}', 'Sale del torneo.', accion: 'Quitar', tipo: TipoConfirmacion.peligro)) {
                             await accion(e['id'] as String, 'quitar');
@@ -1728,10 +1731,7 @@ class _Equipos extends ConsumerWidget {
                       },
                       itemBuilder: (_) => [
                         if (e['estado'] != 'inscrito') PopupMenuItem(value: 'aceptar', child: Text(tr('Aceptar'))),
-                        if (cuota > 0)
-                          e['pagado'] == true
-                              ? PopupMenuItem(value: 'no_pagado', child: Text(tr('Marcar como no pagado')))
-                              : PopupMenuItem(value: 'pagado', child: Text(tr('Marcar como pagado'))),
+                        if (cuota > 0) PopupMenuItem(value: 'pago', child: Text(tr('Apuntar pago'))),
                         for (final o in divisiones)
                           if (o['id'] != e['division_id'] && divisiones.length > 1)
                             PopupMenuItem(value: 'div:${o['id']}', child: Text(trf('Pasar a {d}', {'d': o['nombre']}))),
