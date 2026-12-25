@@ -95,8 +95,14 @@ class TorneosRepo {
       sb.rpc('torneo_equipo_pago', params: {'p_equipo': equipoId, 'p_importe': importe});
   static Future<Map<String, dynamic>> cuentasEquipo(String equipoId, {String? metodo, List<String>? miembros}) async =>
       _m(await sb.rpc('torneo_cuentas_equipo', params: {'p_equipo': equipoId, 'p_metodo': metodo, 'p_miembros': miembros}));
-  static Future<void> repartoAplicar(String equipoId, String metodo, {List<String>? miembros, Map<String, double>? manual}) =>
-      sb.rpc('torneo_reparto_aplicar', params: {'p_equipo': equipoId, 'p_metodo': metodo, 'p_miembros': miembros, 'p_manual': manual});
+  static Future<void> repartoAplicar(String equipoId, String metodo, {List<String>? miembros, Map<String, double>? manual, bool permitirNegativo = false}) =>
+      sb.rpc('torneo_reparto_aplicar', params: {
+        'p_equipo': equipoId,
+        'p_metodo': metodo,
+        'p_miembros': miembros,
+        'p_manual': manual,
+        if (permitirNegativo) 'p_permitir_negativo': true,
+      });
   static Future<void> repartoQuitar(String equipoId) => sb.rpc('torneo_reparto_quitar', params: {'p_equipo': equipoId});
 
   static Future<Map<String, dynamic>> fantasy(String torneoId) async => _m(await sb.rpc('torneo_fantasy', params: {'p_torneo': torneoId}));
