@@ -445,6 +445,18 @@ void main() {
   });
 
   // 0116: la organización, por equipos; cada equipo, su reparto
+  testWidgets('equipos: el botón de cuentas se lee entero, también con letra grande', (t) async {
+    t.platformDispatcher.textScaleFactorTestValue = 1.3;
+    addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+    await _abrir(t, 'futbol', const TorneoScreen(id: 't1'));
+    await _pestana(t, 'Equipos');
+    await _foto(t, 'equipos_letra_grande');
+    final r = t.renderObject<RenderParagraph>(find.descendant(of: find.text('Cuentas del equipo'), matching: find.byType(RichText)));
+    expect(r.didExceedMaxLines, isFalse);
+    expect(r.size.width, greaterThanOrEqualTo(r.getMinIntrinsicWidth(double.infinity)));
+    await t.pumpWidget(const SizedBox());
+  });
+
   testWidgets('cuentas del torneo por equipos', (t) async {
     await _abrir(t, 'futbol', const CuentasTorneoScreen(torneoId: 't1'));
     await _foto(t, 'cuentas_organizacion');

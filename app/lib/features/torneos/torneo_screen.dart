@@ -1704,10 +1704,11 @@ class _Equipos extends ConsumerWidget {
                   if ((e['jugadores'] as num? ?? 0) > 0) Text(trf('{n} jugadores', {'n': e['jugadores']}), style: t.bodySmall),
                   if (e['delegado'] != null) Text(trf('delegado: {n}', {'n': e['delegado']}), style: t.bodySmall),
                   if (cuota > 0 && e['liga_id'] != null && e['mio'] == true)
-                    ActionChip(
-                      avatar: const Icon(Icons.savings_outlined, size: 16),
-                      label: Text(tr('Cuentas del equipo')),
-                      visualDensity: VisualDensity.compact,
+                    // Un botón y no un chip: si no cabe, el texto baja de línea en vez de cortarse
+                    OutlinedButton(
+                      style: OutlinedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8), minimumSize: const Size(0, 40)),
+                      child: Text(tr('Cuentas del equipo')),
                       onPressed: () =>
                           Navigator.of(context).push(MaterialPageRoute(builder: (_) => CuentasEquipoScreen(equipoId: e['id'] as String))),
                     ),
