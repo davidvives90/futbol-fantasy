@@ -34,11 +34,11 @@ Future<void> exportarLigaExcel(BuildContext context, Liga liga) async {
           texto(m['concepto']), texto(fecha(m['partido']))]);
     }
 
-    final asis = excel['Asistencia'];
+    final asis = excel['Quién viene'];
     final h = Map<String, dynamic>.from((d['asistencia'] as Map?) ?? const {});
     final nombres = Map<String, dynamic>.from((d['nombres'] as Map?) ?? const {});
     final partidos = [for (final p in (h['partidos'] as List? ?? const [])) (p as Map)['fecha']];
-    asis.appendRow([texto('Jugador'), texto('% asistencia'), texto('Jugados'), for (final p in partidos) texto(fechaCorta(DateTime.parse(p as String)))]);
+    asis.appendRow([texto('Jugador'), texto('% de partidos'), texto('Jugados'), for (final p in partidos) texto(fechaCorta(DateTime.parse(p as String)))]);
     const leyenda = {'J': 'Jugó', 'D': 'No', 'N': '—', 'B': 'Baja'};
     for (final x in (h['miembros'] as List? ?? const [])) {
       final m = x as Map;

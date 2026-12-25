@@ -9,6 +9,7 @@ import 'package:supabase_flutter/supabase_flutter.dart' show AuthState;
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../core/theme.dart';
 import '../../core/anuncios.dart';
 import '../../core/errores.dart';
 import '../../core/idioma.dart';
@@ -307,8 +308,8 @@ class PrivacidadScreen extends ConsumerWidget {
           ),
           const Divider(),
           ListTile(
-            leading: Icon(Icons.person_remove_outlined, color: cs.error),
-            title: Tx('Eliminar mi cuenta y mis datos', style: TextStyle(color: cs.error)),
+            leading: Icon(Icons.person_remove_outlined, color: AppColores.of(context).aviso),
+            title: Tx('Eliminar mi cuenta y mis datos', style: TextStyle(color: AppColores.of(context).aviso)),
             subtitle: const Tx('Borra tu perfil, foto, acceso y consentimientos. No se puede deshacer.'),
             onTap: () => onEliminarCuenta(context, ref),
           ),

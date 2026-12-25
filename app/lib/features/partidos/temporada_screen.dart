@@ -13,7 +13,6 @@ final temporadasProvider = FutureProvider.autoDispose.family<List<Temporada>, St
   (ref, ligaId) => PartidosRepo.temporadas(ligaId),
 );
 
-DateFormat get _fmtDia => DateFormat("EEE d MMM yyyy", idiomaActual);
 DateFormat get _fmtMes => DateFormat("MMM yyyy", idiomaActual);
 
 /// Programar los partidos de una temporada (v0.3): p. ej. todos los lunes a las 21:00 de septiembre a junio.
@@ -229,10 +228,10 @@ class _TemporadaScreenState extends ConsumerState<TemporadaScreen> {
         Text('Vista previa: ${fechas.length} partidos', style: t.titleMedium),
         if (fechas.length > 120)
           Text('Máximo 120 partidos por temporada: acorta las fechas.',
-              style: TextStyle(color: Theme.of(context).colorScheme.error)),
+              style: TextStyle(color: AppColores.of(context).aviso)),
         const SizedBox(height: 4),
-        for (final d in fechas.take(6)) Text('• ${_fmtDia.format(d)} · $_horaTexto${_horaFija ? '' : ' (por confirmar)'}'),
-        if (fechas.length > 6) Text('… y ${fechas.length - 6} más hasta ${_fmtDia.format(fechas.last)}'),
+        for (final d in fechas.take(6)) Text('• ${fechaCorta(d)} · $_horaTexto${_horaFija ? '' : ' (por confirmar)'}'),
+        if (fechas.length > 6) Text('… y ${fechas.length - 6} más hasta ${fechaCorta(fechas.last)}'),
         const SizedBox(height: 16),
         FilledButton.icon(
           icon: const Icon(Icons.event_repeat),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/theme.dart';
 import '../../core/idioma.dart';
 import '../../core/ui.dart';
 import '../../core/utils.dart';
@@ -262,7 +263,7 @@ class _AsistenteFantasyScreenState extends ConsumerState<AsistenteFantasyScreen>
               padding: const EdgeInsets.only(bottom: 8),
               child: Tx('El Fantasy ya ha empezado: el modo de inicio vale para los mánagers nuevos y para cuando '
                   'reinicies o cierres la temporada. La subasta y el draft empiezan cuando los actives.',
-                  style: t.bodySmall?.copyWith(color: Theme.of(context).colorScheme.error)),
+                  style: t.bodySmall?.copyWith(color: AppColores.of(context).aviso)),
             ),
           for (final (v, titulo, texto) in modosInicioFantasy) _radio(v, _modoInicio, titulo, texto, (x) => _modoInicio = x),
           if (_modoInicio == 'subasta') ...[

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../../core/theme.dart';
 import '../../core/idioma.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -377,7 +378,7 @@ Future<void> eliminarCuenta(BuildContext context, WidgetRef ref) async {
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Tx('Cancelar')),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: Theme.of(ctx).colorScheme.error),
+            style: AppButtons.peligroRelleno(ctx),
             onPressed: ctrl.text.trim() == 'ELIMINAR' ? () => Navigator.pop(ctx, true) : null,
             child: const Tx('Eliminar'),
           ),

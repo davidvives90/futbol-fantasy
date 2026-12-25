@@ -558,7 +558,7 @@ final Map<String, WidgetBuilder> _escenas = {
   'porra_bote': (c) => MarcoPantalla(titulo: 'Porra', child: Column(children: [
         const SizedBox(height: 8),
         Resaltar(
-          etiqueta: 'El bote',
+          etiqueta: 'El premio',
           child: Card(
             margin: EdgeInsets.zero,
             color: const Color(0xFFF2A900),

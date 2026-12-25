@@ -240,7 +240,7 @@ class JugadoresLigaScreen extends ConsumerWidget {
         child: ListView(padding: const EdgeInsets.only(bottom: 32), children: [
           Opcion(
             icono: Icons.event_busy_outlined,
-            titulo: 'Asistencia y bajas',
+            titulo: 'Quién viene y bajas',
             texto: 'Quién viene, quién falta y quién está lesionado',
             onTap: () => context.push('/asistencia'),
           ),
@@ -751,7 +751,7 @@ class _Miembros extends ConsumerWidget {
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Card(
-            color: Theme.of(context).colorScheme.errorContainer,
+            color: AppColores.of(context).avisoClaro,
             child: ListTile(
               leading: const Icon(Icons.warning_amber),
               title: Text('Hay $numFijos fijos y $plazasFijas plazas'),

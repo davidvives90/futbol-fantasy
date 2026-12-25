@@ -403,7 +403,7 @@ class _Pendientes extends ConsumerWidget {
           prioridad: 0,
           icono: Icons.how_to_vote_outlined,
           color: cs.primary,
-          titulo: trf('Vota el partido del {f}', {'f': fechaHora(p.fechaHora).split(' · ').first}),
+          titulo: trf('Vota el partido del {f}', {'f': fechaCorta(p.fechaHora)}),
           subtitulo: 'Resultado y notas · 1 minuto',
           boton: 'Votar',
           onTap: ir(() => context.push('/partidos/${p.id}')),

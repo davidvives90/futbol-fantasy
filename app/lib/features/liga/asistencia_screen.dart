@@ -41,7 +41,7 @@ class AsistenciaScreen extends ConsumerWidget {
     final cs = Theme.of(context).colorScheme;
 
     return Scaffold(
-      appBar: AppBar(title: const Tx('Asistencia y bajas')),
+      appBar: AppBar(title: const Tx('Quién viene y bajas')),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => registrarBaja(context, ref, mi),
         icon: const Icon(Icons.event_busy_outlined),
@@ -180,7 +180,7 @@ class AsistenciaScreen extends ConsumerWidget {
                           Text(
                             [
                               trf('{j} jugados en total', {'j': f['total_jugados'] ?? f['jugados']}),
-                              if (f['total_pct'] != null) trf('{p} % de asistencia', {'p': f['total_pct']}),
+                              if (f['total_pct'] != null) trf('viene al {p} %', {'p': f['total_pct']}),
                               if (((f['racha'] as num?) ?? 0) >= 2) trf('racha de {n} 🔥', {'n': f['racha']}),
                               if (f['ultimo'] != null)
                                 trf('último: {d}', {'d': _dia.format(DateTime.parse(f['ultimo'] as String).toLocal())}),

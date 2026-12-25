@@ -479,7 +479,7 @@ class _RankingPorra extends ConsumerWidget {
                   [
                     if (boletos > 0) trf('Boletos: {a} de {b} acertados', {'a': x['aciertos'], 'b': boletos}),
                     if (quinielas > 0)
-                      trf(signos > 0 ? 'Bote: {p} y {s} en {q}' : 'Bote: {p} en {q}', {
+                      trf(signos > 0 ? 'Resultado exacto: {p} y {s} en {q}' : 'Resultado exacto: {p} en {q}', {
                         'p': plenos == 1 ? tr('1 pleno') : trf('{n} plenos', {'n': plenos}),
                         's': signos == 1 ? tr('1 acierto de 1X2') : trf('{n} aciertos de 1X2', {'n': signos}),
                         'q': quinielas == 1 ? tr('1 partido') : trf('{n} partidos', {'n': quinielas}),
@@ -511,7 +511,7 @@ class _AvisoPublico extends StatelessWidget {
           Icon(Icons.visibility_outlined, size: 16, color: Theme.of(context).colorScheme.onSurfaceVariant),
           const SizedBox(width: 6),
           Expanded(
-            child: Tx('Las apuestas y el bote son públicos: todos los de la liga ven lo que juega cada uno.',
+            child: Tx('Las apuestas son públicas: todos los de la liga ven lo que juega cada uno.',
                 style: Theme.of(context).textTheme.bodySmall),
           ),
         ]),
@@ -565,7 +565,7 @@ class _Bote extends StatelessWidget {
     );
     if (ok != true || !context.mounted) return;
     final hecho = await ejecutar(context, () => PorraRepo.jugarQuiniela(partidoId, g1, g2),
-        ok: mia == null ? tr('¡Estás en el bote!') : tr('Resultado cambiado'));
+        ok: mia == null ? tr('¡Apuntado! Si aciertas, el premio es tuyo.') : tr('Resultado cambiado'));
     if (hecho) onCambio();
   }
 
@@ -590,7 +590,7 @@ class _Bote extends StatelessWidget {
             const SizedBox(width: 12),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Tx(res == null ? 'Bote del partido' : 'Bote repartido', style: t.labelLarge?.copyWith(color: Colors.white70)),
+                Tx(res == null ? 'Premio del partido' : 'Premio repartido', style: t.labelLarge?.copyWith(color: Colors.white70)),
                 Text(_m(b['total'] as num), style: t.headlineMedium?.copyWith(color: oro, fontWeight: FontWeight.w900)),
               ]),
             ),
@@ -614,11 +614,11 @@ class _Bote extends StatelessWidget {
                       'p': res['plenos'] == 1 ? tr('1 pleno') : trf('{n} plenos', {'n': res['plenos']}),
                       's': res['signos'] == 1 ? tr('1 acierto de 1X2') : trf('{n} aciertos de 1X2', {'n': res['signos']}),
                       'x': ((res['arrastre'] as num?) ?? 0) > 0
-                          ? trf('Pasan {x} al siguiente bote.', {'x': _m(res['arrastre'] as num)})
+                          ? trf('Pasan {x} al siguiente partido.', {'x': _m(res['arrastre'] as num)})
                           : tr('Se repartió entero.'),
                     })
                   // 0082: solo cobra el resultado exacto
-                  : tr('Pronostica el resultado exacto. Quien lo clava se lleva el bote entero (si sois varios, a partes iguales). Si nadie lo clava, todo pasa al próximo partido.'),
+                  : tr('Pronostica el resultado exacto. Quien lo clava se lleva el premio entero (si sois varios, a partes iguales). Si nadie lo clava, todo pasa al próximo partido.'),
               style: t.bodySmall),
         ),
         if (res == null && b['acumulado'] != null && (b['entradas'] as num) > 0)
@@ -684,7 +684,7 @@ class _MiResultado extends StatelessWidget {
         leading: Text(cobrado > jugado ? '🤑' : (cobrado > 0 ? '🙂' : '😅'), style: const TextStyle(fontSize: 26)),
         title: Text(trf('En este partido has cobrado {c} {u}', {'c': n(cobrado), 'u': unidad}), style: t.titleSmall),
         subtitle: Text([
-          if (bote > 0) trf('bote {x} {u}', {'x': n(bote), 'u': unidad}),
+          if (bote > 0) trf('resultado exacto {x} {u}', {'x': n(bote), 'u': unidad}),
           if (boletos > 0) trf('boletos {x} {u}', {'x': n(boletos), 'u': unidad}),
           trf('jugado {x} {u}', {'x': n(jugado), 'u': unidad}),
         ].join(' · ')),

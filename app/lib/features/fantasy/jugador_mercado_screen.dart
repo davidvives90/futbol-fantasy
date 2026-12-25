@@ -190,7 +190,7 @@ class JugadorMercadoScreen extends ConsumerWidget {
           if (motivoNoCompra != null)
             Padding(
               padding: const EdgeInsets.only(top: 8),
-              child: Text(motivoNoCompra, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+              child: Text(motivoNoCompra, style: TextStyle(color: AppColores.of(context).aviso)),
             ),
           const SizedBox(height: 8),
           _DuenosFichas(

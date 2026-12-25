@@ -1252,7 +1252,7 @@ const nivelesLiga = <(String, IconData, String, String)>[
   ('basico', Icons.directions_walk, 'Básico · Pachanga rápida',
       'Lo justo para organizar el partido y cobrar. Listo en 1 minuto.'),
   ('medio', Icons.directions_run, 'Medio · Liga entre amigos',
-      'Lo básico más el Fantasy y una porra sencilla con bote.'),
+      'Lo básico más el Fantasy y una porra sencilla.'),
   ('avanzado', Icons.bolt, 'Avanzado · Mánager Pro',
       'Todos los extras y personalización total de cada regla.'),
 ];
@@ -1269,7 +1269,7 @@ const funcionesNivel = <(IconData, String, bool, bool, bool)>[
   (Icons.emoji_events_outlined, 'Votación del Top 3 tras el partido', true, true, true),
   (Icons.leaderboard_outlined, 'Clasificación y estadísticas', true, true, true),
   (Icons.shield_outlined, 'Fantasy: fichar, alinear y sumar puntos', false, true, true),
-  (Icons.casino_outlined, 'Porra 1-X-2 con bote', false, true, true),
+  (Icons.casino_outlined, 'Porra: 1-X-2 y resultado exacto', false, true, true),
   (Icons.insights_outlined, 'Pronóstico del partido', false, true, true),
   (Icons.star_half_outlined, 'Valoración detallada por aspectos', false, false, true),
   (Icons.gavel, 'Subastas, cláusulas y cesiones', false, false, true),

@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 
 import '../../core/avatar.dart';
 import '../../core/idioma.dart';
@@ -190,7 +189,7 @@ class PanelJugador extends ConsumerWidget {
                 sub: trf('{m} min jugados', {'m': r.minutos})),
           dato(Icons.assistant_outlined, 'Asistencias por partido', _num(r.asistPorPartido, dec: 2)),
           dato(Icons.timer_outlined, 'Una asistencia cada', r.minutosPorAsistencia == null ? '–' : '${r.minutosPorAsistencia} min'),
-          dato(Icons.event_available_outlined, 'Asistencia', r.pctAsistencia == null ? '–' : '${r.pctAsistencia}%',
+          dato(Icons.event_available_outlined, 'Partidos a los que va', r.pctAsistencia == null ? '–' : '${r.pctAsistencia}%',
               sub: trf('{j} de {n} partidos', {'j': r.filas.length, 'n': r.partidosLiga})),
           dato(Icons.star_outline, 'MVP', '${r.mvps}'),
           dato(Icons.balance, 'Ganados · empatados · perdidos', '${r.ganados} · ${r.empatados} · ${r.perdidos}'),
@@ -269,7 +268,7 @@ class PanelJugador extends ConsumerWidget {
             ListTile(
               dense: true,
               leading: _Resultado(f.resultado),
-              title: Text(fechas[f.partidoId] == null ? '' : DateFormat('EEE d MMM yyyy', idiomaActual).format(fechas[f.partidoId]!)),
+              title: Text(fechas[f.partidoId] == null ? '' : fechaCorta(fechas[f.partidoId]!)),
               subtitle: Text([
                 if (f.goles > 0) futbol ? trf('{n} goles', {'n': f.goles}) : '${f.goles} ${uni.toLowerCase()}',
                 if (f.asistencias > 0) trf('{n} asist.', {'n': f.asistencias}),

@@ -103,10 +103,10 @@ const guias = <String, Guia>{
   'porra': Guia('porra', 'Porra', Icons.casino_outlined, [
     TarjetaGuia(Icons.casino_rounded, _naranja, 'La porra',
         'Antes del partido, pronostica quién gana, el resultado, el MVP o si alguien marca. Se juega con el dinero o los puntos del Fantasy, nunca con dinero real.', escena: 'porra_1x2'),
-    TarjetaGuia(Icons.savings_rounded, _oro, 'El bote',
-        'Como la quiniela: pagas una entrada y pronosticas el resultado exacto. Solo cobra quien lo clava y se lleva el bote entero. Si nadie acierta, se acumula. La liga pone el primer fondo.', escena: 'porra_bote'),
+    TarjetaGuia(Icons.savings_rounded, _oro, 'El premio',
+        'Como la quiniela: pagas una entrada y pronosticas el resultado exacto. Solo cobra quien lo clava y se lleva el premio entero. Si nadie acierta, se acumula. La liga pone el primer fondo.', escena: 'porra_bote'),
     TarjetaGuia(Icons.visibility_rounded, _turquesa, 'Todo a la vista',
-        'Las apuestas y el bote son públicos: todos ven lo que juega cada uno y el resumen de aciertos de la liga.', escena: 'porra_publico'),
+        'Las apuestas son públicas: todos ven lo que juega cada uno y el resumen de aciertos de la liga.', escena: 'porra_publico'),
     TarjetaGuia(Icons.calculate_rounded, _azul, 'Cuotas',
         'Las cuotas salen de las estadísticas de cada equipo: lo fácil paga poco y lo difícil, mucho. Se cierra cuando empieza el partido.', escena: 'porra_cuotas'),
     TarjetaGuia(Icons.health_and_safety_rounded, _verde, 'Con cabeza',

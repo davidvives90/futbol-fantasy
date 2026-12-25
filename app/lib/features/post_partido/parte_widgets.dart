@@ -279,7 +279,7 @@ class ResumenJornadaScreen extends ConsumerWidget {
                 Text(trf('{g} de {b} boletos acertados · se pagaron {x}',
                     {'g': porra['ganados'], 'b': porra['boletos'], 'x': m((porra['pagado'] as num?) ?? 0)})),
               if (bote != null)
-                Text(trf('Bote de {x}: {p} plenos y {s} aciertos del 1X2. Pasan {a} al siguiente.', {
+                Text(trf('Premio de {x}: {p} plenos y {s} aciertos del 1X2. Pasan {a} al siguiente.', {
                   'x': m(bote['bote'] as num),
                   'p': bote['plenos'],
                   's': bote['signos'],
@@ -305,7 +305,7 @@ Future<bool> cerrarPartidoConResumen(BuildContext context, String partidoId, Fut
           '• aplica capitán, ariete y bonus por puesto (portería a cero incluida),\n'
           '• mete a los suplentes de quien no jugó,\n'
           '• actualiza los precios del mercado,\n'
-          '• reparte la porra y el bote.\n\n'
+          '• reparte los premios de la porra.\n\n'
           'Si algo no cuadra, te lo pregunta antes de dar los puntos.'),
       actions: [
         TextButton(onPressed: () => Navigator.pop(c, false), child: const Tx('Cancelar')),

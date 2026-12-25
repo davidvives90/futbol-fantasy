@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/idioma.dart';
@@ -173,7 +172,7 @@ class _VotarEnlaceScreenState extends ConsumerState<VotarEnlaceScreen> {
       appBar: AppBar(title: const Tx('Votar el partido')),
       body: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 32), children: [
         Text(_info!['liga'] as String, style: t.titleLarge),
-        if (fecha != null) Text(DateFormat('EEEE d MMMM', idiomaActual).format(fecha), style: t.bodyMedium),
+        if (fecha != null) Text(fechaHora(fecha), style: t.bodyMedium),
         const SizedBox(height: 16),
         Tx('¿Quién eres?', style: t.titleMedium),
         const SizedBox(height: 8),

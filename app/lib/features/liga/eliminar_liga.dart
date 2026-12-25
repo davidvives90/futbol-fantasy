@@ -67,32 +67,32 @@ class _EliminarLigaScreenState extends ConsumerState<EliminarLigaScreen> {
             if (r['fantasy'] == true) tr('El Fantasy: plantillas, dinero, porras y apuestas'),
           ];
           return ListView(padding: const EdgeInsets.fromLTRB(20, 16, 20, 32), children: [
-            Icon(Icons.warning_amber_rounded, size: 48, color: cs.error),
+            Icon(Icons.warning_amber_rounded, size: 48, color: AppColores.of(context).aviso),
             const SizedBox(height: 8),
             Text(trf('Vas a eliminar «{l}»', {'l': widget.liga.nombre}),
                 textAlign: TextAlign.center, style: tt.titleLarge),
             const SizedBox(height: 4),
             Tx('Se borra para todos y no se puede deshacer.',
-                textAlign: TextAlign.center, style: tt.bodyLarge?.copyWith(color: cs.error, fontWeight: FontWeight.w600)),
+                textAlign: TextAlign.center, style: tt.bodyLarge?.copyWith(color: AppColores.of(context).aviso, fontWeight: FontWeight.w600)),
             const SizedBox(height: 20),
             Card(
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 8),
                 child: Column(children: [
                   for (final p in perdidas)
-                    ListTile(dense: true, leading: Icon(Icons.close, color: cs.error), title: Text(p)),
+                    ListTile(dense: true, leading: Icon(Icons.close, color: AppColores.of(context).aviso), title: Text(p)),
                 ]),
               ),
             ),
             if (pendiente > 0) ...[
               const SizedBox(height: 8),
               Card(
-                color: cs.errorContainer,
+                color: AppColores.of(context).avisoClaro,
                 child: ListTile(
-                  leading: Icon(Icons.euro, color: cs.onErrorContainer),
+                  leading: Icon(Icons.euro, color: cs.onSurface),
                   title: Text(trf('Quedan {x} por cobrar o devolver', {'x': euros(pendiente)}),
-                      style: TextStyle(color: cs.onErrorContainer, fontWeight: FontWeight.w600)),
-                  subtitle: Tx('Al eliminarla se pierde quién debe qué.', style: TextStyle(color: cs.onErrorContainer)),
+                      style: TextStyle(color: cs.onSurface, fontWeight: FontWeight.w600)),
+                  subtitle: Tx('Al eliminarla se pierde quién debe qué.', style: TextStyle(color: cs.onSurface)),
                 ),
               ),
             ],

@@ -162,7 +162,7 @@ class _AjustesLigaScreenState extends ConsumerState<AjustesLigaScreen> {
     // 0063: cada módulo de la porra se activa o se quita por separado
     const modulos = <(String, String, String)>[
       ('1x2', 'Quiniela 1-X-2', 'Quién gana o empate: lo que se ve primero'),
-      ('bote', 'Bote', 'Pronosticar el resultado con entrada fija (solo con dinero Fantasy)'),
+      ('bote', 'Resultado exacto', 'Todos ponen la misma entrada y quien lo clava se lleva el premio (solo con dinero Fantasy)'),
       ('goleador', 'Goleadores', 'Quién marca y quién no'),
       ('mvp', 'MVP', 'Quién será el mejor del partido'),
       ('combinadas', 'Combinadas', 'Varios pronósticos en un boleto: se multiplican las cuotas'),
@@ -454,7 +454,7 @@ class _AjustesLigaScreenState extends ConsumerState<AjustesLigaScreen> {
             icono: Icons.vpn_key_off_outlined,
             titulo: 'Regenerar código',
             texto: 'El código actual dejará de funcionar.',
-            color: Theme.of(context).colorScheme.error,
+            color: AppColores.of(context).aviso,
             onTap: () => regenerarCodigoLiga(context, ref, mi),
           ),
         ]),
@@ -568,7 +568,7 @@ class _AjustesLigaScreenState extends ConsumerState<AjustesLigaScreen> {
         Opcion(
           icono: Icons.table_view_outlined,
           titulo: 'Exportar a Excel',
-          texto: 'Caja, saldos, asistencia y clasificación',
+          texto: 'Caja, saldos, quién viene y clasificación',
           trailing: const Icon(Icons.download_outlined),
           onTap: () => exportarLigaExcel(context, mi.liga),
         ),

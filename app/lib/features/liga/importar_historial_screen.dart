@@ -244,7 +244,7 @@ class _ImportarHistorialScreenState extends ConsumerState<ImportarHistorialScree
                                 ? tr(x['error'] as String)
                                 : '${x['nuevo'] == true ? tr('Nuevo: se crea sin cuenta para que lo reclame') : tr('Coincide con un jugador de la liga')}\n'
                                     '${x['partidos']} PJ · ${x['victorias']}V ${x['empates']}E ${x['derrotas']}D · '
-                                    '⚽ ${x['goles']} · 🅰️ ${x['asistencias']} · MVP ${x['mvps']}'
+                                    '⚽ ${x['goles']} · 👟 ${x['asistencias']} · MVP ${x['mvps']}'
                                     '${x['valoracion_media'] == null ? '' : ' · nota ${x['valoracion_media']}'}'),
                             isThreeLine: x['error'] == null,
                           ),

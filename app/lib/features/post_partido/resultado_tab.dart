@@ -107,7 +107,7 @@ class ResultadoTab extends ConsumerWidget {
               title: Text('${i + 1}. ${miembros[p.miembroId]?.nombre ?? '…'}${_medalla(p.puesto)}'),
               subtitle: Text([
                 if ((d.acta[p.miembroId]?['goles'] ?? 0) as num > 0) '⚽ ${d.acta[p.miembroId]!['goles']}',
-                if ((d.acta[p.miembroId]?['asistencias'] ?? 0) as num > 0) '🅰️ ${d.acta[p.miembroId]!['asistencias']}',
+                if ((d.acta[p.miembroId]?['asistencias'] ?? 0) as num > 0) '👟 ${d.acta[p.miembroId]!['asistencias']}',
                 if (p.notaMedia != null) 'nota ${decimal(p.notaMedia!, 1)}',
                 if (((p.desglose['votos_mvp'] ?? 0) as num) > 0) '⭐ ${p.desglose['votos_mvp']}',
                 if (_destacados(p).isNotEmpty) _destacados(p),

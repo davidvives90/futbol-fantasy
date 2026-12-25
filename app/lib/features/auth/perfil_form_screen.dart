@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/theme.dart';
 import '../../core/ui.dart';
 import 'package:flutter/services.dart';
 import '../../core/idioma.dart';
@@ -81,7 +82,7 @@ class _PerfilFormScreenState extends ConsumerState<PerfilFormScreen> {
           ),
           if (_avatarUrl != null)
             ListTile(
-              leading: Icon(Icons.delete_outline, color: Theme.of(c).colorScheme.error),
+              leading: Icon(Icons.delete_outline, color: AppColores.of(c).aviso),
               title: const Tx('Quitar foto'),
               onTap: () => Navigator.pop(c, 'quitar'),
             ),

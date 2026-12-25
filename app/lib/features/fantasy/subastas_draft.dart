@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/theme.dart';
 import '../../core/avatar.dart';
 import '../../core/ui.dart';
 import '../../core/idioma.dart';
@@ -109,7 +110,7 @@ class _SubastasPanelState extends ConsumerState<SubastasPanel> {
               Align(
                 alignment: Alignment.centerLeft,
                 child: TextButton.icon(
-                  style: TextButton.styleFrom(foregroundColor: Theme.of(d).colorScheme.error),
+                  style: AppButtons.peligroTexto(d),
                   icon: const Icon(Icons.undo, size: 18),
                   label: const Tx('Retirar mi puja'),
                   onPressed: () => Navigator.pop(d, 'retirar'),

@@ -1,7 +1,7 @@
 # Novedades de esta versión
 
-## Más sencillo
-- **Inicio:** primero, tu próximo partido. Lo pendiente (votar, pagar), justo debajo y en una línea cada cosa. Un solo botón para crear, buscar o unirte.
-- **Partido jugado:** lo primero, el marcador. Un solo podio, y los votos con el detalle de los puntos a un toque.
-- **Después del partido:** el administrador tiene un solo botón, «Cerrar la votación y dar los puntos». Si algo no cuadra, se lo pregunta. Y todo se llama igual: votación.
-- **Caja:** «Debes 5,00 €», y los movimientos dicen qué fue y qué día. El administrador tiene los meses solo en Gestionar.
+## Más claro
+- **Equipos confirmados:** el botón principal es «Compartir los equipos». Rehacerlos o ajustarlos a mano, al final.
+- **Una palabra para cada cosa:** «bote» es solo el dinero del equipo; en la porra se gana un «premio». «Asistencia» es solo el pase de gol; quién va a los partidos se llama «Quién viene».
+- **Fechas:** todas igual, «dom 27 dic · 20:30». El año solo sale cuando hace falta.
+- **Rojo, solo para errores:** borrar o cancelar va en ámbar, y el número de avisos, en el azul de la app.

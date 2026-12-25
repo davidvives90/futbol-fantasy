@@ -8,6 +8,7 @@ import '../../core/idioma.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme.dart';
+import '../../core/ui.dart';
 import '../../core/utils.dart';
 import '../../data/models.dart';
 import '../../data/providers.dart';
@@ -295,7 +296,8 @@ class _EquiposTabState extends ConsumerState<EquiposTab> {
           ),
         ),
       // 0091: acciones arriba, ordenadas y del mismo tamaño: la principal a lo ancho y las demás debajo, a partes iguales
-      if (editable) ...[
+      // Con los equipos ya confirmados, lo principal es compartirlos; rehacerlos va al final
+      if (editable && !(hayGuardados && _equipos == null)) ...[
         SizedBox(
           height: 48,
           child: FilledButton.icon(
@@ -396,38 +398,23 @@ class _EquiposTabState extends ConsumerState<EquiposTab> {
               ),
             ]),
           ),
-        if (hayGuardados && _equipos == null)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: Row(children: [
-              Expanded(
-                child: SizedBox(
-                  height: 44,
-                  child: OutlinedButton.icon(
-                    icon: const Icon(Icons.copy, size: 18),
-                    label: const Tx('Copiar'),
-                    onPressed: () async {
-                      await Clipboard.setData(ClipboardData(
-                          text: textoEquipos(liga: liga, partido: widget.partido, lista: conv, nombre: nombre)));
-                      if (context.mounted) mostrarOk(context, 'Copiados: pégalos en el grupo');
-                    },
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: SizedBox(
-                  height: 44,
-                  child: FilledButton.tonalIcon(
-                    icon: const Icon(Icons.share, size: 18),
-                    label: const FittedBox(fit: BoxFit.scaleDown, child: Text('WhatsApp', maxLines: 1)),
-                    onPressed: () => compartirTexto(
-                        context, textoEquipos(liga: liga, partido: widget.partido, lista: conv, nombre: nombre)),
-                  ),
-                ),
-              ),
-            ]),
+        if (hayGuardados && _equipos == null) ...[
+          BotonPrincipal(
+            texto: 'Compartir los equipos',
+            icono: Icons.share,
+            onPressed: () =>
+                compartirTexto(context, textoEquipos(liga: liga, partido: widget.partido, lista: conv, nombre: nombre)),
           ),
+          TextButton.icon(
+            icon: const Icon(Icons.copy, size: 18),
+            label: const Tx('Copiar'),
+            onPressed: () async {
+              await Clipboard.setData(ClipboardData(
+                  text: textoEquipos(liga: liga, partido: widget.partido, lista: conv, nombre: nombre)));
+              if (context.mounted) mostrarOk(context, 'Copiados: pégalos en el grupo');
+            },
+          ),
+        ],
         const SizedBox(height: 8),
         if (hayGuardados && _equipos == null) PrediccionCard(partido: widget.partido, mi: widget.mi),
         _BarraEquilibrio(equipos: mostrar),
@@ -449,22 +436,35 @@ class _EquiposTabState extends ConsumerState<EquiposTab> {
           const SizedBox(height: 12),
           FilledButton(onPressed: _guardando ? null : _confirmar, child: const Tx('Confirmar equipos')),
         ],
-        if (editable && _equipos == null && hayGuardados)
-          TextButton(
-            onPressed: () => setState(() {
-              _manual = true;
-              _equipos = [for (final e in guardados) [...e]];
-              // Los que se apuntaron después de hacer los equipos van al equipo con menos gente
-              for (final j in sinEquipo) {
-                var t = 0;
-                for (var e = 1; e < _equipos!.length; e++) {
-                  if (_equipos![e].length < _equipos![t].length) t = e;
-                }
-                _equipos![t].add(j);
-              }
-            }),
-            child: const Tx('Ajustar a mano'),
-          ),
+        if (editable && _equipos == null && hayGuardados) ...[
+          const SizedBox(height: 12),
+          Row(children: [
+            Expanded(
+              child: OutlinedButton(
+                onPressed: () => setState(() {
+                  _manual = true;
+                  _equipos = [for (final e in guardados) [...e]];
+                  // Los que se apuntaron después de hacer los equipos van al equipo con menos gente
+                  for (final j in sinEquipo) {
+                    var t = 0;
+                    for (var e = 1; e < _equipos!.length; e++) {
+                      if (_equipos![e].length < _equipos![t].length) t = e;
+                    }
+                    _equipos![t].add(j);
+                  }
+                }),
+                child: const Tx('Ajustar a mano', textAlign: TextAlign.center),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: OutlinedButton(
+                onPressed: () => _generar(js, manual: true),
+                child: const Tx('Volver a generar', textAlign: TextAlign.center),
+              ),
+            ),
+          ]),
+        ],
       ],
     ]);
   }

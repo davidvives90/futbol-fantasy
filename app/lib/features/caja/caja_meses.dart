@@ -92,7 +92,7 @@ class CajaMesesLista extends ConsumerWidget {
           const TituloSeccion(
             'Cuentas por mes',
             ayuda: 'Cada mes muestra sus partidos, quién vino a cada uno y lo que le toca pagar a cada jugador. '
-                'Entra en un mes para corregir asistencias, apuntar la factura real, añadir una recaudación especial '
+                'Entra en un mes para corregir quién vino, apuntar la factura real, añadir una recaudación especial '
                 '(un balón, una cena…) o cambiar a mano lo de un jugador. Los cambios no cuentan hasta que pulsas '
                 '«Pasar a las cuentas», y puedes repetirlo las veces que quieras: solo se apunta la diferencia.',
           ),
@@ -334,7 +334,7 @@ class _HojaMesScreenState extends ConsumerState<HojaMesScreen> {
                 if (extra)
                   OutlinedButton.icon(
                     icon: const Icon(Icons.event),
-                    label: Text(DateFormat('EEEE d MMMM', idiomaActual).format(fecha)),
+                    label: Text(fechaCorta(fecha)),
                     onPressed: () async {
                       final x = await showDatePicker(
                         context: c,
@@ -372,7 +372,7 @@ class _HojaMesScreenState extends ConsumerState<HojaMesScreen> {
                 if (p != null && extra) ...[
                   const SizedBox(height: 8),
                   TextButton.icon(
-                    style: TextButton.styleFrom(foregroundColor: Theme.of(c).colorScheme.error),
+                    style: AppButtons.peligroTexto(c),
                     icon: const Icon(Icons.delete_outline),
                     label: const Tx('Quitar este partido'),
                     onPressed: () => Navigator.pop(c, 'borrar'),
@@ -570,7 +570,7 @@ class _HojaMesScreenState extends ConsumerState<HojaMesScreen> {
               if (e != null) ...[
                 const SizedBox(height: 16),
                 TextButton.icon(
-                  style: TextButton.styleFrom(foregroundColor: Theme.of(x).colorScheme.error),
+                  style: AppButtons.peligroTexto(x),
                   icon: const Icon(Icons.delete_outline),
                   label: const Tx('Quitar recaudación'),
                   onPressed: () => Navigator.pop(x, 'borrar'),

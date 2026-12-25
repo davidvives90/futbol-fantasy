@@ -139,7 +139,7 @@ class AccionesMiJugador extends ConsumerWidget {
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 6),
         child: Row(children: [
-          Icon(icono, color: peligro ? cs.error : cs.primary),
+          Icon(icono, color: peligro ? AppColores.of(context).aviso : cs.primary),
           const SizedBox(width: 12),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

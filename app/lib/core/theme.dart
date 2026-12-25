@@ -324,6 +324,8 @@ class AppTheme {
         errorMaxLines: 3,
         hintMaxLines: 2,
       ),
+      // El número de avisos no es un error: en el azul de la app, no en rojo
+      badgeTheme: BadgeThemeData(backgroundColor: cs.primary, textColor: cs.onPrimary),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: tarjeta,
         surfaceTintColor: Colors.transparent,
@@ -503,22 +505,23 @@ class AppButtons {
     return FilledButton.styleFrom(backgroundColor: cs.tertiary, foregroundColor: cs.onTertiary);
   }
 
-  /// Destructiva (rojo) para TextButton / OutlinedButton.
+  // El rojo es solo para errores: borrar, quitar o cancelar va en ámbar.
+
+  /// Destructiva para TextButton / OutlinedButton.
   static ButtonStyle peligro(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    return OutlinedButton.styleFrom(foregroundColor: cs.error, side: BorderSide(color: cs.error));
+    final c = AppColores.of(context).aviso;
+    return OutlinedButton.styleFrom(foregroundColor: c, side: BorderSide(color: c));
   }
 
   /// Destructiva para TextButton (sin borde).
   static ButtonStyle peligroTexto(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    return TextButton.styleFrom(foregroundColor: cs.error);
+    return TextButton.styleFrom(foregroundColor: AppColores.of(context).aviso);
   }
 
-  /// Botón final rojo del diálogo de confirmación de una acción destructiva (FilledButton).
+  /// Botón final del diálogo de confirmación de una acción destructiva (FilledButton).
   static ButtonStyle peligroRelleno(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    return FilledButton.styleFrom(backgroundColor: cs.error, foregroundColor: cs.onError);
+    final c = AppColores.of(context).aviso;
+    return FilledButton.styleFrom(backgroundColor: c, foregroundColor: textoSobre(c));
   }
 
   /// SegmentedButton Voy / Duda / No voy: el segmento seleccionado toma el color de su estado

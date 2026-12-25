@@ -377,7 +377,7 @@ class _Extra extends StatelessWidget {
           ),
         if (forma.isEmpty) const Tx('Sin partidos todavía'),
         const Spacer(),
-        if (e['asistencia_pct'] != null) Text('Asistencia ${e['asistencia_pct']} %', style: t.bodySmall),
+        if (e['asistencia_pct'] != null) Text(trf('Viene al {p} %', {'p': e['asistencia_pct']}), style: t.bodySmall),
       ]),
       const SizedBox(height: 8),
       GridView.count(

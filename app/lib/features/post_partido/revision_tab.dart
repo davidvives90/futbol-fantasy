@@ -233,7 +233,7 @@ class RevisionTab extends ConsumerWidget {
               ),
             for (final d in pendientes.where((d) => d.tipo == 'descuadre'))
               Card(
-                color: Theme.of(context).colorScheme.errorContainer,
+                color: AppColores.of(context).avisoClaro,
                 child: Padding(
                   padding: const EdgeInsets.all(12),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

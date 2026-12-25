@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../arbitro/arbitro_screen.dart';
+import '../../core/theme.dart';
 import '../../core/analitica.dart';
 import 'package:flutter/services.dart';
 import '../../core/liga_activa.dart';
@@ -72,7 +73,7 @@ class PartidoDetalleScreen extends ConsumerWidget {
         return Scaffold(
           appBar: AppBar(
             title: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              FittedBox(fit: BoxFit.scaleDown, child: Text(fechaHora(p.fechaHora).split(' · ').first, maxLines: 1)),
+              FittedBox(fit: BoxFit.scaleDown, child: Text(fechaCorta(p.fechaHora), maxLines: 1)),
               // La hora aquí y la fecha arriba: juntas se cortaban. El estado ya se ve en las fases.
               Text(
                   [
@@ -397,8 +398,8 @@ Future<void> mostrarGestionPartido(BuildContext context, Partido partido) async 
           const Padding(padding: EdgeInsets.all(20), child: Tx('No hay acciones pendientes en este partido.')),
         for (final (v, icono, texto, peligro) in opciones)
           ListTile(
-            leading: Icon(icono, color: peligro ? Theme.of(c).colorScheme.error : null),
-            title: Text(tr(texto), style: peligro ? TextStyle(color: Theme.of(c).colorScheme.error) : null),
+            leading: Icon(icono, color: peligro ? AppColores.of(c).aviso : null),
+            title: Text(tr(texto), style: peligro ? TextStyle(color: AppColores.of(c).aviso) : null),
             onTap: () => Navigator.pop(c, v),
           ),
         const SizedBox(height: 8),

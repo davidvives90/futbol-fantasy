@@ -10,12 +10,20 @@ import 'errores.dart';
 
 final _euro = NumberFormat.currency(locale: 'es_ES', symbol: '€');
 // Formatos de fecha en el idioma elegido (se crean al usarlos para seguir los cambios de idioma)
-DateFormat get _fecha => DateFormat("EEE d MMM · HH:mm", idiomaActual);
-DateFormat get _fechaCorta => DateFormat('d/M/yy', idiomaActual);
+DateFormat get _hora => DateFormat('HH:mm', idiomaActual);
+
+/// El año solo cuando hace falta: si es otro y no está a la vuelta de la esquina (en enero, «dom 27 dic» se entiende).
+DateFormat _dia(DateTime d) {
+  final hoy = DateTime.now();
+  final otro = d.year != hoy.year && d.difference(hoy).inDays.abs() > 120;
+  return DateFormat(otro ? 'EEE d MMM yyyy' : 'EEE d MMM', idiomaActual);
+}
 
 String euros(num? v) => v == null ? '—' : _euro.format(v);
-String fechaHora(DateTime d) => _fecha.format(d.toLocal());
-String fechaCorta(DateTime d) => _fechaCorta.format(d.toLocal());
+
+/// Un solo formato de fecha en toda la app: «dom 27 dic · 20:30» y, sin hora, «dom 27 dic».
+String fechaHora(DateTime d) => '${fechaCorta(d)} · ${_hora.format(d.toLocal())}';
+String fechaCorta(DateTime d) => _dia(d.toLocal()).format(d.toLocal());
 
 double? toDouble(dynamic v) => v == null ? null : (v as num).toDouble();
 int toInt(dynamic v, [int defecto = 0]) => v == null ? defecto : (v as num).toInt();

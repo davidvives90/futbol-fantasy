@@ -26,7 +26,7 @@ const _destinos = <(IconData, String, String, String, bool)>[
   (Icons.shield_outlined, 'Fantasy', 'mercado fichar equipo alineación', '/fantasy', false),
   (Icons.gavel_outlined, 'Reglamento', 'normas reglas cesión saques calzado', '/reglamento', false),
   (Icons.how_to_vote_outlined, 'Votaciones', 'votar decidir encuesta', '/votaciones', false),
-  (Icons.event_busy_outlined, 'Asistencia y bajas', 'lesionado ausencia historial faltas', '/asistencia', false),
+  (Icons.event_busy_outlined, 'Quién viene y bajas', 'lesionado ausencia historial faltas', '/asistencia', false),
   (Icons.menu_book_outlined, 'Guía y normas de la liga', 'ayuda cómo funciona', '/guia', false),
   (Icons.emoji_events_outlined, 'Palmarés', 'campeón temporadas trofeos', '/palmares', false),
   (Icons.celebration_outlined, 'Gala de la temporada', 'premios fin temporada resumen mi temporada química pareja', '/gala', false),

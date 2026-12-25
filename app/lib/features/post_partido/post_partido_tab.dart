@@ -1023,7 +1023,7 @@ class _FilaGoles extends StatelessWidget {
         Row(children: [
           Expanded(child: _ChipContador(icono: '⚽', etiqueta: 'Goles', valor: goles, onCambio: onGoles)),
           const SizedBox(width: 8),
-          Expanded(child: _ChipContador(icono: '🅰️', etiqueta: 'Asist.', valor: asistencias, onCambio: onAsistencias)),
+          Expanded(child: _ChipContador(icono: '👟', etiqueta: 'Asist.', valor: asistencias, onCambio: onAsistencias)),
         ]),
         const SizedBox(height: 6),
         if (extras.isNotEmpty)
