@@ -78,7 +78,7 @@ Future<int?> pedirNumero(BuildContext context, String titulo, int valor, {int ma
     builder: (c) {
       void listo() => Navigator.pop(c, (int.tryParse(ctrl.text) ?? valor).clamp(0, max));
       return AlertDialog(
-        title: Text(titulo),
+        title: Text(tr(titulo)),
         content: TextField(
           controller: ctrl,
           autofocus: true,

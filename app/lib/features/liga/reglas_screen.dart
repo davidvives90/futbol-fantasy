@@ -25,7 +25,7 @@ class ReglasScreen extends ConsumerWidget {
       child: Scaffold(
         appBar: AppBar(
           title: const Tx('Puntuación'),
-          bottom: const TabBar(tabs: [Tab(text: 'Reglas'), Tab(text: 'Aspectos')]),
+          bottom: TabBar(tabs: [Tab(text: tr('Reglas')), Tab(text: tr('Aspectos'))]),
         ),
         body: TabBarView(children: [
           _Reglas(ligaId: ligaId, bonusRoles: mi.liga.fantasy.bonusRoles),
@@ -165,7 +165,7 @@ class _Aspectos extends ConsumerWidget {
           ),
           for (final a in lista.where((a) => a.clave != 'general'))
             SwitchListTile(
-              title: Text(a.nombre),
+              title: Text(tr(a.nombre)),
               subtitle: Text(a.clave),
               value: a.activo,
               onChanged: (v) async {

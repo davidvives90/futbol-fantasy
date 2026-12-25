@@ -75,7 +75,7 @@ class IconoConvocatoria extends StatelessWidget {
       EstadoInscripcion.espera => (Icons.hourglass_bottom, cs.outline, 'En espera'),
       null => (Icons.radio_button_unchecked, cs.outline, 'Sin apuntar'),
     };
-    return Tooltip(message: tip, child: Icon(icono, size: 18, color: color));
+    return Tooltip(message: tr(tip), child: Icon(icono, size: 18, color: color));
   }
 }
 
@@ -89,7 +89,7 @@ class BarraAtributo extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.symmetric(vertical: 4),
         child: Row(children: [
-          SizedBox(width: 96, child: Text(etiqueta)),
+          SizedBox(width: 96, child: Text(tr(etiqueta))),
           Expanded(
             child: ClipRRect(
               borderRadius: BorderRadius.circular(4),

@@ -435,7 +435,7 @@ class _Leyenda extends StatelessWidget {
   Widget build(BuildContext context) => Row(mainAxisSize: MainAxisSize.min, children: [
         Container(width: 12, height: 12, decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(3))),
         const SizedBox(width: 6),
-        Text(texto, style: Theme.of(context).textTheme.bodySmall),
+        Text(tr(texto), style: Theme.of(context).textTheme.bodySmall),
       ]);
 }
 
@@ -456,7 +456,7 @@ class _Destacado extends StatelessWidget {
           Row(children: [
             Icon(icono, size: 18, color: cs.primary),
             const SizedBox(width: 6),
-            Expanded(child: Text(titulo, maxLines: 1, overflow: TextOverflow.ellipsis, style: t.labelMedium)),
+            Expanded(child: Text(tr(titulo), maxLines: 1, overflow: TextOverflow.ellipsis, style: t.labelMedium)),
           ]),
           const Spacer(),
           Text(equipo, maxLines: 2, overflow: TextOverflow.ellipsis, style: t.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
@@ -1589,7 +1589,7 @@ class _Equipos extends ConsumerWidget {
     Widget chip(String texto, Color fondo, Color letra) => Container(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
           decoration: BoxDecoration(color: fondo, borderRadius: BorderRadius.circular(10)),
-          child: Text(texto, style: t.labelSmall?.copyWith(color: letra, fontWeight: FontWeight.w700)),
+          child: Text(tr(texto), style: t.labelSmall?.copyWith(color: letra, fontWeight: FontWeight.w700)),
         );
 
     return ListView(padding: const EdgeInsets.only(bottom: 48), children: [

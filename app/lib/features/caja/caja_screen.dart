@@ -106,7 +106,7 @@ class _Pagar extends ConsumerWidget {
             const SizedBox(height: 12),
             Wrap(spacing: 6, children: [
               for (final e in const {'bizum': 'Bizum', 'efectivo': 'Efectivo', 'transferencia': 'Transferencia'}.entries)
-                ChoiceChip(label: Text(e.value), selected: metodo == e.key, onSelected: (_) => setD(() => metodo = e.key)),
+                ChoiceChip(label: Text(tr(e.value)), selected: metodo == e.key, onSelected: (_) => setD(() => metodo = e.key)),
             ]),
           ]),
           actions: [
@@ -330,7 +330,7 @@ class _Deudores extends ConsumerWidget {
 
   Future<void> _registrar(BuildContext context, WidgetRef ref, Miembro m, double sugerido) async {
     final importe = TextEditingController(text: sugerido > 0 ? decimal(sugerido, 2) : '');
-    final concepto = TextEditingController(text: 'Pago');
+    final concepto = TextEditingController(text: tr('Pago'));
     var tipo = 'pago';
     final ok = await showDialog<bool>(
       context: context,
@@ -353,7 +353,7 @@ class _Deudores extends ConsumerWidget {
               decoration: InputDecoration(
                 labelText: tr('Importe'),
                 suffixText: '€',
-                helperText: tipo == 'ajuste' ? 'Negativo = cargo, positivo = abono' : null,
+                helperText: tipo == 'ajuste' ? tr('Negativo = cargo, positivo = abono') : null,
               ),
             ),
             const SizedBox(height: 12),
@@ -378,7 +378,7 @@ class _Deudores extends ConsumerWidget {
         miembroId: m.id,
         tipo: tipo,
         importe: tipo == 'pago' ? valor.abs() : valor,
-        concepto: textoConcepto.isEmpty ? null : textoConcepto,
+        concepto: textoConcepto.isEmpty ? null : (textoConcepto == tr('Pago') ? 'Pago' : textoConcepto),
       ),
       ok: 'Movimiento registrado',
     );

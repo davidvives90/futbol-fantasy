@@ -158,7 +158,7 @@ class _AlineacionCampoState extends ConsumerState<AlineacionCampo> {
           for (final rol in RolAlineacion.values)
             ListTile(
               leading: Icon(s[jugadorId] == rol ? Icons.radio_button_checked : Icons.radio_button_off),
-              title: Text('${rol.etiqueta} (${rol.name})'),
+              title: Text('${tr(rol.etiqueta)} (${rol.name})'),
               onTap: () => Navigator.pop(c, rol),
             ),
           if (widget.mi.liga.fantasy.capitanActivo)
@@ -288,7 +288,7 @@ class _AlineacionCampoState extends ConsumerState<AlineacionCampo> {
       return Expanded(
         child: Center(
           child: ids.isEmpty
-              ? Text(rol.etiqueta.toUpperCase(),
+              ? Text(tr(rol.etiqueta).toUpperCase(),
                   style: TextStyle(color: Colors.white38, fontSize: 11, letterSpacing: 1))
               : Wrap(alignment: WrapAlignment.center, spacing: 4, runSpacing: 4, children: [
                   for (final id in ids) fichaEnCampo(id),

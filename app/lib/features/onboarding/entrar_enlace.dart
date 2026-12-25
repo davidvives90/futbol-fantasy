@@ -210,7 +210,7 @@ class _PantallaEnlace extends StatelessWidget {
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               if (cargando) const CircularProgressIndicator() else Icon(error ? Icons.link_off : Icons.person, size: 48),
               const SizedBox(height: 16),
-              Text(texto, textAlign: TextAlign.center, style: t.titleMedium),
+              Text(tr(texto), textAlign: TextAlign.center, style: t.titleMedium),
               const SizedBox(height: 20),
               if (onReintentar != null) FilledButton(onPressed: onReintentar, child: const Tx('Reintentar')),
               if (irLogin || error) ...[

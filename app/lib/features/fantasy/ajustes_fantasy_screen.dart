@@ -118,7 +118,7 @@ class _AjustesFantasyScreenState extends ConsumerState<AjustesFantasyScreen> {
 
   String? _validar(String clave, String? v) {
     final n = double.tryParse((v ?? '').trim().replaceAll(',', '.'));
-    if (n == null) return 'Número no válido';
+    if (n == null) return tr('Número no válido');
     return switch (clave) {
       'precio_min' => n <= 0 ? 'Debe ser mayor que 0' : null,
       'precio_max' => n <= (_num('precio_min') ?? 0) ? 'Debe ser mayor que el mínimo' : null,
@@ -303,7 +303,7 @@ class _AjustesFantasyScreenState extends ConsumerState<AjustesFantasyScreen> {
                   decoration: InputDecoration(labelText: tr(etiqueta), helperText: ayuda == null ? null : tr(ayuda)),
                   keyboardType: const TextInputType.numberWithOptions(decimal: true),
                   inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'))],
-                  validator: (v) => _validar(clave, v),
+                  validator: (v) => switch (_validar(clave, v)) { final String e => tr(e), null => null },
                 ),
               ),
           ]),

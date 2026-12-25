@@ -313,7 +313,7 @@ class _Cifra extends StatelessWidget {
             padding: const EdgeInsets.all(12),
             child: Column(children: [
               Text(valor, style: Theme.of(context).textTheme.titleLarge),
-              Text(etiqueta, style: Theme.of(context).textTheme.bodySmall),
+              Text(tr(etiqueta), style: Theme.of(context).textTheme.bodySmall),
             ]),
           ),
         ),

@@ -202,7 +202,7 @@ class _PerfilFormScreenState extends ConsumerState<PerfilFormScreen> {
             child: _nacimiento == null
                 ? null
                 : Text('${_nacimiento!.day}/${_nacimiento!.month}/${_nacimiento!.year} · '
-                    '${Perfil(id: '', nombre: '', fechaNacimiento: _nacimiento).edad} años'),
+                    '${trf('{a} años', {'a': Perfil(id: '', nombre: '', fechaNacimiento: _nacimiento).edad ?? 0})}'),
           ),
         ),
         const SizedBox(height: 12),

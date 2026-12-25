@@ -39,7 +39,7 @@ class ReglasDelDeporte extends ConsumerWidget {
       final v = await showDialog<String>(
         context: context,
         builder: (d) => AlertDialog(
-          title: Text(titulo),
+          title: Text(tr(titulo)),
           content: TextField(
             controller: c,
             autofocus: true,
@@ -61,7 +61,7 @@ class ReglasDelDeporte extends ConsumerWidget {
     Widget fila(String titulo, String valor, {VoidCallback? onTap, String? sub}) => ListTile(
           title: Text(tr(titulo)),
           subtitle: sub == null ? null : Text(sub),
-          trailing: Text(valor, style: t.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
+          trailing: Text(tr(valor), style: t.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
           onTap: admin ? onTap : null,
         );
 

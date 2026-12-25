@@ -110,7 +110,7 @@ class _MercadoTabState extends ConsumerState<MercadoTab> {
           for (final o in _Orden.values)
             Padding(
               padding: const EdgeInsets.only(right: 6),
-              child: ChoiceChip(label: Text(o.etiqueta), selected: _orden == o, onSelected: (_) => setState(() => _orden = o)),
+              child: ChoiceChip(label: Text(tr(o.etiqueta)), selected: _orden == o, onSelected: (_) => setState(() => _orden = o)),
             ),
           FilterChip(
             label: const Tx('Invitados ×1,5'),
@@ -214,7 +214,7 @@ class BannerMercadoCerrado extends ConsumerWidget {
         : trf('Mercado cerrado hasta que se calculen los puntos del partido del {a}.', {'a': fechaHora(p.fechaHora)});
     return MaterialBanner(
       leading: const Icon(Icons.lock_clock),
-      content: Text(texto),
+      content: Text(tr(texto)),
       actions: const [SizedBox.shrink()],
     );
   }

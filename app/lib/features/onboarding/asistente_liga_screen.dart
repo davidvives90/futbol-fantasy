@@ -118,7 +118,7 @@ class _AsistenteLigaScreenState extends ConsumerState<AsistenteLigaScreen> {
     return Scaffold(
       appBar: AppBar(
         automaticallyImplyLeading: false,
-        title: Text(pasos[_paso].$1),
+        title: Tx(pasos[_paso].$1),
         actions: [if (_paso < 3) TextButton(onPressed: _terminar, child: const Tx('Saltar'))],
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(4),
@@ -141,7 +141,7 @@ class _AsistenteLigaScreenState extends ConsumerState<AsistenteLigaScreen> {
                       2 => () => _guardarFijos(mi),
                       _ => _terminar,
                     },
-              child: Text(switch (_paso) { 2 => 'Guardar y seguir', 3 => 'Empezar', _ => 'Siguiente' }),
+              child: Tx(switch (_paso) { 2 => 'Guardar y seguir', 3 => 'Empezar', _ => 'Siguiente' }),
             ),
           ]),
         ),
@@ -173,7 +173,7 @@ class _PasoModalidad extends ConsumerWidget {
             value: e.key,
             groupValue: mi.liga.modalidad,
             title: Text(tr(e.value)),
-            subtitle: Text(descripciones[e.key] ?? ''),
+            subtitle: Tx(descripciones[e.key] ?? ''),
             onChanged: (v) async {
               if (v == null) return;
               final ok = await ejecutar(context, () => ReglamentoRepo.cambiarModalidad(mi.liga.id, v));

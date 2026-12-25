@@ -200,7 +200,7 @@ class _Cabecera extends StatelessWidget {
     Widget cifra(String etiqueta, String valor) => Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(valor, style: t.titleLarge?.copyWith(color: Colors.white, fontWeight: FontWeight.w800)),
-            Text(etiqueta, style: t.labelMedium?.copyWith(color: suave)),
+            Text(tr(etiqueta), style: t.labelMedium?.copyWith(color: suave)),
           ]),
         );
     return Container(

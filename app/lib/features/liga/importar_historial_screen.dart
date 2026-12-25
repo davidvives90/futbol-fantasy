@@ -427,7 +427,7 @@ class _TablaHistorialState extends ConsumerState<_TablaHistorial> {
                   dataRowMaxHeight: 52,
                   columns: [
                     DataColumn(label: Tx('Jugador', style: t.labelMedium)),
-                    for (final (_, _, etiqueta) in _numeros) DataColumn(label: Text(etiqueta, style: t.labelMedium)),
+                    for (final (_, _, etiqueta) in _numeros) DataColumn(label: Text(tr(etiqueta), style: t.labelMedium)),
                   ],
                   rows: [
                     for (final m in miembros)

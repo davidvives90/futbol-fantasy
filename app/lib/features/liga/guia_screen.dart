@@ -101,7 +101,7 @@ class GuiaScreen extends ConsumerWidget {
         // ───── Cómo está configurada esta liga
         seccion('Cómo está configurada'),
         dato(Icons.sports_soccer, 'Formato', trf('{a} contra {a} · {b} equipos', {'a': l.jugadoresPorEquipo, 'b': l.numEquipos})),
-        dato(Icons.groups, 'Plazas por partido', '${l.plazas}${l.plazasFijas != null ? ' (${l.plazasFijas} fijos)' : ''}'),
+        dato(Icons.groups, 'Plazas por partido', '${l.plazas}${l.plazasFijas != null ? ' (${trf('{n} fijos', {'n': l.plazasFijas!})})' : ''}'),
         ListTile(
           dense: true,
           leading: const Icon(Icons.checkroom, size: 20),
@@ -109,8 +109,8 @@ class GuiaScreen extends ConsumerWidget {
           trailing: Wrap(spacing: 10, children: [for (var i = 1; i <= l.numEquipos.clamp(2, 4); i++) EtiquetaEquipo(i)]),
         ),
         dato(Icons.payments_outlined, 'Cobro', l.facturaMensual ? 'Factura mensual' : 'Por partido'),
-        if (l.precioEstimado != null) dato(Icons.euro, 'Precio aproximado', '${euros(l.precioEstimado)}/jugador'),
-        if (l.precioInvitado != null) dato(Icons.person_add_alt, 'Reservas e invitados', '${euros(l.precioInvitado)}/partido'),
+        if (l.precioEstimado != null) dato(Icons.euro, 'Precio aproximado', trf('{a} por jugador', {'a': euros(l.precioEstimado)})),
+        if (l.precioInvitado != null) dato(Icons.person_add_alt, 'Reservas e invitados', trf('{a} por partido', {'a': euros(l.precioInvitado)})),
         dato(Icons.lock_clock, 'Convocatoria',
             tr(modosConvocatoria.firstWhere((m) => m.$1 == l.modoConvocatoria, orElse: () => modosConvocatoria.first).$2)),
         if (l.modoConvocatoria == 'apertura' || l.modoConvocatoria == 'turnos')

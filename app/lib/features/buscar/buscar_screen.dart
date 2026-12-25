@@ -220,7 +220,7 @@ class _BuscarScreenState extends ConsumerState<BuscarScreen> {
 Widget _etiqueta(BuildContext context, String texto) => Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
       decoration: BoxDecoration(color: Theme.of(context).colorScheme.surfaceContainerHighest, borderRadius: BorderRadius.circular(8)),
-      child: Text(texto, style: Theme.of(context).textTheme.labelMedium),
+      child: Text(tr(texto), style: Theme.of(context).textTheme.labelMedium),
     );
 
 class _TarjetaPartido extends StatelessWidget {

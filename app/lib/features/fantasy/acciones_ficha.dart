@@ -143,7 +143,7 @@ class AccionesMiJugador extends ConsumerWidget {
           const SizedBox(width: 12),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(titulo, style: t.labelMedium?.copyWith(color: cs.onSurfaceVariant)),
+              Text(tr(titulo), style: t.labelMedium?.copyWith(color: cs.onSurfaceVariant)),
               Row(children: [
                 if (candado) ...[Icon(Icons.lock, size: 16, color: cs.onSurface), const SizedBox(width: 4)],
                 Flexible(child: Text(valor, style: t.titleMedium?.copyWith(fontWeight: FontWeight.w700), overflow: TextOverflow.ellipsis)),

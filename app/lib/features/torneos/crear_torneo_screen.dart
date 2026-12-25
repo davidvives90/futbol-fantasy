@@ -266,7 +266,7 @@ class _Contador extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Row(children: [
-        Expanded(child: Text(texto)),
+        Expanded(child: Text(tr(texto))),
         IconButton(
             tooltip: tr('Menos'), icon: const Icon(Icons.remove_circle_outline), onPressed: valor > min ? () => onCambio(valor - 1) : null),
         SizedBox(width: 32, child: Text('$valor', textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleMedium)),

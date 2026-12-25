@@ -121,7 +121,7 @@ class _MiLiga extends ConsumerWidget {
                       alignment: Alignment.centerLeft,
                       child: Text(valor, style: t.headlineMedium?.copyWith(fontWeight: FontWeight.w800, color: color)),
                     ),
-                    Text(etiqueta, maxLines: 1, overflow: TextOverflow.ellipsis, style: t.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),
+                    Text(tr(etiqueta), maxLines: 1, overflow: TextOverflow.ellipsis, style: t.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),
                   ]),
                 ),
               ),
@@ -745,7 +745,7 @@ class _Miembros extends ConsumerWidget {
                   onSelected: (a) => _accion(context, ref, m, a),
                   itemBuilder: (_) => [
                     for (final r in RangoMiembro.values)
-                      CheckedPopupMenuItem(value: 'rango_${r.name}', checked: m.rango == r, child: Text(r.etiqueta)),
+                      CheckedPopupMenuItem(value: 'rango_${r.name}', checked: m.rango == r, child: Text(tr(r.etiqueta))),
                     if (m.id != mi.yo.id) ...[
                       const PopupMenuDivider(),
                       const PopupMenuItem(value: 'baja', child: Tx('Baja larga (lesión…)')),

@@ -151,7 +151,7 @@ class PanelJugador extends ConsumerWidget {
             const SizedBox(height: 2),
             FittedBox(
                 fit: BoxFit.scaleDown,
-                child: Text(etiqueta, style: t.labelMedium?.copyWith(color: Colors.white.withValues(alpha: 0.75)))),
+                child: Text(tr(etiqueta), style: t.labelMedium?.copyWith(color: Colors.white.withValues(alpha: 0.75)))),
           ]),
         );
 
@@ -343,7 +343,7 @@ class _Titulo extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
-        child: Text(texto, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+        child: Text(tr(texto), style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
       );
 }
 
@@ -355,7 +355,7 @@ class _Leyenda extends StatelessWidget {
   Widget build(BuildContext context) => Row(mainAxisSize: MainAxisSize.min, children: [
         Container(width: 10, height: 10, decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(3))),
         const SizedBox(width: 6),
-        Text(texto, style: Theme.of(context).textTheme.labelMedium),
+        Text(tr(texto), style: Theme.of(context).textTheme.labelMedium),
       ]);
 }
 

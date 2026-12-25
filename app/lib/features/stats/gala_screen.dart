@@ -170,7 +170,7 @@ class _Pagina extends StatelessWidget {
             textAlign: TextAlign.center,
             style: t.labelLarge?.copyWith(color: const Color(0xFFE8B64C), letterSpacing: 2, fontWeight: FontWeight.w800)),
         const SizedBox(height: 10),
-        Text(titulo,
+        Text(tr(titulo),
             textAlign: TextAlign.center,
             style: t.displaySmall?.copyWith(color: Colors.white, fontWeight: FontWeight.w900)),
         const SizedBox(height: 10),

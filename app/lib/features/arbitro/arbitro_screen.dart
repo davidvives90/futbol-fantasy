@@ -105,7 +105,7 @@ class _ArbitroScreenState extends ConsumerState<ArbitroScreen> {
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-                child: Text(titulo, style: Theme.of(c).textTheme.titleLarge),
+                child: Text(tr(titulo), style: Theme.of(c).textTheme.titleLarge),
               ),
               Flexible(
                 child: ListView(shrinkWrap: true, children: [

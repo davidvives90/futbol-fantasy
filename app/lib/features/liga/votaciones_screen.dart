@@ -151,9 +151,9 @@ class _TarjetaVotacion extends ConsumerWidget {
           const SizedBox(height: 4),
           Text(
             [
-              if (v.reglaClave != null) 'Cambia el reglamento',
-              if (v.multiple) 'Marca todas las que te vayan bien',
-              v.anonima ? 'Anónima' : 'Voto público',
+              if (v.reglaClave != null) tr('Cambia el reglamento'),
+              if (v.multiple) tr('Marca todas las que te vayan bien'),
+              tr(v.anonima ? 'Anónima' : 'Voto público'),
               abierta ? trf('Cierra {a}', {'a': fechaHora(v.cierraEn)}) : tr(v.estado == 'cerrada' ? 'Cerrada' : 'Cancelada'),
               if (res != null) trf('{a} de {b} han votado', {'a': res.total, 'b': res.censo}),
             ].join(' · '),
@@ -181,7 +181,7 @@ class _TarjetaVotacion extends ConsumerWidget {
               padding: const EdgeInsets.only(top: 4),
               child: Text(
                 v.ganadora == null
-                    ? 'Sin ganadora (empate o sin votos): no cambia nada.'
+                    ? tr('Sin ganadora (empate o sin votos): no cambia nada.')
                     : v.aplicada
                         ? trf('Ganó «{a}» y ya está en el reglamento.', {'a': v.opciones[v.ganadora!]})
                         : trf('Ganó «{a}».', {'a': v.opciones[v.ganadora!]}),
@@ -251,7 +251,7 @@ Future<void> nuevaVotacion(BuildContext context, WidgetRef ref, MiLiga mi, {Regl
   final descripcion = TextEditingController(
       text: regla == null ? '' : trf('Ahora: {a}. La opción ganadora pasará al reglamento.', {'a': regla.textoValor}));
   final opciones = regla == null
-      ? [TextEditingController(text: 'Sí'), TextEditingController(text: 'No')]
+      ? [TextEditingController(text: tr('Sí')), TextEditingController(text: tr('No'))]
       : <TextEditingController>[];
   var horas = 48;
   var anonima = true;
@@ -355,7 +355,7 @@ Future<void> nuevaVotacion(BuildContext context, WidgetRef ref, MiLiga mi, {Regl
 
 /// Encuesta de día y hora: el admin propone de 2 a 6 fechas; cada uno marca todas las que le van bien.
 Future<void> nuevaEncuestaFechas(BuildContext context, WidgetRef ref, MiLiga mi) async {
-  final titulo = TextEditingController(text: '¿Qué día y hora os viene bien?');
+  final titulo = TextEditingController(text: tr('¿Qué día y hora os viene bien?'));
   final fechas = <DateTime>[];
   var horas = 48;
   final ok = await showModalBottomSheet<bool>(
@@ -418,8 +418,8 @@ Future<void> nuevaEncuestaFechas(BuildContext context, WidgetRef ref, MiLiga mi)
                         ctx,
                         () => ReglamentoRepo.crearEncuesta(
                           ligaId: mi.liga.id,
-                          titulo: titulo.text.trim().isEmpty ? '¿Qué día y hora os viene bien?' : titulo.text.trim(),
-                          descripcion: 'Marca todas las opciones que te vengan bien.',
+                          titulo: titulo.text.trim().isEmpty ? tr('¿Qué día y hora os viene bien?') : titulo.text.trim(),
+                          descripcion: tr('Marca todas las opciones que te vengan bien.'),
                           opciones: [for (final f in fechas) fechaHora(f)],
                           cierraEn: DateTime.now().add(Duration(hours: horas)),
                         ),

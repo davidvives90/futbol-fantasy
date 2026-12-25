@@ -217,7 +217,7 @@ class _Dato extends StatelessWidget {
     return Expanded(
       child: Column(children: [
         Text(valor, style: t.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
-        Text(texto, textAlign: TextAlign.center, style: t.bodySmall?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant)),
+        Text(tr(texto), textAlign: TextAlign.center, style: t.bodySmall?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant)),
       ]),
     );
   }
@@ -262,7 +262,7 @@ class _AjustesCompeticionState extends State<_AjustesCompeticion> {
 
   Widget _contador(String texto, int v, int max, ValueChanged<int> on, {String? sub}) => ListTile(
         contentPadding: EdgeInsets.zero,
-        title: Text(texto),
+        title: Text(tr(texto)),
         subtitle: sub == null ? null : Text(sub),
         trailing: Row(mainAxisSize: MainAxisSize.min, children: [
           IconButton(icon: const Icon(Icons.remove_circle_outline), onPressed: v > 0 ? () => setState(() => on(v - 1)) : null),

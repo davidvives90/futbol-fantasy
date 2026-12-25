@@ -255,7 +255,7 @@ class _Titulo extends StatelessWidget {
         child: Row(children: [
           Icon(icono, size: 20),
           const SizedBox(width: 8),
-          Text(texto, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+          Text(tr(texto), style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
         ]),
       );
 }
@@ -300,7 +300,7 @@ class _Producto extends StatelessWidget {
                   : Container(
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                       decoration: BoxDecoration(color: acento, borderRadius: BorderRadius.circular(20)),
-                      child: Text(etiqueta!, style: t.labelSmall?.copyWith(color: cs.onPrimary)),
+                      child: Text(tr(etiqueta!), style: t.labelSmall?.copyWith(color: cs.onPrimary)),
                     ),
             ),
             Icon(icono, color: acento, size: 30),

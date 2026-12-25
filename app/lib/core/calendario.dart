@@ -24,7 +24,7 @@ String _esc(String s) => s.replaceAll('\\', '\\\\').replaceAll(';', '\;').replac
 String _titulo(Liga l) => '⚽ ${l.nombre}';
 String? _lugar(Partido p, Liga l) => l.campoNombre ?? p.campoMapsUrl ?? l.campoMapsUrl;
 String _detalle(Partido p, Liga l) => [
-      if (!p.horaConfirmada) 'Hora pendiente de confirmar.',
+      if (!p.horaConfirmada) tr('Hora pendiente de confirmar.'),
       if ((p.campoMapsUrl ?? l.campoMapsUrl) != null) 'Mapa: ${p.campoMapsUrl ?? l.campoMapsUrl}',
       'Convocatoria: ${Env.webApp}#/partidos/${p.id}',
     ].join('\n');

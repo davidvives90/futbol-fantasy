@@ -227,7 +227,7 @@ class _DetalleManager extends ConsumerWidget {
             const Divider(height: 24),
             Text(
               d.ultima == null
-                  ? 'Sin jornadas liquidadas'
+                  ? tr('Sin jornadas liquidadas')
                   : trf('Última jornada: {a} puntos', {'a': DesgloseManager.fmt(d.ultima!.puntos)}),
               style: t.titleMedium,
             ),

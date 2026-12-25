@@ -190,7 +190,7 @@ class JugadorMercadoScreen extends ConsumerWidget {
           if (motivoNoCompra != null)
             Padding(
               padding: const EdgeInsets.only(top: 8),
-              child: Text(motivoNoCompra, style: TextStyle(color: AppColores.of(context).aviso)),
+              child: Text(tr(motivoNoCompra), style: TextStyle(color: AppColores.of(context).aviso)),
             ),
           const SizedBox(height: 8),
           _DuenosFichas(
@@ -388,7 +388,7 @@ class _Cifra extends StatelessWidget {
   Widget build(BuildContext context) => Expanded(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(valor, style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800, color: color)),
-          Text(etiqueta, style: Theme.of(context).textTheme.labelSmall),
+          Text(tr(etiqueta), style: Theme.of(context).textTheme.labelSmall),
         ]),
       );
 }

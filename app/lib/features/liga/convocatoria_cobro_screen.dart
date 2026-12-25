@@ -287,7 +287,7 @@ class _ConvocatoriaCobroScreenState extends ConsumerState<ConvocatoriaCobroScree
               if (cuenta == null) return const SizedBox.shrink();
               Widget fila(String texto, String valor) => ListTile(
                     dense: true,
-                    title: Text(texto, style: t.bodyLarge),
+                    title: Text(tr(texto), style: t.bodyLarge),
                     trailing: Text(valor, style: t.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
                   );
               return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -422,7 +422,7 @@ class _Selector extends StatelessWidget {
     final lista = {...opciones, valor}.toList()..sort();
     return ListTile(
       contentPadding: EdgeInsets.zero,
-      title: Text(titulo),
+      title: Text(tr(titulo)),
       trailing: DropdownButton<int>(
         value: valor,
         items: [for (final v in lista) DropdownMenuItem(value: v, child: Text(texto(v)))],

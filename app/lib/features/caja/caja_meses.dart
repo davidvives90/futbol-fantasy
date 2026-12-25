@@ -364,7 +364,7 @@ class _HojaMesScreenState extends ConsumerState<HojaMesScreen> {
                     contentPadding: EdgeInsets.zero,
                     dense: true,
                     value: marcados.contains(e.key),
-                    title: Text(e.value),
+                    title: Text(tr(e.value)),
                     onChanged: (v) => set(() => v == true ? marcados.add(e.key) : marcados.remove(e.key)),
                   ),
                 const SizedBox(height: 12),

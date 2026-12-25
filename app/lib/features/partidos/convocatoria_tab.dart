@@ -465,7 +465,7 @@ class _MiRespuestaState extends State<_MiRespuesta> {
           const SizedBox(width: 14),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(titulo, style: t.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+              Text(tr(titulo), style: t.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
               Text(sub, style: t.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
             ]),
           ),
@@ -493,7 +493,7 @@ class _Numero extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 6),
           child: Column(children: [
             FittedBox(child: Text(valor, style: t.headlineSmall?.copyWith(fontWeight: FontWeight.w800))),
-            Text(etiqueta, textAlign: TextAlign.center, style: t.labelMedium?.copyWith(color: cs.onSurfaceVariant)),
+            Text(tr(etiqueta), textAlign: TextAlign.center, style: t.labelMedium?.copyWith(color: cs.onSurfaceVariant)),
             if (sub != null)
               Text(sub!, textAlign: TextAlign.center, maxLines: 2, style: t.labelSmall?.copyWith(color: cs.onSurfaceVariant)),
           ]),

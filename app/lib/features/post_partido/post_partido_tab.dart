@@ -892,7 +892,7 @@ class _Titulo extends StatelessWidget {
           child: Text(numero, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
         ),
         const SizedBox(width: 8),
-        Flexible(child: Text(texto, style: Theme.of(context).textTheme.titleMedium)),
+        Flexible(child: Text(tr(texto), style: Theme.of(context).textTheme.titleMedium)),
         if (ayuda != null) InfoBoton(ayuda!),
       ]),
     );
@@ -1097,7 +1097,7 @@ class _Mini extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => InputChip(
-        label: Text('$etiqueta $valor'),
+        label: Text('${tr(etiqueta)} $valor'),
         visualDensity: VisualDensity.compact,
         selected: valor > 0,
         showCheckmark: false,
@@ -1219,7 +1219,7 @@ class _TarjetaNota extends StatelessWidget {
             else
               for (final a in aspectos)
                 Row(children: [
-                  SizedBox(width: 96, child: Text(a.nombre, style: t.bodySmall)),
+                  SizedBox(width: 96, child: Text(tr(a.nombre), style: t.bodySmall)),
                   Expanded(
                     child: Slider(
                       value: (notasAspecto[a.clave] ?? 3).toDouble(),
@@ -1242,7 +1242,7 @@ class _TarjetaNota extends StatelessWidget {
                   style: TextButton.styleFrom(visualDensity: VisualDensity.compact, padding: EdgeInsets.zero),
                   onPressed: onAbrir,
                   child: Text(destacados.isEmpty
-                      ? (abierto ? 'Ocultar' : '+ Destacó en…')
+                      ? tr(abierto ? 'Ocultar' : '+ Destacó en…')
                       : trf('Destacó en: {a}', {'a': destacados.map((d) => tr(_nombresDestacado[d] ?? d)).join(', ')})),
                 ),
               ),
@@ -1250,7 +1250,7 @@ class _TarjetaNota extends StatelessWidget {
               Wrap(spacing: 4, runSpacing: 4, children: [
                 for (final a in aspectos)
                   FilterChip(
-                    label: Text(_nombresDestacado[a.clave] ?? a.nombre),
+                    label: Text(tr(_nombresDestacado[a.clave] ?? a.nombre)),
                     visualDensity: VisualDensity.compact,
                     selected: destacados.contains(a.clave),
                     onSelected: (v) {
@@ -1298,7 +1298,7 @@ class _BotonNota extends StatelessWidget {
             Text('$n',
                 style: TextStyle(
                     fontSize: grande ? 26 : 18, fontWeight: FontWeight.w800, color: elegida ? cs.onPrimary : cs.onSurface)),
-            Text(texto,
+            Text(tr(texto),
                 maxLines: 1,
                 overflow: TextOverflow.fade,
                 style: TextStyle(fontSize: grande ? 12 : 10.5, color: elegida ? cs.onPrimary : cs.onSurfaceVariant)),

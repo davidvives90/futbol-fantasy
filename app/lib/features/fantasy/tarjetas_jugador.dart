@@ -295,7 +295,7 @@ class CartaJugador extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(color: blanco.withValues(alpha: 0.18), borderRadius: BorderRadius.circular(6)),
-                child: Text(miembro!.rango.etiqueta.toUpperCase(),
+                child: Text(tr(miembro!.rango.etiqueta).toUpperCase(),
                     style: const TextStyle(color: blanco, fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 0.6)),
               ),
             const SizedBox(height: 6),
