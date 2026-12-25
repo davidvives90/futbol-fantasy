@@ -86,12 +86,6 @@ class ReglasDelDeporte extends ConsumerWidget {
               ],
               Card(
                 child: Column(children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                    child: Align(
-                        alignment: Alignment.centerLeft,
-                        child: Tx('Partido', style: t.labelLarge?.copyWith(color: cs.onSurfaceVariant))),
-                  ),
                   if (r.periodos != null)
                     fila('Periodos', '${r.periodos} × ${r.minPeriodo ?? '–'} min', onTap: () async {
                       final p = await pedirNumero(tr('Periodos'), r.periodos!);

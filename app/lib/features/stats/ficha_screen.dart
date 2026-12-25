@@ -253,7 +253,9 @@ class _TotalLigas extends StatelessWidget {
             FittedBox(
                 fit: BoxFit.scaleDown,
                 child: Text(valor, style: t.headlineMedium?.copyWith(color: Colors.white, fontWeight: FontWeight.w800))),
-            Text(tr(etiqueta), style: t.labelMedium?.copyWith(color: Colors.white.withValues(alpha: 0.75))),
+            FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(tr(etiqueta), style: t.labelMedium?.copyWith(color: Colors.white.withValues(alpha: 0.75)))),
           ]),
         );
     return Container(

@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/idioma.dart';
 import '../../core/utils.dart';
-import '../../data/models.dart';
 import '../../data/providers.dart';
 import '../../data/repos/reglamento_repo.dart';
 import 'guia_screen.dart';
@@ -67,8 +66,8 @@ class _ReglasLigaScreenState extends ConsumerState<ReglasLigaScreen> {
             children: [
               for (final (id, texto) in bloques)
                 Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 4),
-                  child: ActionChip(label: Tx(texto), onPressed: () => _irA(id)),
+                  padding: const EdgeInsets.symmetric(horizontal: 3),
+                  child: ActionChip(labelPadding: const EdgeInsets.symmetric(horizontal: 4), label: Tx(texto), onPressed: () => _irA(id)),
                 ),
             ],
           ),

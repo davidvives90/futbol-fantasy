@@ -45,6 +45,11 @@ class _BuscarScreenState extends ConsumerState<BuscarScreen> {
     super.dispose();
   }
 
+  List<Map<String, dynamic>> _ordenadas(List<Map<String, dynamic>> l) => [
+        ...l.where((x) => x['mi_estado'] != 'activo'),
+        ...l.where((x) => x['mi_estado'] == 'activo'),
+      ];
+
   void _alEscribir(String _) {
     _espera?.cancel();
     _espera = Timer(const Duration(milliseconds: 450), _buscar);
@@ -69,7 +74,8 @@ class _BuscarScreenState extends ConsumerState<BuscarScreen> {
     });
     try {
       final r = ligas
-          ? await BuscarRepo.ligas(texto, deporte: _deporte)
+          // Primero las ligas en las que se puede entrar; las mías, al final
+          ? _ordenadas(await BuscarRepo.ligas(texto, deporte: _deporte))
           : (await BuscarRepo.buscar(texto, deporte: _deporte)).partidos;
       // Si mientras tanto se ha escrito otra cosa, esta respuesta ya no vale
       if (!mounted || pedido != _pedido) return;

@@ -22,7 +22,6 @@ import '../../data/providers.dart';
 import '../../data/repos/ligas_repo.dart';
 import '../master/master_screen.dart';
 import '../shell/home_shell.dart';
-import '../stats/ficha_screen.dart';
 import '../../core/cache.dart';
 import 'avisos_prefs_screen.dart';
 import '../../core/guias.dart';

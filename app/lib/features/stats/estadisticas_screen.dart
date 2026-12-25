@@ -149,7 +149,9 @@ class PanelJugador extends ConsumerWidget {
                 fit: BoxFit.scaleDown,
                 child: Text(valor, style: t.headlineMedium?.copyWith(color: Colors.white, fontWeight: FontWeight.w800))),
             const SizedBox(height: 2),
-            Text(etiqueta, style: t.labelMedium?.copyWith(color: Colors.white.withValues(alpha: 0.75))),
+            FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(etiqueta, style: t.labelMedium?.copyWith(color: Colors.white.withValues(alpha: 0.75)))),
           ]),
         );
 
