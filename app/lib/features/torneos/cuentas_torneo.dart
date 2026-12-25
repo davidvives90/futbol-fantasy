@@ -365,6 +365,20 @@ class _CuentasEquipoScreenState extends ConsumerState<CuentasEquipoScreen> {
       return ListTile(dense: true, title: nombre, subtitle: admin ? detalle : null, trailing: importe);
     }
 
+    // Siempre a la vista, encima del botón: al escribir a mano hace falta verlo
+    final resumen = Text(
+              malo
+                  ? tr('Hay un importe no válido')
+                  : falta == 0
+                      ? trf('Suma {e}: cuadra', {'e': euros(cuota)})
+                      : _metodo == 'partidos'
+                          ? trf('Repartido {a}. Queda {b} de los partidos sin jugar.', {'a': euros(_suma), 'b': euros(falta)})
+                          : falta > 0
+                              ? trf('Por repartir: {e}', {'e': euros(falta)})
+                              : trf('Te pasas en {e}', {'e': euros(-falta)}),
+              style: t.titleSmall?.copyWith(color: falta == 0 && !malo ? colores.exito : colores.aviso),
+            );
+
     final visibles = admin ? jugadores : [for (final j in jugadores) if (_n(j['ya']) > 0) j];
     return Scaffold(
       appBar: AppBar(title: const Tx('Cuentas del equipo')),
@@ -373,8 +387,12 @@ class _CuentasEquipoScreenState extends ConsumerState<CuentasEquipoScreen> {
           : SafeArea(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-                child: BotonPrincipal(
-                    texto: 'Pasar a las cuentas', cargando: _guardando, onPressed: vale && (!guardado || cambios) ? _aplicar : null),
+                child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  resumen,
+                  const SizedBox(height: 8),
+                  BotonPrincipal(
+                      texto: 'Pasar a las cuentas', cargando: _guardando, onPressed: vale && (!guardado || cambios) ? _aplicar : null),
+                ]),
               ),
             ),
       body: RefreshIndicator(
@@ -426,19 +444,6 @@ class _CuentasEquipoScreenState extends ConsumerState<CuentasEquipoScreen> {
               ),
             ),
           if (admin) ...[
-            const SizedBox(height: 12),
-            Text(
-              malo
-                  ? tr('Hay un importe no válido')
-                  : falta == 0
-                      ? trf('Suma {e}: cuadra', {'e': euros(cuota)})
-                      : _metodo == 'partidos'
-                          ? trf('Repartido {a}. Queda {b} de los partidos sin jugar.', {'a': euros(_suma), 'b': euros(falta)})
-                          : falta > 0
-                              ? trf('Por repartir: {e}', {'e': euros(falta)})
-                              : trf('Te pasas en {e}', {'e': euros(-falta)}),
-              style: t.titleSmall?.copyWith(color: falta == 0 && !malo ? colores.exito : colores.aviso),
-            ),
             if (guardado) ...[
               const SizedBox(height: 12),
               Text(
