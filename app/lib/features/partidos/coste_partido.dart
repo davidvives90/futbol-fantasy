@@ -10,9 +10,9 @@ import '../../data/models.dart';
 Future<bool> editarCostePartido(BuildContext context, Partido p, Liga liga) async {
   var luz = p.conLuz;
   var aMano = !p.costeAuto;
-  final extra = TextEditingController(text: p.costeExtra > 0 ? p.costeExtra.toStringAsFixed(2) : '');
+  final extra = TextEditingController(text: p.costeExtra > 0 ? decimal(p.costeExtra, 2) : '');
   final nota = TextEditingController(text: p.costeNota ?? '');
-  final manual = TextEditingController(text: p.costeTotal > 0 ? p.costeTotal.toStringAsFixed(2) : '');
+  final manual = TextEditingController(text: p.costeTotal > 0 ? decimal(p.costeTotal, 2) : '');
   double? num(TextEditingController c) => double.tryParse(c.text.trim().replaceAll(',', '.'));
 
   double base() {

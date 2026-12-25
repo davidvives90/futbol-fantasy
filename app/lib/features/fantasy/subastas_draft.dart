@@ -66,7 +66,7 @@ class _SubastasPanelState extends ConsumerState<SubastasPanel> {
   }
 
   Future<void> _pujar(Subasta s, String nombre) async {
-    final c = TextEditingController(text: s.miPuja?.toStringAsFixed(2) ?? s.minimo.toStringAsFixed(2));
+    final c = TextEditingController(text: (s.miPuja == null ? null : decimal(s.miPuja!, 2)) ?? decimal(s.minimo, 2));
     final saldo = ref.read(miSaldoFantasyProvider(widget.mi.liga.id)).valueOrNull;
     // Lo libre para esta subasta: lo libre de ahora más lo que ya tengo pujado en ella (se sustituye)
     final libre = saldo == null

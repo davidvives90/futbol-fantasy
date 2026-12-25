@@ -521,7 +521,7 @@ class _ManagersCard extends ConsumerWidget {
     final managers = ref.watch(clasificacionManagersProvider(mi.liga.id));
     final ids = {for (final c in managers.valueOrNull ?? const <ClasManager>[]) c.managerId};
     final registrados = miembros.where((m) => m.registrado && m.estado == EstadoMiembro.activo).toList()
-      ..sort((a, b) => a.nombre.compareTo(b.nombre));
+      ..sort((a, b) => compararNombres(a.nombre, b.nombre));
     final sinEquipo = registrados.where((m) => !ids.contains(m.id)).toList();
     final fantasmas = miembros.where((m) => !m.registrado && m.estado != EstadoMiembro.expulsado).length;
     return Card(

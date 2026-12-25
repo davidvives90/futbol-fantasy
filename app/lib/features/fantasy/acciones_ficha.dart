@@ -270,7 +270,7 @@ class _DialogoSubasta extends StatefulWidget {
 }
 
 class _DialogoSubastaState extends State<_DialogoSubasta> {
-  late final _c = TextEditingController(text: widget.precio.toStringAsFixed(1));
+  late final _c = TextEditingController(text: decimal(widget.precio, 1));
   int _horas = 24;
 
   @override

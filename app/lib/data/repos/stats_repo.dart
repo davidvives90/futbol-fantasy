@@ -86,7 +86,7 @@ class Premio {
       (icono: '🏅', titulo: tipo, dato: (v) => '${v ?? ''}');
 }
 
-String _n(num? v) => v == null ? '' : (v % 1 == 0 ? v.toInt().toString() : v.toStringAsFixed(1));
+String _n(num? v) => v == null ? '' : (v % 1 == 0 ? v.toInt().toString() : decimal(v, 1));
 
 final premiosInfo = <String, ({String icono, String titulo, String Function(num?) dato})>{
   'campeon': (icono: '🏆', titulo: 'Campeón', dato: (v) => '${_n(v)} pts'),
@@ -94,7 +94,7 @@ final premiosInfo = <String, ({String icono, String titulo, String Function(num?
   'asistente': (icono: '🎯', titulo: 'Máximo asistente', dato: (v) => '${_n(v)} asistencias'),
   'mvp': (icono: '⭐', titulo: 'Más MVPs', dato: (v) => '${_n(v)} MVP'),
   'fiel': (icono: '🛡️', titulo: 'El más fiel', dato: (v) => '${_n(v)} partidos'),
-  'mejor_nota': (icono: '📈', titulo: 'Mejor nota', dato: (v) => v == null ? '' : 'nota ${v.toStringAsFixed(1)}'),
+  'mejor_nota': (icono: '📈', titulo: 'Mejor nota', dato: (v) => v == null ? '' : 'nota ${decimal(v, 1)}'),
   'ganador': (icono: '🥇', titulo: 'Más ganador', dato: (v) => '${_n(v)} % victorias'),
   'borrado': (icono: '👻', titulo: 'El más borrado', dato: (v) => '${_n(v)} bajas'),
   'pareja': (icono: '🤝', titulo: 'Pareja de la temporada', dato: (v) => '${_n(v)} % victorias juntos'),

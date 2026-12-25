@@ -55,7 +55,7 @@ class _CrearLigaScreenState extends ConsumerState<CrearLigaScreen> {
         _maps.text = l.campoMapsUrl ?? '';
         _lat = l.campoLat;
         _lon = l.campoLon;
-        _precio.text = l.precioEstimado?.toStringAsFixed(2) ?? '';
+        _precio.text = (l.precioEstimado == null ? null : decimal(l.precioEstimado!, 2)) ?? '';
         _jugadoresPorEquipo = l.jugadoresPorEquipo;
         _numEquipos = l.numEquipos;
         _publica = l.publica;
@@ -182,7 +182,7 @@ class _CrearLigaScreenState extends ConsumerState<CrearLigaScreen> {
           const SizedBox(height: 24),
           Text('Formato', style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: 8),
-          Text('Jugadores por equipo: fútbol $_jugadoresPorEquipo'),
+          Text(trf('Jugadores por equipo: {n}', {'n': _jugadoresPorEquipo})),
           Wrap(spacing: 8, runSpacing: 8, children: [
             for (var n = 3; n <= 11; n++)
               ChoiceChip(
@@ -204,7 +204,7 @@ class _CrearLigaScreenState extends ConsumerState<CrearLigaScreen> {
             onSelectionChanged: (s) => setState(() => _numEquipos = s.first),
           ),
           const SizedBox(height: 8),
-          Text('Plazas por partido: $plazas', style: Theme.of(context).textTheme.bodySmall),
+          Text(trf('Plazas por partido: {n}', {'n': plazas}), style: Theme.of(context).textTheme.bodySmall),
           const SizedBox(height: 24),
           Text('Reglas', style: Theme.of(context).textTheme.titleMedium),
           SwitchListTile(

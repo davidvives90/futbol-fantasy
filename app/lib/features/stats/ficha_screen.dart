@@ -118,12 +118,12 @@ class FichaScreen extends ConsumerWidget {
           children: [
             _Dato('Puntos', rend.puntosTotal.toStringAsFixed(0)),
             _Dato('Partidos', '${rend.partidos}'),
-            _Dato('Media', rend.puntosMedia.toStringAsFixed(1)),
+            _Dato('Media', decimal(rend.puntosMedia, 1)),
             _Dato('Goles', '${rend.goles}'),
             _Dato('Asistencias', '${rend.asistencias}'),
             _Dato('MVPs', '${rend.mvps}'),
-            _Dato('Nota media', rend.notaMedia?.toStringAsFixed(1) ?? '—'),
-            _Dato('Goles/partido', rend.golesPartido.toStringAsFixed(2)),
+            _Dato('Nota media', (rend.notaMedia == null ? null : decimal(rend.notaMedia!, 1)) ?? '—'),
+            _Dato('Goles/partido', decimal(rend.golesPartido, 2)),
             _Dato('% victorias', rend.pctVictorias == null ? '—' : '${rend.pctVictorias!.toStringAsFixed(0)} %'),
           ],
         ),
@@ -344,23 +344,22 @@ class _Extra extends StatelessWidget {
         ListTile(
           dense: true,
           leading: const Icon(Icons.handshake_outlined),
-          title: Text('Mejor pareja: ${_nombre(e['mejor_companero'])}'),
-          subtitle: Text('${e['mejor_companero']['pct_victorias']} % de victorias juntos '
-              '(${e['mejor_companero']['partidos']} partidos)'),
+          title: Text(trf('Mejor pareja: {n}', {'n': _nombre(e['mejor_companero'])})),
+          subtitle: Text(trf('{p} % de victorias juntos ({n} partidos)', {'p': e['mejor_companero']['pct_victorias'], 'n': e['mejor_companero']['partidos']})),
         ),
       if (e['mas_juega_con'] != null)
         ListTile(
           dense: true,
           leading: const Icon(Icons.groups_outlined),
-          title: Text('Más partidos con: ${_nombre(e['mas_juega_con'])}'),
-          subtitle: Text('${e['mas_juega_con']['partidos']} partidos en el mismo equipo'),
+          title: Text(trf('Más partidos con: {n}', {'n': _nombre(e['mas_juega_con'])})),
+          subtitle: Text(plural(e['mas_juega_con']['partidos'] as num, '{n} partido en el mismo equipo', '{n} partidos en el mismo equipo')),
         ),
       if (e['bestia_negra'] != null)
         ListTile(
           dense: true,
           leading: const Icon(Icons.sentiment_dissatisfied_outlined),
-          title: Text('Bestia negra: ${_nombre(e['bestia_negra'])}'),
-          subtitle: Text('Pierde el ${e['bestia_negra']['pct_derrotas']} % cuando le tiene enfrente'),
+          title: Text(trf('Bestia negra: {n}', {'n': _nombre(e['bestia_negra'])})),
+          subtitle: Text(trf('Pierde el {p} % cuando le tiene enfrente', {'p': e['bestia_negra']['pct_derrotas']})),
         ),
     ];
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

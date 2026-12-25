@@ -127,7 +127,7 @@ class SelectorAsistencia extends StatelessWidget {
         boton(EstadoInscripcion.confirmado, 'Voy', Icons.check_circle_outline, colores.exito),
         // Solo Voy / No voy (sin «Duda»). «No voy» en ámbar: ni rojo ni gris.
         boton(EstadoInscripcion.baja, 'No voy', Icons.cancel_outlined,
-            actual == EstadoInscripcion.baja ? colorNoVoy : contornoNoVoy, sobre: textoNoVoy),
+            actual == EstadoInscripcion.baja ? colorNoVoy : noVoySinElegir(context), sobre: textoNoVoy),
       ]),
     ]);
   }

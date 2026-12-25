@@ -404,7 +404,7 @@ class _AlineacionCampoState extends ConsumerState<AlineacionCampo> {
                       EstadoInscripcion.espera => 'es suplente',
                       _ => 'no está apuntado',
                     }}: si no juega, puntúa 0.',
-                    style: t.bodySmall?.copyWith(color: cs.error),
+                    style: t.bodySmall?.copyWith(color: AppColores.of(context).aviso),
                   ),
                 ),
             if (bonus.isNotEmpty) ...[

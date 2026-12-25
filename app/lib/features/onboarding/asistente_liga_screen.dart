@@ -95,7 +95,7 @@ class _AsistenteLigaScreenState extends ConsumerState<AsistenteLigaScreen> {
           const SizedBox(height: 12),
           Tx('Invita al grupo', style: t.titleLarge, textAlign: TextAlign.center),
           const SizedBox(height: 8),
-          Text('Código de la liga: ${mi.liga.codigoInvitacion}', style: t.titleMedium, textAlign: TextAlign.center),
+          Text(trf('Código de la liga: {c}', {'c': mi.liga.codigoInvitacion}), style: t.titleMedium, textAlign: TextAlign.center),
           const SizedBox(height: 16),
           FilledButton.icon(
             onPressed: () => Share.share('⚽ Únete a «${mi.liga.nombre}» en Pachanga Fantasy.\n'

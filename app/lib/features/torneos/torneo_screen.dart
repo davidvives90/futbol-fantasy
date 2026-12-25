@@ -54,7 +54,7 @@ class TorneoScreen extends ConsumerWidget {
                 Text(
                   [
                     tr(estadoTorneo(t['estado'] as String?)),
-                    trf('{n} equipos', {'n': equipos.where((e) => e['estado'] == 'inscrito').length}),
+                    plural(equipos.where((e) => e['estado'] == 'inscrito').length, '{n} equipo', '{n} equipos'),
                     if (rol != null && rol != 'jugador' && rol != 'delegado') tr(nombreRolTorneo(rol)),
                   ].join(' · '),
                   style: Theme.of(context).textTheme.bodySmall,
@@ -411,10 +411,10 @@ class _ClasificacionState extends ConsumerState<_Clasificacion> {
                           trf('{n} en contra', {'n': defensa['gc']})),
                     if (enRacha != null && racha(enRacha['ultimos'] as String? ?? '') > 0)
                       _Destacado(Icons.local_fire_department_outlined, tr('Racha'), enRacha['nombre'] as String,
-                          trf('{n} victorias seguidas', {'n': racha(enRacha['ultimos'] as String)})),
+                          plural(racha(enRacha['ultimos'] as String), '{n} victoria seguida', '{n} victorias seguidas')),
                     if (limpio != null)
                       _Destacado(Icons.style_outlined, tr('Juego limpio'), limpio['nombre'] as String,
-                          trf('{n} tarjetas', {'n': limpio['tarjetas']})),
+                          plural(limpio['tarjetas'] as num? ?? 0, '{n} tarjeta', '{n} tarjetas')),
                   ],
                 ),
               ),
@@ -1600,7 +1600,7 @@ class _Equipos extends ConsumerWidget {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
               Expanded(
-                child: Text(trf('{n} equipos inscritos', {'n': inscritos}), style: t.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+                child: Text(plural(inscritos, '{n} equipo inscrito', '{n} equipos inscritos'), style: t.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
               ),
               if (cuota > 0) Text(trf('{e} por equipo', {'e': euros(cuota)}), style: t.bodyMedium),
             ]),
@@ -1701,7 +1701,7 @@ class _Equipos extends ConsumerWidget {
                     chip(tr('Pendiente'), colores.avisoClaro, textoNoVoy),
                   // 0116: lo que ha pagado un equipo lo ven la organización y ese equipo
                   if (cuota > 0 && e['pagado'] != null) ChipPagoTorneo(equipo: e, cuota: cuota),
-                  if ((e['jugadores'] as num? ?? 0) > 0) Text(trf('{n} jugadores', {'n': e['jugadores']}), style: t.bodySmall),
+                  if ((e['jugadores'] as num? ?? 0) > 0) Text(plural(e['jugadores'] as num, '{n} jugador', '{n} jugadores'), style: t.bodySmall),
                   if (e['delegado'] != null) Text(trf('delegado: {n}', {'n': e['delegado']}), style: t.bodySmall),
                   if (cuota > 0 && e['liga_id'] != null && e['mio'] == true)
                     // Un botón y no un chip: si no cabe, el texto baja de línea en vez de cortarse

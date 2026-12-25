@@ -607,7 +607,7 @@ final _resumenCerradosProvider =
       .from('encuentros')
       .select('partido_id, n, goles_local, goles_visitante')
       .inFilter('partido_id', lista)
-      .order('n');
+      .order('n', ascending: true);
   final mvps = await sb.from('puntos_fantasy').select('partido_id, miembro_id').inFilter('partido_id', lista).eq('es_mvp', true);
   final marcadores = <String, List<String>>{};
   for (final e in enc as List) {

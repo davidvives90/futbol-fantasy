@@ -36,11 +36,11 @@ class InsigniaNoHabitual extends StatelessWidget {
 }
 
 /// Variación de precio coloreada.
-/// Color de una variación de precio: verde si sube, rojo si baja, gris si no cambia.
+/// Color de una variación de precio: verde si sube, ámbar si baja (el rojo es solo para errores), gris si no cambia.
 Color colorVariacion(BuildContext context, double? v, {bool sobreBlanco = false}) {
   final oscuro = !sobreBlanco && Theme.of(context).brightness == Brightness.dark;
   if ((v ?? 0) > 0) return oscuro ? const Color(0xFF6FD98F) : const Color(0xFF1B873F);
-  if ((v ?? 0) < 0) return oscuro ? const Color(0xFFFF6B6B) : const Color(0xFFD32F2F);
+  if ((v ?? 0) < 0) return oscuro ? const Color(0xFFF0B429) : const Color(0xFF9A6700);
   return Theme.of(context).colorScheme.outline;
 }
 
@@ -160,10 +160,10 @@ class _LineaPainter extends CustomPainter {
       tp.paint(canvas, Offset(0, y(v) - tp.height / 2));
     }
 
-    // Verde si ha subido desde el inicio, rojo si ha bajado; con relleno degradado bajo la línea
+    // Verde si ha subido desde el inicio, ámbar si ha bajado; con relleno degradado bajo la línea
     final color = valores.last > valores.first
         ? const Color(0xFF2E7D32)
-        : (valores.last < valores.first ? const Color(0xFFC62828) : linea);
+        : (valores.last < valores.first ? const Color(0xFFB7791F) : linea);
     final path = Path()..moveTo(x(0), y(valores.first));
     for (var i = 1; i < valores.length; i++) {
       path.lineTo(x(i), y(valores[i]));
@@ -181,10 +181,10 @@ class _LineaPainter extends CustomPainter {
           colors: [color.withValues(alpha: 0.28), color.withValues(alpha: 0.02)],
         ).createShader(Rect.fromLTWH(izq, arriba, w, h)),
     );
-    // Cada tramo en verde si sube y en rojo si baja (gris si se queda igual)
+    // Cada tramo en verde si sube y en ámbar si baja (gris si se queda igual)
     Color tramo(int i) => valores[i] > valores[i - 1]
         ? const Color(0xFF2E7D32)
-        : (valores[i] < valores[i - 1] ? const Color(0xFFD32F2F) : rejilla);
+        : (valores[i] < valores[i - 1] ? const Color(0xFFB7791F) : rejilla);
     for (var i = 1; i < valores.length; i++) {
       canvas.drawLine(
         Offset(x(i - 1), y(valores[i - 1])),

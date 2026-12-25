@@ -382,7 +382,7 @@ class _TablaHistorialState extends ConsumerState<_TablaHistorial> {
     final miembros = ref.watch(miembrosPorIdProvider(mi.liga.id)).values
         .where((m) => m.estado != EstadoMiembro.expulsado && m.estado != EstadoMiembro.rechazado)
         .toList()
-      ..sort((a, b) => a.nombre.compareTo(b.nombre));
+      ..sort((a, b) => compararNombres(a.nombre, b.nombre));
     final t = Theme.of(context).textTheme;
 
     Widget celda(String fila, String clave, Object? valor) => SizedBox(

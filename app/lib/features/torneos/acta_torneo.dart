@@ -422,7 +422,7 @@ class _ActaTorneoScreenState extends ConsumerState<ActaTorneoScreen> {
               ),
             ),
           // Por orden alfabético, como en «Quién juega»
-          for (final j in d.de(equipo).toList()..sort((a, b) => a.nombre.toLowerCase().compareTo(b.nombre.toLowerCase()))) _fila(d, equipo, j),
+          for (final j in d.de(equipo).toList()..sort((a, b) => compararNombres(a.nombre, b.nombre))) _fila(d, equipo, j),
           _fila(d, equipo, null),
         ]),
       );

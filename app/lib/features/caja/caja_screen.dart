@@ -87,7 +87,7 @@ class _Pagar extends ConsumerWidget {
   final double deuda;
 
   Future<void> _yaHePagado(BuildContext context, WidgetRef ref, {String metodoInicial = 'bizum'}) async {
-    final importe = TextEditingController(text: deuda.toStringAsFixed(2));
+    final importe = TextEditingController(text: decimal(deuda, 2));
     var metodo = metodoInicial;
     final ok = await showDialog<bool>(
       context: context,
@@ -126,7 +126,7 @@ class _Pagar extends ConsumerWidget {
   Future<void> _hojaPagar(BuildContext context, WidgetRef ref) async {
     Analitica.evento('pagar_abrir');
     final tel = mi.liga.bizumTelefono;
-    final importe = '${deuda.toStringAsFixed(2).replaceAll('.', ',')} €';
+    final importe = '${decimal(deuda, 2).replaceAll('.', ',')} €';
     final concepto = '${mi.liga.nombre} · ${mi.yo.nombre}';
     final r = await showModalBottomSheet<String>(
       context: context,
@@ -287,14 +287,14 @@ class _Deudores extends ConsumerWidget {
   final MiLiga mi;
 
   Future<void> _registrar(BuildContext context, WidgetRef ref, Miembro m, double sugerido) async {
-    final importe = TextEditingController(text: sugerido > 0 ? sugerido.toStringAsFixed(2) : '');
+    final importe = TextEditingController(text: sugerido > 0 ? decimal(sugerido, 2) : '');
     final concepto = TextEditingController(text: 'Pago');
     var tipo = 'pago';
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => StatefulBuilder(
         builder: (c, setD) => AlertDialog(
-          title: Text('Movimiento de ${m.nombre}'),
+          title: Text(trf('Movimiento de {n}', {'n': m.nombre})),
           content: Column(mainAxisSize: MainAxisSize.min, children: [
             SegmentedButton<String>(
               segments: const [
@@ -479,7 +479,10 @@ class _AvisosPendientes extends ConsumerWidget {
             subtitle: Text('${a['metodo']} · ${fechaCorta(DateTime.parse(a['creado_en'] as String))}'),
             trailing: Row(mainAxisSize: MainAxisSize.min, children: [
               IconButton(tooltip: tr('No lo encuentro'), icon: const Icon(Icons.close), onPressed: () => resolver(a['id'] as String, false)),
-              IconButton.filled(tooltip: tr('Confirmar'), icon: const Icon(Icons.check), onPressed: () => resolver(a['id'] as String, true)),
+              IconButton.filled(
+                  tooltip: tr('Confirmar'),
+                  icon: Icon(Icons.check, color: Theme.of(context).colorScheme.onPrimary),
+                  onPressed: () => resolver(a['id'] as String, true)),
             ]),
           ),
       ]),

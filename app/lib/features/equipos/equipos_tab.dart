@@ -106,7 +106,7 @@ class _EquiposTabState extends ConsumerState<EquiposTab> {
     setState(() {
       _opciones = [];
       _equipos = List.generate(_k, (e) => [for (final j in js) if (_fijos[j.id] == e) j]);
-      _pool = [for (final j in js) if (!_fijos.containsKey(j.id)) j]..sort((a, b) => a.nombre.compareTo(b.nombre));
+      _pool = [for (final j in js) if (!_fijos.containsKey(j.id)) j]..sort((a, b) => compararNombres(a.nombre, b.nombre));
     });
   }
 
@@ -611,7 +611,7 @@ class _BarraEquilibrio extends StatelessWidget {
       const SizedBox(height: 6),
       Text(
         '${[for (var i = 0; i < sumas.length; i++) '${nombreEquipo(context, i + 1)} ${sumas[i].toStringAsFixed(0)}'].join(' · ')}'
-        '  —  diferencia ${dif.toStringAsFixed(1)} %',
+        '  —  diferencia ${decimal(dif, 1)} %',
         style: AppTheme.tabular(Theme.of(context).textTheme.bodyMedium)?.copyWith(
           fontWeight: FontWeight.w600,
           color: dif < 5

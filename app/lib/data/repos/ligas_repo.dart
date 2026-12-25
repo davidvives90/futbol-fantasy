@@ -1,3 +1,4 @@
+import '../../core/idioma.dart';
 import '../../core/cache.dart';
 import '../../core/supabase.dart';
 import '../models.dart';
@@ -29,7 +30,7 @@ class LigasRepo {
         .eq('estado', 'activo')));
     return [
       for (final r in rows) MiLiga(Liga.fromMap(r['liga'] as Map<String, dynamic>), Miembro.fromMap(r)),
-    ]..sort((a, b) => a.liga.nombre.compareTo(b.liga.nombre));
+    ]..sort((a, b) => compararNombres(a.liga.nombre, b.liga.nombre));
   }
 
   /// Solicitudes enviadas desde el buscador que aún no se han aprobado.

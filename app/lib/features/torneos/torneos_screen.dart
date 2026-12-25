@@ -76,7 +76,7 @@ class TorneosScreen extends ConsumerWidget {
                           ),
                           title: Text(x['nombre'] as String, style: t.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
                           subtitle: Text([
-                            trf('{n} equipos', {'n': x['equipos']}),
+                            plural(x['equipos'] as num? ?? 0, '{n} equipo', '{n} equipos'),
                             if (x['rol'] == 'organizador') tr('Organizas tú')
                             else if (x['rol'] != null && x['rol'] != 'delegado' && x['rol'] != 'jugador')
                               tr(nombreRolTorneo(x['rol'] as String?)),
@@ -193,7 +193,7 @@ class _Inscribirse extends ConsumerWidget {
         const SizedBox(height: 6),
         Text(
           [
-            trf('{n} equipos inscritos', {'n': i['equipos']}),
+            plural(i['equipos'] as num? ?? 0, '{n} equipo inscrito', '{n} equipos inscritos'),
             if (cuota > 0) trf('{e} por equipo', {'e': euros(cuota)}),
             trf('de {a} a {b} jugadores', {'a': i['jugadores_min'], 'b': i['jugadores_max']}),
             if (i['inscripcion_hasta'] != null)

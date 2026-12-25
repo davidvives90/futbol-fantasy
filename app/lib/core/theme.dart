@@ -554,3 +554,6 @@ const colorNoVoy = Color(0xFFF0B429);
 const textoNoVoy = Color(0xFF3D2A00);
 /// «No voy» sin elegir, sobre fondo claro (contorno y texto con buen contraste).
 const contornoNoVoy = Color(0xFF9A6700);
+
+/// «No voy» sin elegir: de noche, el ámbar claro (el oscuro no se lee sobre negro).
+Color noVoySinElegir(BuildContext context) => Theme.of(context).brightness == Brightness.dark ? colorNoVoy : contornoNoVoy;

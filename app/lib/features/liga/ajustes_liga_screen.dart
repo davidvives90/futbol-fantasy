@@ -80,7 +80,7 @@ class _AjustesLigaScreenState extends ConsumerState<AjustesLigaScreen> {
   /// 0088: los expulsados no salen en la lista de jugadores; aquí se pueden readmitir.
   Future<void> _expulsados(MiLiga mi) async {
     final lista = ref.read(miembrosPorIdProvider(mi.liga.id)).values.where((m) => m.estado == EstadoMiembro.expulsado).toList()
-      ..sort((a, b) => a.nombre.compareTo(b.nombre));
+      ..sort((a, b) => compararNombres(a.nombre, b.nombre));
     final m = await showModalBottomSheet<Miembro>(
       context: context,
       showDragHandle: true,
@@ -106,7 +106,7 @@ class _AjustesLigaScreenState extends ConsumerState<AjustesLigaScreen> {
 
   /// 0053: une la ficha creada a mano (sin cuenta, con su historial) con la cuenta real del jugador.
   Future<void> _unirFichas(MiLiga mi) async {
-    final todos = ref.read(miembrosPorIdProvider(mi.liga.id)).values.toList()..sort((a, b) => a.nombre.compareTo(b.nombre));
+    final todos = ref.read(miembrosPorIdProvider(mi.liga.id)).values.toList()..sort((a, b) => compararNombres(a.nombre, b.nombre));
     final fantasmas = todos.where((m) => !m.registrado && m.estado != EstadoMiembro.expulsado).toList();
     final reales = todos.where((m) => m.registrado && m.estado == EstadoMiembro.activo).toList();
     if (fantasmas.isEmpty) {
@@ -284,7 +284,7 @@ class _AjustesLigaScreenState extends ConsumerState<AjustesLigaScreen> {
       final miembros = ref.read(miembrosPorIdProvider(l.id)).values
           .where((m) => m.estado == EstadoMiembro.activo)
           .toList()
-        ..sort((a, b) => a.nombre.toLowerCase().compareTo(b.nombre.toLowerCase()));
+        ..sort((a, b) => compararNombres(a.nombre, b.nombre));
       const admin = '__admin__';
       final r = await showModalBottomSheet<String>(
         context: context,

@@ -78,7 +78,7 @@ class _DialogoClausulaState extends State<_DialogoClausula> {
       }
     }
     return AlertDialog(
-      title: Text('Cláusula de ${widget.jugador}'),
+      title: Text(trf('Cláusula de {n}', {'n': widget.jugador})),
       content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(trf('Ahora: {c} · valor de mercado {v}', {'c': millones(widget.actual), 'v': millones(widget.precioMercado)})),
         const SizedBox(height: 12),
@@ -166,7 +166,7 @@ class _DialogoOfertaState extends State<_DialogoOferta> {
       error = 'Más que tu saldo (${millones(widget.saldo)}): si la acepta, fallará';
     }
     return AlertDialog(
-      title: Text('Oferta por ${widget.jugador}'),
+      title: Text(trf('Oferta por {n}', {'n': widget.jugador})),
       content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text('Ficha de ${widget.propietario}. Valor ${millones(widget.precioMercado)}'
             '${widget.clausula != null ? ' · cláusula ${millones(widget.clausula)}' : ''}.'),
