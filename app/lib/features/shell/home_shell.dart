@@ -153,8 +153,6 @@ class _HomeShellState extends ConsumerState<HomeShell> {
   }
 }
 
-/// AppBar de las pestañas principales. Fuera de Inicio, debajo va la tarjeta de la liga que se desliza para
-/// cambiar de liga (tocarla abre todas las ligas y las acciones). En Inicio, solo el saludo.
 /// En pantallas muy estrechas la letra de la barra baja un punto: «Estadísticas» se partía en dos.
 NavigationBarThemeData _barra(BuildContext context) {
   final base = NavigationBarTheme.of(context);
@@ -164,6 +162,8 @@ NavigationBarThemeData _barra(BuildContext context) {
   );
 }
 
+/// AppBar de las pestañas principales. Fuera de Inicio, debajo va la tarjeta de la liga que se desliza para
+/// cambiar de liga (tocarla abre todas las ligas y las acciones). En Inicio, solo el saludo.
 class LigaAppBar extends ConsumerWidget implements PreferredSizeWidget {
   const LigaAppBar({super.key, this.actions, this.bottom, this.mostrarPerfil = true, this.titulo, this.conTodas = false});
   final List<Widget>? actions;

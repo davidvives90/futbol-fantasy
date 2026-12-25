@@ -56,7 +56,7 @@ class ParticipacionParte extends ConsumerWidget {
           ),
           if (faltan.isNotEmpty) ...[
             const SizedBox(height: 8),
-            Text(trf('Faltan: {n}', {'n': faltan.join(', ')}), style: t.bodySmall),
+            Text(trf(abierto ? 'Faltan: {n}' : 'No votaron: {n}', {'n': faltan.join(', ')}), style: t.bodySmall),
             if (abierto) ...[
               const SizedBox(height: 8),
               // Recordar: aviso a sus móviles (con un toque) o mensaje para el grupo de WhatsApp

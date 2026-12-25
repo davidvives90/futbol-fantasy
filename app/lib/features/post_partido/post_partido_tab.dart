@@ -27,12 +27,6 @@ final _encuentrosDefProvider = FutureProvider.autoDispose.family<List<Encuentro>
   },
 );
 
-final _numReportesProvider = FutureProvider.autoDispose.family<int, String>(
-  (ref, partidoId) {
-    ref.watch(latidoProvider('partido:$partidoId')); // 0062: en vivo
-    return PostPartidoRepo.numReportes(partidoId);
-  },
-);
 
 /// Lo que ya envié (vacío si nada): sirve para saber si ya envié y para precargar al corregir.
 final _puedoActaProvider = FutureProvider.autoDispose.family<bool, String>(
@@ -345,7 +339,6 @@ class _PostPartidoTabState extends ConsumerState<PostPartidoTab> {
     if (ok) {
       Anuncios.instancia.pausaNatural(); // acaba de terminar: buen momento, nunca a mitad del formulario
       ref.invalidate(_miEnvioProvider(widget.partido.id));
-      ref.invalidate(_numReportesProvider(widget.partido.id));
     }
   }
 
@@ -363,7 +356,6 @@ class _PostPartidoTabState extends ConsumerState<PostPartidoTab> {
     final miembros = ref.watch(miembrosPorIdProvider(widget.mi.liga.id));
     final aspectos = ref.watch(aspectosActivosProvider(widget.mi.liga.id));
     final miEnvio = ref.watch(_miEnvioProvider(p.id));
-    final numReportes = ref.watch(_numReportesProvider(p.id)).valueOrNull;
     final definidos = ref.watch(_encuentrosDefProvider(p.id));
     final puedoActa = ref.watch(_puedoActaProvider(p.id));
 
@@ -377,8 +369,7 @@ class _PostPartidoTabState extends ConsumerState<PostPartidoTab> {
 
     if (!asisto && !hagoActa) {
       return Vacio(
-        'Solo los que jugaron envían el resultado y las notas.'
-        '${numReportes == null || modoActa != 'jugadores' ? '' : '\nEnviados: $numReportes de ${asistentes.length}.'}',
+        'Solo los que jugaron envían el resultado y las notas.',
         icono: Icons.lock_outline,
       );
     }
@@ -413,8 +404,6 @@ class _PostPartidoTabState extends ConsumerState<PostPartidoTab> {
                         : '¡Listo! Ya has enviado tus notas.',
             textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleMedium),
         const SizedBox(height: 4),
-        if (numReportes != null && modoActa == 'jugadores')
-          Text(trf('Enviados: {a} de {b}', {'a': numReportes, 'b': asistentes.length}), textAlign: TextAlign.center),
         if (p.votacionCierra != null)
           Text('Puedes corregirlo hasta: ${fechaHora(p.votacionCierra!)}', textAlign: TextAlign.center),
         const SizedBox(height: 16),

@@ -3447,7 +3447,6 @@ const _textos = <String, List<String>>{
   '{n} invitado': ['{n} convidat', '{n} convidado', 'Gonbidatu {n}', '{n} guest', '{n} Gast', '{n} ospite', '{n} gast', '{n} invité'],
   '{n} invitados': ['{n} convidats', '{n} convidados', '{n} gonbidatu', '{n} guests', '{n} Gäste', '{n} ospiti', '{n} gasten', '{n} invités'],
   '{n} ya está en la liga': ['{n} ja és a la lliga', '{n} xa está na liga', '{n} ligan dago jada', '{n} is now in the league', '{n} ist jetzt in der Liga', '{n} è nella lega', '{n} zit nu in de competitie', '{n} est maintenant dans la ligue'],
-  'Enviados: {a} de {b}': ['Enviats: {a} de {b}', 'Enviados: {a} de {b}', 'Bidalita: {a}/{b}', 'Sent: {a} of {b}', 'Gesendet: {a} von {b}', 'Inviati: {a} di {b}', 'Verstuurd: {a} van {b}', 'Envoyés : {a} sur {b}'],
   'Movimiento de {n}': ['Moviment de {n}', 'Movemento de {n}', '{n}: mugimendua', '{n}: transaction', 'Buchung von {n}', 'Movimento di {n}', 'Mutatie van {n}', 'Mouvement de {n}'],
   'Mejor pareja: {n}': ['Millor parella: {n}', 'Mellor parella: {n}', 'Bikote onena: {n}', 'Best partner: {n}', 'Bester Partner: {n}', 'Miglior compagno: {n}', 'Beste partner: {n}', 'Meilleur partenaire : {n}'],
   '{p} % de victorias juntos ({n} partidos)': ['{p} % de victòries junts ({n} partits)', '{p} % de vitorias xuntos ({n} partidos)', '%{p} garaipen elkarrekin ({n} partida)', '{p}% wins together ({n} matches)', '{p} % Siege zusammen ({n} Spiele)', '{p} % di vittorie insieme ({n} partite)', '{p} % gewonnen samen ({n} wedstrijden)', '{p} % de victoires ensemble ({n} matchs)'],
@@ -3517,4 +3516,5 @@ const _textos = <String, List<String>>{
   '{n} pases de gol': ['{n} passades de gol', '{n} pases de gol', '{n} gol-pase', '{n} assists', '{n} Vorlagen', '{n} assist', '{n} assists', '{n} passes décisives'],
   '{n} voto': ['{n} vot', '{n} voto', 'Boto {n}', '{n} vote', '{n} Stimme', '{n} voto', '{n} stem', '{n} vote'],
   '{n} votos': ['{n} vots', '{n} votos', '{n} boto', '{n} votes', '{n} Stimmen', '{n} voti', '{n} stemmen', '{n} votes'],
+  'No votaron: {n}': ['No van votar: {n}', 'Non votaron: {n}', 'Ez dute bozkatu: {n}', 'Didn\'t vote: {n}', 'Nicht abgestimmt: {n}', 'Non hanno votato: {n}', 'Niet gestemd: {n}', 'N\'ont pas voté : {n}'],
 };
