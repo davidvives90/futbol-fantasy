@@ -4,21 +4,19 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/deportes.dart';
 import '../../core/idioma.dart';
-import '../../core/ui.dart';
 import '../../core/utils.dart';
 import '../../data/providers.dart';
 import '../../data/repos/ligas_repo.dart';
-import '../shell/home_shell.dart';
 
-/// 0100: Reglas del deporte de la liga. Todos las ven; el admin las cambia (formato, periodos,
+/// 0100: Reglas del deporte de la liga (dentro de Reglas, si no es fútbol). Todos las ven; el admin las cambia (formato, periodos,
 /// empate, qué jugadas se apuntan y cuántos puntos Fantasy da cada una).
-class ReglasDeporteScreen extends ConsumerWidget {
-  const ReglasDeporteScreen({super.key});
+class ReglasDelDeporte extends ConsumerWidget {
+  const ReglasDelDeporte({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final mi = ref.watch(ligaActualProvider);
-    if (mi == null) return const Scaffold(body: Cargando());
+    if (mi == null) return const SizedBox.shrink();
     final r = ref.watch(reglasLigaProvider((deporte: mi.liga.deporte, cambios: mi.liga.reglasDeporte)));
     final t = Theme.of(context).textTheme;
     final cs = Theme.of(context).colorScheme;
@@ -67,17 +65,10 @@ class ReglasDeporteScreen extends ConsumerWidget {
           onTap: admin ? onTap : null,
         );
 
-    return Scaffold(
-      appBar: AppBar(title: Tx('Reglas del deporte')),
-      body: r == null
-          ? const Cargando()
-          : ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 48), children: [
-              Row(children: [
-                Icon(r.deporte.icono, size: 36, color: cs.primary),
-                const SizedBox(width: 12),
-                Expanded(child: Text(tr(r.deporte.nombre), style: t.headlineSmall?.copyWith(fontWeight: FontWeight.w800))),
-              ]),
-              const SizedBox(height: 12),
+    if (r == null) return const Cargando();
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               if (r.deporte.formatos.length > 1 && !mi.liga.esFutbol) ...[
                 Tx('Formato', style: t.titleSmall),
                 const SizedBox(height: 8),
@@ -136,14 +127,7 @@ class ReglasDeporteScreen extends ConsumerWidget {
                 ]),
               ),
               const SizedBox(height: 8),
-              if (r.jugadas.isEmpty)
-                Card(
-                  child: ListTile(
-                    leading: const Icon(Icons.info_outline),
-                    title: Tx('En fútbol, lo que se apunta y cómo puntúa está en el Reglamento y en los ajustes del Fantasy.'),
-                  ),
-                )
-              else
+              if (r.jugadas.isNotEmpty)
                 Card(
                   child: Column(children: [
                     Padding(
@@ -183,13 +167,7 @@ class ReglasDeporteScreen extends ConsumerWidget {
                       ),
                   ]),
                 ),
-              if (!admin)
-                Padding(
-                  padding: const EdgeInsets.all(8),
-                  child: Tx('Solo el administrador puede cambiar estas reglas.',
-                      style: t.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
-                ),
-            ]),
+      ]),
     );
   }
 }

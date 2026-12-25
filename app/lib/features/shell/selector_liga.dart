@@ -112,14 +112,13 @@ class _HojaLigas extends ConsumerWidget {
                   texto: trf('Crear partido en {l}', {'l': actual!.liga.nombre}), icono: Icons.event_available, onPressed: () => ir('/partidos/nuevo')),
             ),
           Row(children: [
-            accion(Icons.travel_explore, 'Buscar partido', '/buscar-juego'),
+            accion(Icons.travel_explore, 'Buscar', '/buscar-juego'),
             accion(Icons.add_circle_outline, 'Crear liga', '/crear-liga'),
             accion(Icons.vpn_key_outlined, 'Tengo un código', '/unirse'),
           ]),
           Row(children: [
             accion(Icons.emoji_events_outlined, 'Torneos', '/torneos'),
             accion(Icons.event_available_outlined, 'Disponible para jugar', '/disponible'),
-            accion(Icons.search, 'Buscar ligas', '/buscar-ligas'),
           ]),
         ]),
       ),

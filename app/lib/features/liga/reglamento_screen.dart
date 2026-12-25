@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../core/idioma.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../core/utils.dart';
 import '../../data/models.dart';
@@ -13,103 +12,39 @@ final reglamentoProvider = FutureProvider.autoDispose.family<List<ReglaJuego>, S
   (ref, ligaId) => ReglamentoRepo.reglamento(ligaId),
 );
 
-const _grupos = {'partido': 'El partido', 'juego': 'Reglas de juego', 'convivencia': 'Convivencia'};
+/// Las reglas de un grupo (partido, juego o convivencia) en una tarjeta. Todos las ven; el admin toca una
+/// para cambiarla o someterla a votación.
+class GrupoReglas extends ConsumerWidget {
+  const GrupoReglas({super.key, required this.mi, required this.reglas, this.antes = const []});
+  final MiLiga mi;
+  final List<ReglaJuego> reglas;
 
-/// Reglamento de la liga: modalidad + reglas estandarizadas. Todos lo ven; el admin lo cambia
-/// directamente o lo somete a votación.
-class ReglamentoScreen extends ConsumerWidget {
-  const ReglamentoScreen({super.key});
+  /// Filas que van delante (la modalidad).
+  final List<Widget> antes;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final mi = ref.watch(ligaActualProvider);
-    if (mi == null) return const Scaffold(body: Cargando());
-    final reglas = ref.watch(reglamentoProvider(mi.liga.id));
     final t = Theme.of(context).textTheme;
     final cs = Theme.of(context).colorScheme;
-
-    return Scaffold(
-      appBar: AppBar(title: const Tx('Reglamento')),
-      body: reglas.when(
-        loading: () => const Cargando(),
-        error: (e, _) => ErrorVista(e, onRetry: () => ref.invalidate(reglamentoProvider(mi.liga.id))),
-        data: (lista) => RefreshIndicator(
-          onRefresh: () => ref.refresh(reglamentoProvider(mi.liga.id).future),
-          child: ListView(padding: const EdgeInsets.only(bottom: 32), children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-              child: Tx('Modalidad', style: t.labelLarge),
-            ),
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Row(children: [
-                for (final e in nombresModalidad.entries)
-                  Padding(
-                    padding: const EdgeInsets.only(right: 6),
-                    child: ChoiceChip(
-                      label: Text(tr(e.value)),
-                      selected: mi.liga.modalidad == e.key,
-                      onSelected: !mi.soyAdmin || mi.liga.modalidad == e.key
-                          ? null
-                          : (_) async {
-                              if (!await confirmar(context, 'Cambiar a ${e.value}',
-                                  'Las reglas pasan a las estándar de ${e.value}. Se conservan las que hayáis cambiado y existan en esa modalidad.',
-                                  accion: 'Cambiar')) {
-                                return;
-                              }
-                              if (!context.mounted) return;
-                              final ok = await ejecutar(context, () => ReglamentoRepo.cambiarModalidad(mi.liga.id, e.key));
-                              if (ok) {
-                                refrescarLigas(ref);
-                                ref.invalidate(reglamentoProvider(mi.liga.id));
-                              }
-                            },
-                    ),
-                  ),
-              ]),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-              child: Text(
-                '${mi.liga.jugadoresPorEquipo} por equipo · ${mi.liga.numEquipos} equipos. '
-                '${mi.soyAdmin ? 'Toca una regla para cambiarla o someterla a votación.' : 'Lo marcado con • lo ha decidido la liga; el resto es lo estándar de la modalidad.'}',
-                style: t.bodySmall?.copyWith(color: cs.onSurfaceVariant),
+    return Card(
+      margin: const EdgeInsets.symmetric(horizontal: 16),
+      clipBehavior: Clip.antiAlias,
+      child: Column(children: [
+        ...antes,
+        for (final r in reglas)
+          ListTile(
+            title: Text(r.titulo),
+            subtitle: r.descripcion == null ? null : Text(r.descripcion!),
+            trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+              if (r.personalizada) Text('• ', style: TextStyle(color: cs.primary, fontWeight: FontWeight.w800)),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 160),
+                child: Text(r.textoValor, textAlign: TextAlign.end, style: t.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
               ),
-            ),
-            for (final g in _grupos.entries)
-              if (lista.any((r) => r.grupo == g.key)) ...[
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 20, 16, 4),
-                  child: Text(tr(g.value).toUpperCase(),
-                      style: t.labelMedium?.copyWith(letterSpacing: 1, color: cs.onSurfaceVariant)),
-                ),
-                for (final r in lista.where((r) => r.grupo == g.key))
-                  ListTile(
-                    title: Text(r.titulo),
-                    subtitle: r.descripcion == null ? null : Text(r.descripcion!),
-                    trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-                      if (r.personalizada) Text('• ', style: TextStyle(color: cs.primary, fontWeight: FontWeight.w800)),
-                      ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 160),
-                        child: Text(r.textoValor,
-                            textAlign: TextAlign.end, style: t.titleSmall?.copyWith(color: cs.primary)),
-                      ),
-                    ]),
-                    onTap: mi.soyAdmin ? () => _editar(context, ref, mi, r) : null,
-                  ),
-              ],
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 20, 16, 0),
-              child: OutlinedButton.icon(
-                onPressed: () => context.push('/guia'),
-                icon: const Icon(Icons.menu_book_outlined),
-                label: const Tx('Otras normas acordadas (texto libre)'),
-              ),
-            ),
-          ]),
-        ),
-      ),
+            ]),
+            onTap: mi.soyAdmin ? () => _editar(context, ref, mi, r) : null,
+          ),
+      ]),
     );
   }
 
@@ -182,5 +117,36 @@ class ReglamentoScreen extends ConsumerWidget {
       ok: 'Reglamento actualizado',
     );
     if (ok) ref.invalidate(reglamentoProvider(mi.liga.id));
+  }
+}
+
+/// Fútbol: 3, sala, 7, 8 u 11. Al cambiar, las reglas pasan a las estándar de esa modalidad.
+Future<void> elegirModalidad(BuildContext context, WidgetRef ref, MiLiga mi) async {
+  final m = await showModalBottomSheet<String>(
+    context: context,
+    showDragHandle: true,
+    builder: (c) => SafeArea(
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        for (final e in nombresModalidad.entries)
+          ListTile(
+            leading: Icon(mi.liga.modalidad == e.key ? Icons.radio_button_checked : Icons.radio_button_off,
+                color: mi.liga.modalidad == e.key ? Theme.of(c).colorScheme.primary : null),
+            title: Text(tr(e.value)),
+            onTap: () => Navigator.pop(c, e.key),
+          ),
+      ]),
+    ),
+  );
+  if (m == null || m == mi.liga.modalidad || !context.mounted) return;
+  final nombre = tr(nombresModalidad[m]!);
+  if (!await confirmar(context, trf('Cambiar a {m}', {'m': nombre}),
+      trf('Las reglas pasan a las estándar de {m}. Se conservan las que hayáis cambiado y existan en esa modalidad.', {'m': nombre}),
+      accion: 'Cambiar')) {
+    return;
+  }
+  if (!context.mounted) return;
+  if (await ejecutar(context, () => ReglamentoRepo.cambiarModalidad(mi.liga.id, m))) {
+    refrescarLigas(ref);
+    ref.invalidate(reglamentoProvider(mi.liga.id));
   }
 }

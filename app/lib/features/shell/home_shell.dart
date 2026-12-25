@@ -213,15 +213,15 @@ class LigaAppBar extends ConsumerWidget implements PreferredSizeWidget {
         if (mostrarPerfil)
           Padding(
           padding: const EdgeInsets.only(right: 8),
-          child: IconButton(
+          child: GuiaObjetivo(id: 'app.perfil', child: IconButton(
             tooltip: tr('Mi perfil'),
-            onPressed: () => context.go('/liga?tab=perfil'),
+            onPressed: () => context.push('/perfil'),
             icon: CircleAvatar(
               radius: 15,
               backgroundImage: (avatar == null || avatar.isEmpty) ? null : NetworkImage(avatar),
               child: (avatar == null || avatar.isEmpty) ? const Icon(Icons.person, size: 18) : null,
             ),
-          ),
+          )),
         ),
       ],
       bottom: abajo,

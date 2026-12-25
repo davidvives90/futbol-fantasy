@@ -194,8 +194,8 @@ class PerfilCuerpo extends ConsumerWidget {
         ),
         Opcion(
           icono: Icons.menu_book_outlined,
-          titulo: 'Guía y normas',
-          texto: 'Palabras de la app, puntos y reglas de tu liga',
+          titulo: 'Cómo funciona',
+          texto: 'Las palabras de la app, los puntos y el Fantasy',
           onTap: () => context.push('/guia'),
         ),
 

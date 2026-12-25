@@ -4,8 +4,19 @@ import 'package:futbol_fantasy/core/idioma.dart';
 import 'package:futbol_fantasy/core/theme.dart';
 import 'package:futbol_fantasy/features/caja/caja_screen.dart';
 import 'package:futbol_fantasy/features/fantasy/widgets_fantasy.dart';
+import 'package:futbol_fantasy/features/liga/convocatoria_cobro_screen.dart';
 
 void main() {
+  test('«Con tus datos»: lo que paga cada uno y lo que va al bote', () {
+    ({double cada, double bote})? c(String m, double? pista, double? tarifa, int n, [double r = 0]) =>
+        cuentaEjemplo(modo: m, pista: pista, tarifa: tarifa, jugadores: n, redondeo: r);
+    expect(c('por_partido', 70, null, 14), (cada: 5.0, bote: 0.0));
+    expect(c('por_partido', 70, null, 14, 0.5)!.cada, 5.0); // exacto: no sube un escalón
+    expect(c('por_partido', 62.5, null, 10, 0.5), (cada: 6.5, bote: 2.5));
+    expect(c('tarifa_plana', 70, 4, 14), (cada: 4.0, bote: -14.0));
+    expect(c('por_partido', null, null, 14), isNull);
+  });
+
   test('«Partido 24/12» se entiende como un día, con su año', () {
     expect(diaDelPartido('Partido 24/12', DateTime(2026, 12, 25)), DateTime(2026, 12, 24));
     expect(diaDelPartido('Partido 30/12', DateTime(2027, 1, 2)), DateTime(2026, 12, 30));

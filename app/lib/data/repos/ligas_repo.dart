@@ -60,11 +60,6 @@ class LigasRepo {
   static Future<String> unirse(String codigo) async =>
       (await sb.rpc('unirse', params: {'p_codigo': codigo.trim()})) as String;
 
-  static Future<List<Map<String, dynamic>>> buscar(String texto) async {
-    final r = await sb.rpc('buscar_ligas', params: {'p_texto': texto.trim()});
-    return List<Map<String, dynamic>>.from(r as List);
-  }
-
   static Future<void> solicitarUnirse(String ligaId) async {
     await sb.rpc('solicitar_unirse', params: {'p_liga': ligaId});
   }

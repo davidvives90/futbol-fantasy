@@ -11,7 +11,7 @@ List<PasoGuia> pasosInicio(BuildContext context) => [
       const PasoGuia('inicio.voy', 'Con un toque dices si vas: Voy o No voy. Responde siempre: así el admin sabe con quién cuenta.'),
       const PasoGuia('nav.Fantasy', 'Fantasy: ficha jugadores de tu liga y compite como mánager.'),
       const PasoGuia('nav.Estadísticas', 'Estadísticas: tus goles, asistencias y gráficas, y los de todos.'),
-      const PasoGuia('nav.Liga', 'Liga: caja, reglamento, ajustes y tu perfil.'),
+      const PasoGuia('nav.Liga', 'Liga: caja, jugadores, reglas y torneos.'),
       const PasoGuia('app.avisos', 'Aquí te llegan los avisos: convocatorias, equipos y pagos.'),
       PasoGuia(null, 'Vamos a un partido de prueba para que marques «Voy» sin miedo: no cuenta para nada.',
           titulo: 'Pruébalo tú',
@@ -26,7 +26,7 @@ List<PasoGuia> pasosLiga() => const [
       PasoGuia('liga.caja', 'La caja: si estás al día o lo que debes. El admin lleva las cuentas.'),
       PasoGuia('liga.reglamento', 'Las reglas que habéis acordado en la liga.'),
       PasoGuia('liga.asistencia', 'Si te lesionas o vas a faltar una temporada, avísalo aquí.'),
-      PasoGuia('liga.perfil', 'Tu perfil: foto, posición, estadísticas y qué avisos quieres recibir.'),
+      PasoGuia('app.perfil', 'Tu perfil: foto, posición, estadísticas y qué avisos quieres recibir.'),
     ];
 
 List<PasoGuia> pasosFantasy() => const [

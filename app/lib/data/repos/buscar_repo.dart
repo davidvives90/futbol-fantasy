@@ -20,6 +20,10 @@ class BuscarRepo {
     return (partidos: _l(r['partidos']), ligas: _l(r['ligas']));
   }
 
+  /// Ligas abiertas por nombre o ciudad (0119).
+  static Future<List<Map<String, dynamic>>> ligas(String texto, {String? deporte}) async =>
+      _l(await sb.rpc('buscar_ligas_abiertas', params: {'p_texto': texto, 'p_deporte': deporte}));
+
   /// 'pendiente' o 'aceptada'
   static Future<String> pedirPlaza(String partidoId) async =>
       await sb.rpc('pedir_plaza', params: {'p_partido': partidoId}) as String;

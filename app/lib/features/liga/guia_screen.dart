@@ -10,42 +10,43 @@ import '../../data/models.dart';
 import '../../data/providers.dart';
 import '../../data/repos/ligas_repo.dart';
 
-/// Guía: las normas acordadas en la liga (texto del admin), cómo está configurada y cómo funciona todo.
-class GuiaScreen extends ConsumerWidget {
-  const GuiaScreen({super.key});
-
-  Future<void> _editarNormas(BuildContext context, WidgetRef ref, String ligaId, String? actuales) async {
-    final c = TextEditingController(text: actuales ?? '');
-    final texto = await showDialog<String>(
-      context: context,
-      builder: (d) => AlertDialog(
-        title: const Tx('Normas de la liga'),
-        content: SizedBox(
-          width: 520,
-          child: TextField(
-            controller: c,
-            autofocus: true,
-            minLines: 8,
-            maxLines: 16,
-            maxLength: 6000,
-            decoration: const InputDecoration(
-              hintText: 'Ej.:\n• Llegar 10 min antes.\n• Darse de baja antes del domingo a las 20:00.\n'
-                  '• Pagar antes del siguiente partido.\n• Equipación: blanco y color.',
-            ),
+/// El admin escribe las normas acordadas (texto libre). Se ven en Reglas.
+Future<void> editarNormas(BuildContext context, WidgetRef ref, String ligaId, String? actuales) async {
+  final c = TextEditingController(text: actuales ?? '');
+  final texto = await showDialog<String>(
+    context: context,
+    builder: (d) => AlertDialog(
+      title: const Tx('Normas de la liga'),
+      content: SizedBox(
+        width: 520,
+        child: TextField(
+          controller: c,
+          autofocus: true,
+          minLines: 8,
+          maxLines: 16,
+          maxLength: 6000,
+          decoration: const InputDecoration(
+            hintText: 'Ej.:\n• Llegar 10 min antes.\n• Darse de baja antes del domingo a las 20:00.\n'
+                '• Pagar antes del siguiente partido.\n• Equipación: blanco y color.',
           ),
         ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(d), child: const Tx('Cancelar')),
-          FilledButton(onPressed: () => Navigator.pop(d, c.text.trim()), child: const Tx('Guardar')),
-        ],
       ),
-    );
-    if (texto == null || !context.mounted) return;
-    if (await ejecutar(context, () => LigasRepo.actualizarLiga(ligaId, {'normas': texto.isEmpty ? null : texto}),
-        ok: 'Normas guardadas')) {
-      refrescarLigas(ref);
-    }
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(d), child: const Tx('Cancelar')),
+        FilledButton(onPressed: () => Navigator.pop(d, c.text.trim()), child: const Tx('Guardar')),
+      ],
+    ),
+  );
+  if (texto == null || !context.mounted) return;
+  if (await ejecutar(context, () => LigasRepo.actualizarLiga(ligaId, {'normas': texto.isEmpty ? null : texto}),
+      ok: 'Normas guardadas')) {
+    refrescarLigas(ref);
   }
+}
+
+/// Cómo funciona: las palabras de la app, cómo está configurada la liga y las explicaciones. Lo acordado está en Reglas.
+class GuiaScreen extends ConsumerWidget {
+  const GuiaScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -75,36 +76,8 @@ class GuiaScreen extends ConsumerWidget {
         );
 
     return Scaffold(
-      appBar: AppBar(title: const Tx('Guía y normas')),
+      appBar: AppBar(title: const Tx('Cómo funciona')),
       body: ListView(padding: const EdgeInsets.only(bottom: 40), children: [
-        // ───── Normas acordadas
-        seccion('Normas de ${l.nombre}'),
-        Card(
-          margin: const EdgeInsets.symmetric(horizontal: 16),
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(
-                (l.normas ?? '').isEmpty
-                    ? (mi.soyAdmin
-                        ? 'Aún no habéis escrito normas. Apunta aquí lo acordado: puntualidad, plazo para darse de baja, pagos…'
-                        : 'El administrador aún no ha escrito las normas de la liga.')
-                    : l.normas!,
-                style: t.bodyLarge?.copyWith(height: 1.5),
-              ),
-              if (mi.soyAdmin)
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: TextButton.icon(
-                    onPressed: () => _editarNormas(context, ref, l.id, l.normas),
-                    icon: const Icon(Icons.edit_outlined, size: 18),
-                    label: Text((l.normas ?? '').isEmpty ? 'Escribir normas' : 'Editar'),
-                  ),
-                ),
-            ]),
-          ),
-        ),
-
         // ───── Palabras de la app, en una línea cada una
         seccion(tr('Palabras de la app')),
         for (final (palabra, significado) in [

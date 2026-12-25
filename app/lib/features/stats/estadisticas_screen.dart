@@ -111,12 +111,15 @@ String _num(double? v, {int dec = 1}) => v == null ? '–' : v.toStringAsFixed(d
 /// Los números de un jugador: 4 grandes, el detalle, gráficas y todos sus partidos.
 class PanelJugador extends ConsumerWidget {
   const PanelJugador(
-      {super.key, required this.datos, required this.miembroId, required this.fantasy, this.esYo = false, this.compacto = false});
+      {super.key, required this.datos, required this.miembroId, required this.fantasy, this.esYo = false, this.compacto = false, this.masNumeros});
   final DatosEstadisticas datos;
   final String miembroId;
   final bool fantasy, esYo;
   /// Dentro de otra ficha (Fantasy): sin la lista de todos los partidos.
   final bool compacto;
+
+  /// En la ficha: solo los números principales; el resto (y estos) se abren con «Ver todos sus números».
+  final List<(IconData, String, String)>? masNumeros;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -131,8 +134,6 @@ class PanelJugador extends ConsumerWidget {
             icono: Icons.event_busy_outlined),
       );
     }
-    final en = datos.ultimos(n);
-    final fechas = {for (final p in en) p.id: p.fecha};
     // 0101: palabras y jugadas de su deporte («Puntos» en vez de «Goles»)
     final futbol = datos.deporte == 'futbol';
     final uni = tituloUnidad(datos.unidad);
@@ -144,7 +145,9 @@ class PanelJugador extends ConsumerWidget {
 
     Widget grande(String valor, String etiqueta) => Expanded(
           child: Column(children: [
-            Text(valor, style: t.headlineMedium?.copyWith(color: Colors.white, fontWeight: FontWeight.w800)),
+            FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(valor, style: t.headlineMedium?.copyWith(color: Colors.white, fontWeight: FontWeight.w800))),
             const SizedBox(height: 2),
             Text(etiqueta, style: t.labelMedium?.copyWith(color: Colors.white.withValues(alpha: 0.75))),
           ]),
@@ -156,6 +159,13 @@ class PanelJugador extends ConsumerWidget {
           subtitle: sub == null ? null : Text(sub),
           trailing: Text(valor, style: t.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
         );
+
+    final asist = [
+      dato(Icons.assistant_outlined, 'Asistencias por partido', _num(r.asistPorPartido, dec: 2)),
+      dato(Icons.timer_outlined, 'Una asistencia cada', r.minutosPorAsistencia == null ? '–' : '${r.minutosPorAsistencia} min'),
+    ];
+    final balance =
+        dato(Icons.balance, 'Ganados · empatados · perdidos', '${r.ganados} · ${r.empatados} · ${r.perdidos}');
 
     // Para las gráficas, del más antiguo al más reciente (solo partidos de la app)
     final cronologico = r.filas.reversed.toList();
@@ -169,7 +179,7 @@ class PanelJugador extends ConsumerWidget {
           grande('${r.goles}', uni),
           grande('${r.asistencias}', tr('Asistencias')),
           grande('${r.jugados}', tr('Partidos')),
-          grande(r.pctGanados == null ? '–' : '${r.pctGanados}%', tr('Ganados')),
+          grande(r.pctGanados == null ? '–' : '${r.pctGanados} %', tr('Ganados')),
         ]),
       ),
       // Racha de resultados (G/E/P), sin rojo: ganado verde, empate gris, perdido contorno
@@ -182,18 +192,27 @@ class PanelJugador extends ConsumerWidget {
         ),
       Card(
         margin: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+        clipBehavior: Clip.antiAlias,
         child: Column(children: [
           dato(Icons.sports_score, futbol ? 'Goles por partido' : trf('{u} por partido', {'u': uni}), _num(r.golesPorPartido, dec: 2)),
           if (futbol)
             dato(Icons.timer_outlined, 'Un gol cada', r.minutosPorGol == null ? '–' : '${r.minutosPorGol} min',
-                sub: trf('{m} min jugados', {'m': r.minutos})),
-          dato(Icons.assistant_outlined, 'Asistencias por partido', _num(r.asistPorPartido, dec: 2)),
-          dato(Icons.timer_outlined, 'Una asistencia cada', r.minutosPorAsistencia == null ? '–' : '${r.minutosPorAsistencia} min'),
-          dato(Icons.event_available_outlined, 'Partidos a los que va', r.pctAsistencia == null ? '–' : '${r.pctAsistencia}%',
+                sub: masNumeros != null ? null : trf('{m} min jugados', {'m': r.minutos})),
+          if (masNumeros == null) ...asist,
+          dato(Icons.event_available_outlined, 'Partidos a los que va', r.pctAsistencia == null ? '–' : '${r.pctAsistencia} %',
               sub: trf('{j} de {n} partidos', {'j': r.filas.length, 'n': r.partidosLiga})),
           dato(Icons.star_outline, 'MVP', '${r.mvps}'),
-          dato(Icons.balance, 'Ganados · empatados · perdidos', '${r.ganados} · ${r.empatados} · ${r.perdidos}'),
+          if (masNumeros == null) balance,
           if (fantasy) dato(Icons.shield_outlined, 'Media Fantasy', _num(r.mediaFantasy)),
+          if (masNumeros != null)
+            Theme(
+              data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+              child: ExpansionTile(
+                title: Text(tr('Ver todos sus números'),
+                    style: t.titleSmall?.copyWith(color: cs.primary, fontWeight: FontWeight.w700)),
+                children: [...asist, balance, for (final (icono, titulo, valor) in masNumeros!) dato(icono, titulo, valor)],
+              ),
+            ),
         ]),
       ),
       // 0101: cada jugada de su deporte (canastas, rebotes, aces…), en total y por partido
@@ -259,24 +278,57 @@ class PanelJugador extends ConsumerWidget {
           ),
         ],
       ],
-      if (!compacto) _Titulo(esYo ? tr('Todos mis partidos') : tr('Todos sus partidos')),
-      if (!compacto)
+      if (!compacto) PartidosJugador(datos: datos, miembroId: miembroId, fantasy: fantasy, esYo: esYo),
+    ]);
+  }
+}
+
+/// Todos sus partidos del periodo. Con [resumen], los 5 últimos y «Ver todos».
+class PartidosJugador extends ConsumerStatefulWidget {
+  const PartidosJugador(
+      {super.key, required this.datos, required this.miembroId, required this.fantasy, this.esYo = false, this.resumen = false});
+  final DatosEstadisticas datos;
+  final String miembroId;
+  final bool fantasy, esYo, resumen;
+
+  @override
+  ConsumerState<PartidosJugador> createState() => _PartidosJugadorState();
+}
+
+class _PartidosJugadorState extends ConsumerState<PartidosJugador> {
+  late bool _todos = !widget.resumen;
+
+  @override
+  Widget build(BuildContext context) {
+    final n = ref.watch(periodoProvider);
+    final filas = widget.datos.resumen(widget.miembroId, n).filas;
+    if (filas.isEmpty) return const SizedBox.shrink();
+    final t = Theme.of(context).textTheme;
+    final futbol = widget.datos.deporte == 'futbol';
+    final uni = tituloUnidad(widget.datos.unidad);
+    final fechas = {for (final p in widget.datos.ultimos(n)) p.id: p.fecha};
+    final visibles = _todos ? filas : filas.take(5).toList();
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      _Titulo(widget.esYo ? tr('Todos mis partidos') : tr('Todos sus partidos')),
       Card(
         margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+        clipBehavior: Clip.antiAlias,
         child: Column(children: [
-          for (final f in r.filas)
+          for (final f in visibles)
             ListTile(
               dense: true,
               leading: _Resultado(f.resultado),
               title: Text(fechas[f.partidoId] == null ? '' : fechaCorta(fechas[f.partidoId]!)),
               subtitle: Text([
-                if (f.goles > 0) futbol ? trf('{n} goles', {'n': f.goles}) : '${f.goles} ${uni.toLowerCase()}',
+                if (f.goles > 0) futbol ? plural(f.goles, '{n} gol', '{n} goles') : '${f.goles} ${uni.toLowerCase()}',
                 if (f.asistencias > 0) trf('{n} asist.', {'n': f.asistencias}),
                 if (f.mvp) 'MVP',
               ].join(' · ')),
-              trailing: fantasy ? Text('${_num(f.puntos)} pts', style: t.labelLarge) : null,
+              trailing: widget.fantasy ? Text('${_num(f.puntos)} pts', style: t.labelLarge) : null,
               onTap: () => context.push('/partidos/${f.partidoId}'),
             ),
+          if (filas.length > visibles.length)
+            TextButton(onPressed: () => setState(() => _todos = true), child: const Tx('Ver todos')),
         ]),
       ),
     ]);
@@ -537,45 +589,6 @@ class _TablaLigaState extends ConsumerState<TablaLiga> {
             style: t.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
       ),
     ]);
-  }
-}
-
-/// Ficha de un jugador: sus números, gráficas y partidos. Desde aquí, «Más curiosidades» (la ficha de siempre).
-class JugadorEstadisticasScreen extends ConsumerWidget {
-  const JugadorEstadisticasScreen({super.key, required this.miembroId});
-  final String miembroId;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final mi = ref.watch(ligaActualProvider);
-    if (mi == null) return const Scaffold(body: Cargando());
-    final m = ref.watch(miembrosPorIdProvider(mi.liga.id))[miembroId];
-    final datos = ref.watch(estadisticasProvider(mi.liga.id));
-    final t = Theme.of(context).textTheme;
-    return Scaffold(
-      appBar: AppBar(title: Text(m?.nombre ?? '')),
-      body: datos.when(
-        loading: () => const Cargando(filas: 5),
-        error: (e, _) => ErrorVista(e, onRetry: () => ref.invalidate(estadisticasProvider(mi.liga.id))),
-        data: (d) => ListView(padding: const EdgeInsets.only(bottom: 48), children: [
-          const SizedBox(height: 12),
-          Center(child: AvatarMiembro(m, radio: 44)),
-          const SizedBox(height: 8),
-          Center(child: Text(m?.nombre ?? '', style: t.titleLarge?.copyWith(fontWeight: FontWeight.w800))),
-          if (m != null) Center(child: Text(m.rango.etiqueta, style: t.bodyMedium)),
-          const SizedBox(height: 8),
-          const SelectorPeriodo(),
-          PanelJugador(datos: d, miembroId: miembroId, fantasy: mi.liga.fantasyActivo, esYo: miembroId == mi.yo.id),
-          Center(
-            child: TextButton.icon(
-              onPressed: () => context.push('/clasificacion/jugador/$miembroId/mas'),
-              icon: const Icon(Icons.auto_awesome_outlined),
-              label: Text(tr('Más curiosidades: rachas, compañeros, logros')),
-            ),
-          ),
-        ]),
-      ),
-    );
   }
 }
 

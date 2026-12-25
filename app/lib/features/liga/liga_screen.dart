@@ -35,7 +35,7 @@ String _textoInvitacion(String liga, String? nombre, String codigo) => codigo.le
     : trf('¡Únete a «{l}» en Pachanga Fantasy! ⚽\n{e}', {'l': liga, 'e': enlaceCorto('i', codigo)});
 
 /// Rediseño: la pestaña Liga, sencilla. Cabecera, cuatro recuadros (partidos, caja, jugadores, reglas),
-/// «Mi perfil y avisos» y «Me lesiono…». Los ajustes, solo para el admin, con la rueda de arriba.
+/// torneos y «Me lesiono…». Arriba, los mismos iconos que en las demás pestañas (el perfil, ahí) y la rueda del admin.
 class LigaScreen extends ConsumerWidget {
   const LigaScreen({super.key, this.pestana});
 
@@ -54,7 +54,6 @@ class LigaScreen extends ConsumerWidget {
     }
     return Scaffold(
       appBar: LigaAppBar(
-        mostrarPerfil: false,
         actions: [
           if (admin)
             IconButton(
@@ -168,22 +167,10 @@ class _MiLiga extends ConsumerWidget {
           const SizedBox(height: 8),
           Card(
             margin: const EdgeInsets.symmetric(horizontal: 16),
-            child: GuiaObjetivo(
-              id: 'liga.perfil',
-              child: ListTile(
-                leading: AvatarMiembro(mi.yo, radio: 16),
-                title: Tx('Mi perfil y avisos', style: t.titleMedium),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => context.push('/perfil'),
-              ),
-            ),
-          ),
-          Card(
-            margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
             child: ListTile(
               leading: Icon(Icons.emoji_events_outlined, color: cs.primary),
               title: Tx('Torneos', style: t.titleMedium),
-              subtitle: const Tx('Inscribe la liga como equipo o organiza uno'),
+              subtitle: const Tx('Inscribe la liga u organiza uno'),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => context.push('/torneos'),
             ),
@@ -257,46 +244,6 @@ class JugadoresLigaScreen extends ConsumerWidget {
   }
 }
 
-/// Liga › Reglas: todo lo acordado en un sitio.
-class NormasLigaScreen extends ConsumerWidget {
-  const NormasLigaScreen({super.key});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final mi = ref.watch(ligaActualProvider);
-    if (mi == null) return const Scaffold(body: Cargando());
-    return Scaffold(
-      appBar: AppBar(title: const Tx('Reglas')),
-      body: ListView(padding: const EdgeInsets.symmetric(vertical: 8), children: [
-        Opcion(
-          icono: iconoDeporte(mi.liga.deporte),
-          titulo: 'Reglas del deporte',
-          texto: mi.liga.esFutbol ? tr('Fútbol · formato y partido') : tr('Formato, partido y qué se apunta'),
-          onTap: () => context.push('/reglas-deporte'),
-        ),
-        Opcion(
-          icono: Icons.gavel_outlined,
-          titulo: 'Reglamento',
-          texto: '${mi.liga.nombreModalidad}: cesión, saques, cambios, calzado…',
-          onTap: () => context.push('/reglamento'),
-        ),
-        Opcion(
-          icono: Icons.menu_book_outlined,
-          titulo: 'Guía y normas de la liga',
-          texto: 'Lo acordado, cómo puntúa y cómo funciona el Fantasy',
-          onTap: () => context.push('/guia'),
-        ),
-        Opcion(
-          icono: Icons.how_to_vote_outlined,
-          titulo: 'Votaciones',
-          texto: 'Lo que se decide entre todos',
-          onTap: () => context.push('/votaciones'),
-        ),
-      ]),
-    );
-  }
-}
-
 /// Cabecera de la liga: quién es, dónde se juega y cuánto cuesta. Lo demás (reglamento, normas…) va debajo.
 class _Datos extends StatelessWidget {
   const _Datos({required this.mi});
@@ -312,22 +259,12 @@ class _Datos extends StatelessWidget {
       if (l.precioEstimado != null) trf('{x} por jugador', {'x': euros(l.precioEstimado)}),
       if ((l.precioInvitado ?? 0) > 0) trf('invitados {x}', {'x': euros(l.precioInvitado)}),
     ].join(' · ');
-    Widget fila(IconData icono, String texto, {VoidCallback? onTap, IconData? accion}) => ListTile(
-          dense: true,
-          visualDensity: VisualDensity.compact,
-          contentPadding: const EdgeInsets.symmetric(horizontal: 16),
-          leading: Icon(icono, size: 22, color: cs.primary),
-          title: Text(texto, style: t.bodyLarge),
-          trailing: accion == null ? null : Icon(accion, size: 20, color: cs.onSurfaceVariant),
-          onTap: onTap,
-        );
     return Card(
       margin: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-      clipBehavior: Clip.antiAlias,
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-          child: Row(children: [
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
             LogoLiga(l, tamano: 52),
             const SizedBox(width: 14),
             Expanded(
@@ -336,30 +273,42 @@ class _Datos extends StatelessWidget {
                 const SizedBox(height: 2),
                 Consumer(
                   builder: (_, ref, __) => Text(
-                      l.esFutbol
-                          ? trf('Fútbol {n} · {p} plazas', {'n': l.jugadoresPorEquipo, 'p': l.plazas})
-                          : '${tr(nombreDeporte(ref, l.deporte))} · ${trf('{p} plazas', {'p': l.plazas})}',
+                      [
+                        if (l.esFutbol)
+                          trf('Fútbol {n} · {p} plazas', {'n': l.jugadoresPorEquipo, 'p': l.plazas})
+                        else ...[tr(nombreDeporte(ref, l.deporte)), trf('{p} plazas', {'p': l.plazas})],
+                        if (precio.isNotEmpty) precio,
+                      ].join(' · '),
                       style: t.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),
+                ),
+                // Con enlace al mapa, el campo se puede tocar
+                InkWell(
+                  borderRadius: BorderRadius.circular(8),
+                  onTap: l.campoMapsUrl == null ? null : () => abrirUrl(context, l.campoMapsUrl),
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(vertical: l.campoMapsUrl == null ? 0 : 6),
+                    child: Row(children: [
+                      Flexible(
+                        child: Text(lugar.isEmpty ? tr('Campo sin indicar') : lugar,
+                            style: t.bodyMedium?.copyWith(color: l.campoMapsUrl == null ? cs.onSurfaceVariant : cs.primary)),
+                      ),
+                      if (l.campoMapsUrl != null) ...[
+                        const SizedBox(width: 6),
+                        Icon(Icons.directions_outlined, size: 18, color: cs.primary),
+                      ],
+                    ]),
+                  ),
                 ),
               ]),
             ),
           ]),
-        ),
-        if (l.descripcion != null && l.descripcion!.trim().isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-            child: Text(l.descripcion!, style: t.bodyMedium, maxLines: 3, overflow: TextOverflow.ellipsis),
-          ),
-        const Divider(height: 1),
-        fila(
-          Icons.place_outlined,
-          lugar.isEmpty ? tr('Campo sin indicar') : lugar,
-          accion: l.campoMapsUrl == null ? null : Icons.directions_outlined,
-          onTap: l.campoMapsUrl == null ? null : () => abrirUrl(context, l.campoMapsUrl),
-        ),
-        if (precio.isNotEmpty) fila(Icons.euro, precio),
-        const SizedBox(height: 4),
-      ]),
+          if (l.descripcion != null && l.descripcion!.trim().isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(l.descripcion!, style: t.bodyMedium, maxLines: 3, overflow: TextOverflow.ellipsis),
+            ),
+        ]),
+      ),
     );
   }
 }

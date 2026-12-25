@@ -98,7 +98,7 @@ class _AyudaScreenState extends ConsumerState<AyudaScreen> {
           OutlinedButton.icon(
             onPressed: () => context.push('/guia'),
             icon: const Icon(Icons.menu_book_outlined),
-            label: const Tx('Guía y normas de tu liga'),
+            label: const Tx('Cómo funciona'),
           ),
         ],
       ),

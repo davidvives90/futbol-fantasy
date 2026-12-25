@@ -159,24 +159,13 @@ class _ConvocatoriaCobroScreenState extends ConsumerState<ConvocatoriaCobroScree
       appBar: AppBar(title: Tx(widget.seccion == 'pagos' ? 'Pagos' : 'Convocatoria y equipos')),
       body: ListView(padding: const EdgeInsets.all(16), children: [
         if (widget.seccion != 'pagos') ...[
-        TituloSeccion('Cómo se apunta la gente', opciones: [for (final (_, ti, su) in modosConvocatoria) (ti, su)]),
-        for (final (v, titulo, sub) in modosConvocatoria)
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: Icon(_modo == v ? Icons.radio_button_checked : Icons.radio_button_off,
-                color: _modo == v ? Theme.of(context).colorScheme.primary : null),
-            title: Row(children: [
-              Flexible(child: Text(tr(titulo))),
-              if (v == l.modoConvocatoria) ...[
-                const SizedBox(width: 8),
-                Tx('Actual', style: t.labelSmall?.copyWith(color: Theme.of(context).colorScheme.primary)),
-              ],
-            ]),
-            onTap: () => setState(() {
+        const TituloSeccion('Cómo se apunta la gente'),
+        const SizedBox(height: 8),
+        _Opciones(modosConvocatoria, _modo, (v) => setState(() {
               _modo = v;
               if (v == 'minimo') _minimo ??= (mi.liga.plazas * 0.8).round().clamp(4, 60);
-            }),
-          ),
+            })),
+        const SizedBox(height: 8),
         if (_modo == 'apertura' || _modo == 'turnos' || _modo == 'libre' || _modo == 'minimo') ...[
           _Selector(
             titulo: tr('Duración del partido'),
@@ -228,16 +217,10 @@ class _ConvocatoriaCobroScreenState extends ConsumerState<ConvocatoriaCobroScree
             onCambio: (v) => setState(() => _horasDecision = v),
           ),
         ],
-        const Divider(height: 32),
-        TituloSeccion('Quién hace los equipos', opciones: [for (final (_, ti, su) in _modosEquipos) (ti, su)]),
-        for (final (v, titulo, _) in _modosEquipos)
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: Icon(_modoEquipos == v ? Icons.radio_button_checked : Icons.radio_button_off,
-                color: _modoEquipos == v ? Theme.of(context).colorScheme.primary : null),
-            title: Text(tr(titulo)),
-            onTap: () => setState(() => _modoEquipos = v),
-          ),
+        const SizedBox(height: 20),
+        const TituloSeccion('Quién hace los equipos'),
+        const SizedBox(height: 8),
+        _Opciones(_modosEquipos, _modoEquipos, (v) => setState(() => _modoEquipos = v)),
         if (_modoEquipos == 'capitanes')
           _Selector(
             titulo: 'Capitanes por equipo',
@@ -274,15 +257,9 @@ class _ConvocatoriaCobroScreenState extends ConsumerState<ConvocatoriaCobroScree
           etiqueta: 'Suplemento de luz por partido',
         ),
         const SizedBox(height: 20),
-        TituloSeccion('Cómo se reparte entre los jugadores', opciones: [for (final (_, ti, su) in modosCobro) (ti, su)]),
-        for (final (v, titulo, _) in modosCobro)
-          RadioListTile<String>(
-            contentPadding: EdgeInsets.zero,
-            value: v,
-            groupValue: _modoCobro,
-            onChanged: (x) => setState(() => _modoCobro = x!),
-            title: Text(tr(titulo)),
-          ),
+        const TituloSeccion('Cómo se reparte la pista'),
+        const SizedBox(height: 8),
+        _Opciones(modosCobro, _modoCobro, (v) => setState(() => _modoCobro = v)),
         if (_modoCobro == 'tarifa_plana') ...[
           const SizedBox(height: 12),
           _CampoEuros(controller: _tarifa, etiqueta: 'Tarifa por jugador y partido'),
@@ -299,6 +276,36 @@ class _ConvocatoriaCobroScreenState extends ConsumerState<ConvocatoriaCobroScree
               etiqueta: 'Tarifa de reservas e invitados por partido',
               ayuda: _modoCobro == 'factura_mensual' ? 'Déjalo vacío si pagan lo mismo que los fijos.' : null),
         ],
+        // Con sus números: se entiende antes que con palabras
+        if (_pistaPeriodo == 'partido' && (_modoCobro == 'por_partido' || _modoCobro == 'tarifa_plana'))
+          ListenableBuilder(
+            listenable: Listenable.merge([_pista, _tarifa]),
+            builder: (context, _) {
+              double? n(TextEditingController c) => double.tryParse(c.text.trim().replaceAll(',', '.'));
+              final cuenta = cuentaEjemplo(
+                  modo: _modoCobro, pista: n(_pista), tarifa: n(_tarifa), jugadores: l.plazas, redondeo: _redondeo);
+              if (cuenta == null) return const SizedBox.shrink();
+              Widget fila(String texto, String valor) => ListTile(
+                    dense: true,
+                    title: Text(texto, style: t.bodyLarge),
+                    trailing: Text(valor, style: t.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
+                  );
+              return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                const SizedBox(height: 20),
+                const TituloSeccion('Con tus datos'),
+                const SizedBox(height: 8),
+                Card(
+                  margin: EdgeInsets.zero,
+                  child: Column(children: [
+                    fila(tr('Pista'), euros(n(_pista))),
+                    fila(trf('Entre {n} jugadores', {'n': l.plazas}), trf('{e} cada uno', {'e': euros(cuenta.cada)})),
+                    if (cuenta.bote.abs() >= 0.01)
+                      fila(tr(cuenta.bote > 0 ? 'Sobra, al bote' : 'Falta, lo pone el bote'), euros(cuenta.bote.abs())),
+                  ]),
+                ),
+              ]);
+            },
+          ),
         const SizedBox(height: 24),
         // Un «?» para todo el bloque: los textos de cada opción van dentro
         TituloSeccion('Redondeo y multa', opciones: const [
@@ -364,6 +371,44 @@ class _ConvocatoriaCobroScreenState extends ConsumerState<ConvocatoriaCobroScree
   }
 }
 
+/// Lo que pagaría cada uno con el partido lleno, y lo que sobra (+) o falta (−) para la pista. Null si faltan datos.
+({double cada, double bote})? cuentaEjemplo(
+    {required String modo, required double? pista, required double? tarifa, required int jugadores, double redondeo = 0}) {
+  if (pista == null || pista <= 0 || jugadores <= 0) return null;
+  if (modo == 'tarifa_plana') {
+    if (tarifa == null || tarifa <= 0) return null;
+    return (cada: tarifa, bote: tarifa * jugadores - pista);
+  }
+  var cada = pista / jugadores;
+  // Con redondeo, al alza; el margen evita subir un escalón por los decimales
+  if (redondeo > 0) cada = ((cada / redondeo) - 1e-9).ceil() * redondeo;
+  return (cada: cada, bote: redondeo > 0 ? cada * jugadores - pista : 0);
+}
+
+/// Opciones con su explicación en una línea, en una tarjeta.
+class _Opciones extends StatelessWidget {
+  const _Opciones(this.opciones, this.valor, this.onCambio);
+  final List<(String, String, String)> opciones;
+  final String valor;
+  final ValueChanged<String> onCambio;
+
+  @override
+  Widget build(BuildContext context) => Card(
+        margin: EdgeInsets.zero,
+        clipBehavior: Clip.antiAlias,
+        child: Column(children: [
+          for (final (v, titulo, texto) in opciones)
+            RadioListTile<String>(
+              value: v,
+              groupValue: valor,
+              onChanged: (x) => onCambio(x!),
+              title: Tx(titulo),
+              subtitle: Tx(texto),
+            ),
+        ]),
+      );
+}
+
 class _Selector extends StatelessWidget {
   const _Selector({required this.titulo, required this.valor, required this.opciones, required this.texto, required this.onCambio});
   final String titulo;
@@ -404,7 +449,7 @@ class _CampoEuros extends StatelessWidget {
 }
 
 const _modosEquipos = [
-  ('admin', 'El administrador', 'La app le propone equipos equilibrados y él los confirma.'),
-  ('automatico', 'La app, automáticamente', 'Equilibrados por nivel en cuanto la lista está cerrada.'),
-  ('capitanes', 'Capitanes', 'Se sortean entre los que van; ellos hacen los equipos y los pasan al grupo.'),
+  ('admin', 'El administrador', 'La app los propone y él los confirma.'),
+  ('automatico', 'La app', 'Los hace sola cuando la lista está cerrada.'),
+  ('capitanes', 'Capitanes', 'Se sortean entre los que van y eligen ellos.'),
 ];

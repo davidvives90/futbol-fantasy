@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -11,40 +13,71 @@ import '../../data/providers.dart';
 import '../../data/repos/buscar_repo.dart';
 import '../../data/repos/ligas_repo.dart';
 
-/// 0106: buscar partidos de tu ciudad que necesitan gente y ligas abiertas.
+/// Buscar, en una sola pantalla: partidos de tu ciudad que necesitan gente y ligas abiertas (por nombre o ciudad).
 /// Quien entra desde aquí entra siempre como reserva.
 class BuscarScreen extends ConsumerStatefulWidget {
-  const BuscarScreen({super.key});
+  const BuscarScreen({super.key, this.ligas = false});
+
+  /// Abrir directamente en «Ligas».
+  final bool ligas;
 
   @override
   ConsumerState<BuscarScreen> createState() => _BuscarScreenState();
 }
 
 class _BuscarScreenState extends ConsumerState<BuscarScreen> {
-  final _ciudad = TextEditingController();
+  // Un texto para cada pestaña: en «Partidos» es la ciudad; en «Ligas», el nombre o la ciudad
+  final _ciudad = TextEditingController(), _liga = TextEditingController();
+  late bool _ligas = widget.ligas;
   String? _deporte;
-  bool _ligas = false;
   bool _cargando = false;
   bool _ciudadCargada = false;
   String? _error;
-  ({List<Map<String, dynamic>> partidos, List<Map<String, dynamic>> ligas})? _res;
+  List<Map<String, dynamic>>? _resPartidos, _resLigas;
+  Timer? _espera;
+  int _pedido = 0;
+
+  @override
+  void dispose() {
+    _espera?.cancel();
+    _ciudad.dispose();
+    _liga.dispose();
+    super.dispose();
+  }
+
+  void _alEscribir(String _) {
+    _espera?.cancel();
+    _espera = Timer(const Duration(milliseconds: 450), _buscar);
+  }
 
   Future<void> _buscar() async {
-    final c = _ciudad.text.trim();
-    if (c.length < 2) return;
+    _espera?.cancel();
+    final ligas = _ligas;
+    final texto = (ligas ? _liga : _ciudad).text.trim();
+    final pedido = ++_pedido;
+    if (texto.length < 2) {
+      setState(() {
+        _cargando = false;
+        _error = null;
+        ligas ? _resLigas = null : _resPartidos = null;
+      });
+      return;
+    }
     setState(() {
       _cargando = true;
       _error = null;
     });
     try {
-      final r = await BuscarRepo.buscar(c, deporte: _deporte);
-      // Guardamos la ciudad para la próxima vez
-      BuscarRepo.guardarDisponibilidad({'ciudad': c}).ignore();
-      if (mounted) setState(() => _res = r);
+      final r = ligas
+          ? await BuscarRepo.ligas(texto, deporte: _deporte)
+          : (await BuscarRepo.buscar(texto, deporte: _deporte)).partidos;
+      // Si mientras tanto se ha escrito otra cosa, esta respuesta ya no vale
+      if (!mounted || pedido != _pedido) return;
+      setState(() => ligas ? _resLigas = r : _resPartidos = r);
     } catch (e) {
-      if (mounted) setState(() => _error = mensajeError(e));
+      if (mounted && pedido == _pedido) setState(() => _error = mensajeError(e));
     } finally {
-      if (mounted) setState(() => _cargando = false);
+      if (mounted && pedido == _pedido) setState(() => _cargando = false);
     }
   }
 
@@ -57,87 +90,118 @@ class _BuscarScreenState extends ConsumerState<BuscarScreen> {
       _ciudadCargada = true;
       final c = disp['ciudad'] as String?;
       if (c != null && c.isNotEmpty) {
-        _ciudad.text = c;
-        WidgetsBinding.instance.addPostFrameCallback((_) => _buscar());
+        if (_ciudad.text.isEmpty) _ciudad.text = c;
+        if (_liga.text.isEmpty) _liga.text = c;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _buscar();
+        });
       }
     }
     final deportes = ref.watch(deportesProvider).valueOrNull ?? const <Deporte>[];
-    final lista = _res == null ? null : (_ligas ? _res!.ligas : _res!.partidos);
+    final lista = _ligas ? _resLigas : _resPartidos;
+
+    Widget mensaje(String texto) => Padding(
+          padding: const EdgeInsets.fromLTRB(16, 32, 16, 16),
+          child: Text(tr(texto), textAlign: TextAlign.center, style: t.bodyLarge?.copyWith(color: cs.onSurfaceVariant)),
+        );
 
     return Scaffold(
-      appBar: AppBar(title: const Tx('Buscar partido')),
+      appBar: AppBar(title: const Tx('Buscar')),
       body: RefreshIndicator(
         onRefresh: _buscar,
         child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 48), children: [
+          SegmentedButton<bool>(
+            showSelectedIcon: false,
+            segments: [
+              ButtonSegment(value: false, label: Text(tr('Partidos'))),
+              ButtonSegment(value: true, label: Text(tr('Ligas'))),
+            ],
+            selected: {_ligas},
+            onSelectionChanged: (s) {
+              setState(() => _ligas = s.first);
+              _buscar();
+            },
+          ),
+          const SizedBox(height: 14),
           TextField(
-            controller: _ciudad,
+            key: ValueKey(_ligas),
+            controller: _ligas ? _liga : _ciudad,
             textCapitalization: TextCapitalization.words,
             textInputAction: TextInputAction.search,
-            onSubmitted: (_) => _buscar(),
+            onChanged: _alEscribir,
+            onSubmitted: (v) {
+              // La ciudad se guarda para la próxima vez
+              if (!_ligas && v.trim().length >= 2) BuscarRepo.guardarDisponibilidad({'ciudad': v.trim()}).ignore();
+              _buscar();
+            },
             decoration: InputDecoration(
-              labelText: tr('Tu ciudad'),
+              labelText: tr(_ligas ? 'Nombre de la liga o ciudad' : 'Tu ciudad'),
               hintText: tr('Ej.: Barcelona'),
-              prefixIcon: const Icon(Icons.location_city_outlined),
-              suffixIcon: IconButton(icon: const Icon(Icons.search), onPressed: _buscar),
+              prefixIcon: const Icon(Icons.search),
+              suffixIcon: _cargando
+                  ? const Padding(
+                      padding: EdgeInsets.all(14),
+                      child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)))
+                  : null,
             ),
           ),
-          const SizedBox(height: 12),
-          Wrap(spacing: 0, crossAxisAlignment: WrapCrossAlignment.center, children: [
-              ChoiceChip(label: Text(tr('Partidos')), selected: !_ligas, onSelected: (_) => setState(() => _ligas = false)),
-              const SizedBox(width: 8),
-              ChoiceChip(label: Text(tr('Ligas abiertas')), selected: _ligas, onSelected: (_) => setState(() => _ligas = true)),
-              const SizedBox(width: 16),
-              DropdownButton<String?>(
-                value: _deporte,
-                hint: Text(tr('Todos los deportes')),
-                underline: const SizedBox.shrink(),
-                items: [
-                  DropdownMenuItem<String?>(value: null, child: Text(tr('Todos los deportes'))),
-                  for (final d in deportes)
-                    DropdownMenuItem<String?>(
-                        value: d.id, child: Row(mainAxisSize: MainAxisSize.min, children: [Icon(d.icono, size: 18), const SizedBox(width: 8), Text(tr(d.nombre))])),
-                ],
-                onChanged: (v) {
-                  setState(() => _deporte = v);
-                  _buscar();
-                },
-              ),
-          ]),
-          const SizedBox(height: 8),
-          if (_cargando) const Padding(padding: EdgeInsets.all(32), child: Cargando()),
-          if (_error != null) Padding(padding: const EdgeInsets.all(16), child: Text(_error!, textAlign: TextAlign.center)),
-          if (!_cargando && _res == null && _error == null)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 40, 16, 0),
-              child: Column(children: [
-                Icon(Icons.travel_explore, size: 56, color: cs.primary),
-                const SizedBox(height: 12),
-                Text(tr('Escribe tu ciudad para ver partidos que necesitan gente y ligas abiertas.'),
-                    textAlign: TextAlign.center, style: t.bodyLarge),
-              ]),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: DropdownButton<String?>(
+              value: _deporte,
+              hint: Text(tr('Todos los deportes')),
+              underline: const SizedBox.shrink(),
+              items: [
+                DropdownMenuItem<String?>(value: null, child: Text(tr('Todos los deportes'))),
+                for (final d in deportes)
+                  DropdownMenuItem<String?>(
+                      value: d.id,
+                      child: Row(mainAxisSize: MainAxisSize.min, children: [
+                        Icon(d.icono, size: 18),
+                        const SizedBox(width: 8),
+                        Text(tr(d.nombre)),
+                      ])),
+              ],
+              onChanged: (v) {
+                setState(() => _deporte = v);
+                _buscar();
+              },
             ),
-          if (!_cargando && lista != null && lista.isEmpty)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 32, 16, 0),
-              child: Text(
-                  tr(_ligas
-                      ? 'No hay ligas abiertas en esta ciudad. Prueba con otra o crea la tuya.'
-                      : 'Ahora mismo ningún partido de esta ciudad busca jugadores. Activa «Disponible para jugar» y los admins de ligas cerca te podrán invitar.'),
-                  textAlign: TextAlign.center,
-                  style: t.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),
-            ),
-          if (!_cargando && lista != null)
-            for (final x in lista) _ligas ? _TarjetaLiga(liga: x, onCambio: _buscar) : _TarjetaPartido(partido: x, onCambio: _buscar),
+          ),
+          if (_error != null)
+            Padding(padding: const EdgeInsets.all(16), child: Text(_error!, textAlign: TextAlign.center))
+          else if (lista == null && !_cargando)
+            mensaje(_ligas
+                ? 'Escribe el nombre de la liga o tu ciudad.'
+                : 'Escribe tu ciudad para ver los partidos que necesitan gente.')
+          else if (lista != null && lista.isEmpty && !_cargando)
+            mensaje(_ligas
+                ? 'No hay ligas abiertas con ese nombre o en esa ciudad. Prueba con otra o crea la tuya.'
+                : 'Ahora mismo ningún partido de esta ciudad busca jugadores. Activa «Disponible para jugar» y los admins de ligas cerca te podrán invitar.')
+          else if (lista != null)
+            for (final x in lista)
+              _ligas ? _TarjetaLiga(liga: x, onCambio: _buscar) : _TarjetaPartido(partido: x, onCambio: _buscar),
           const SizedBox(height: 16),
-          Card(
-            child: ListTile(
-              leading: const Icon(Icons.event_available_outlined),
-              title: const Tx('Disponible para jugar'),
-              subtitle: const Tx('Tus deportes, días y hora'),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => context.push('/disponible'),
+          if (_ligas)
+            Card(
+              child: ListTile(
+                leading: const Icon(Icons.vpn_key_outlined),
+                title: const Tx('Tengo un código o enlace'),
+                subtitle: const Tx('Entra directamente en la liga de tus amigos'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => context.push('/unirse'),
+              ),
+            )
+          else
+            Card(
+              child: ListTile(
+                leading: const Icon(Icons.event_available_outlined),
+                title: const Tx('Disponible para jugar'),
+                subtitle: const Tx('Di tus deportes, días y hora: los admins de tu ciudad te podrán invitar'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => context.push('/disponible'),
+              ),
             ),
-          ),
           const SizedBox(height: 8),
           Text(tr('Nadie ve tu teléfono ni tu dirección: solo tu nombre y tu ciudad.'),
               textAlign: TextAlign.center, style: t.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
@@ -230,6 +294,19 @@ class _TarjetaLiga extends ConsumerWidget {
     final t = Theme.of(context).textTheme;
     final cs = Theme.of(context).colorScheme;
     final l = liga;
+    Future<void> abrir() async {
+      final cambio = await showModalBottomSheet<bool>(
+        context: context,
+        isScrollControlled: true,
+        showDragHandle: true,
+        builder: (_) => _FichaLiga(liga: l),
+      );
+      if (cambio == true) {
+        onCambio();
+        refrescarLigas(ref);
+      }
+    }
+
     return Card(
       margin: const EdgeInsets.only(top: 10),
       child: ListTile(
@@ -239,29 +316,22 @@ class _TarjetaLiga extends ConsumerWidget {
             child: Icon(iconoDeporte(l['deporte'] as String? ?? 'futbol'), color: cs.onPrimaryContainer)),
         title: Text(l['nombre'] as String, style: t.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
         subtitle: Text([
-          trf('{n} jugadores', {'n': l['jugadores']}),
+          if (l['ciudad'] != null) l['ciudad'] as String,
+          plural((l['jugadores'] as num?) ?? 0, '{n} jugador', '{n} jugadores'),
           if (l['nivel'] != null) trf('Nivel {n}', {'n': tr(nivelesJuego[l['nivel']] ?? '')}),
-          if ((l['campo'] as String? ?? '').isNotEmpty) l['campo'] as String,
         ].join(' · ')),
-        trailing: const Icon(Icons.chevron_right),
-        onTap: () async {
-          final cambio = await showModalBottomSheet<bool>(
-            context: context,
-            isScrollControlled: true,
-            showDragHandle: true,
-            builder: (_) => _FichaLiga(liga: l),
-          );
-          if (cambio == true) {
-            onCambio();
-            refrescarLigas(ref);
-          }
+        trailing: switch (l['mi_estado']) {
+          'activo' => const Chip(label: Tx('Ya estás')),
+          'solicitud' => const Chip(label: Tx('Pedida')),
+          _ => FilledButton(onPressed: abrir, child: const Tx('Pedir entrar')),
         },
+        onTap: l['mi_estado'] == 'activo' ? null : abrir,
       ),
     );
   }
 }
 
-/// Ficha de una liga abierta y «Pedir unirme» (siempre como reserva).
+/// Ficha de una liga abierta y «Pedir entrar» (siempre como reserva).
 class _FichaLiga extends StatelessWidget {
   const _FichaLiga({required this.liga});
   final Map<String, dynamic> liga;
@@ -319,7 +389,7 @@ class _FichaLiga extends StatelessWidget {
           const Chip(label: Tx('Ya lo has pedido: falta que acepte el admin'))
         else
           BotonPrincipal(
-            texto: 'Pedir unirme',
+            texto: 'Pedir entrar',
             onPressed: () async {
               if (await ejecutar(context, () => LigasRepo.solicitarUnirse(l['id'] as String),
                       ok: tr(l['aprobacion'] == false ? '¡Dentro! Ya estás en la liga como reserva' : 'Solicitud enviada: el administrador tiene que aceptarte')) &&

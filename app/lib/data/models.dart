@@ -817,11 +817,11 @@ class Partido {
 
 /// 0068: modos de cobro (id, título, explicación corta).
 const modosCobro = <(String, String, String)>[
-  ('por_partido', 'Reparto igual', 'El coste del campo se divide entre todos los que juegan.'),
-  ('invitados_resto', 'Invitados con tarifa y fijos el resto', 'Reservas e invitados pagan su tarifa; lo que falta se reparte entre los fijos.'),
-  ('tarifa_plana', 'Tarifa plana para todos', 'Todos pagan lo mismo. Lo que sobra va al bote; si falta, lo pone el bote.'),
-  ('cuota_mensual', 'Cuota mensual de los fijos', 'Los fijos pagan una cuota al mes. Lo que pagan reservas e invitados va al bote.'),
-  ('factura_mensual', 'Factura mensual del campo', 'Invitados pagan su tarifa; la factura del mes se reparte entre los fijos según lo que jugó cada uno.'),
+  ('por_partido', 'Reparto igual', 'Se divide entre todos los que juegan.'),
+  ('invitados_resto', 'Invitados con tarifa y fijos el resto', 'Los de fuera pagan su tarifa; lo que falta, los fijos.'),
+  ('tarifa_plana', 'Tarifa plana para todos', 'Todos pagan lo mismo. Lo que sobra o falta, al bote.'),
+  ('cuota_mensual', 'Cuota mensual de los fijos', 'Los fijos pagan al mes. Lo de los demás va al bote.'),
+  ('factura_mensual', 'Factura mensual del campo', 'A fin de mes, cada fijo paga según lo que jugó.'),
 ];
 
 class Inscripcion {
@@ -1359,15 +1359,15 @@ const tiposMercado = <(String, IconData, String, String)>[
 /// 0050: los cinco modos de convocatoria que puede elegir cada liga (valor, nombre, explicación).
 const modosConvocatoria = <(String, String, String)>[
   ('apertura', 'Con apertura',
-      'Los fijos están en la lista desde el principio. El resto se apunta cuando se abre, un rato después del partido anterior.'),
+      'Los fijos ya están. El resto, cuando acaba el partido anterior.'),
   ('clasica', 'Clásica',
-      'Los fijos están en la lista desde el principio y el resto puede apuntarse en cuanto se crea el partido.'),
+      'Los fijos ya están. El resto, desde el primer día.'),
   ('libre', 'Por orden de llegada',
-      'Nadie está apuntado de oficio. Todos se apuntan y entra quien antes llega, sin prioridad para los fijos.'),
+      'Entra quien antes se apunta, sea fijo o no.'),
   ('turnos', 'Por turnos',
-      'Primero pueden apuntarse los fijos; unas horas después, las reservas; y al final, los invitados.'),
+      'Primero los fijos, luego reservas y al final invitados.'),
   ('minimo', 'Con mínimo de jugadores',
-      'Todos se apuntan. Si a la hora límite no hay suficientes, el partido se cancela solo y se avisa a todos.'),
+      'Si no se llega, el partido se cancela solo y se avisa a todos.'),
 ];
 
 /// 0050: quién rellena el acta del post-partido (resultado, goles y asistencias).

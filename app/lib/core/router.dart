@@ -1,3 +1,4 @@
+import '../features/liga/reglas_liga_screen.dart';
 import '../features/onboarding/bienvenida_jugador_screen.dart';
 import '../features/buscar/buscador_screen.dart';
 import 'dart:async';
@@ -26,7 +27,6 @@ import '../features/master/master_screen.dart';
 import '../features/shell/notificaciones_screen.dart';
 import '../features/liga/liga_screen.dart';
 import '../features/liga/reglas_screen.dart';
-import '../features/onboarding/buscar_ligas_screen.dart';
 import '../features/onboarding/crear_liga_screen.dart';
 import '../features/onboarding/onboarding_screen.dart';
 import '../features/onboarding/entrar_enlace.dart';
@@ -42,8 +42,6 @@ import '../features/perfil/ayuda_screen.dart';
 import '../features/auth/contrasena_screen.dart';
 import '../features/stats/estadisticas_screen.dart';
 import '../features/stats/ficha_screen.dart';
-import '../features/liga/reglamento_screen.dart';
-import '../features/liga/reglas_deporte_screen.dart';
 import '../features/liga/espectadores_screen.dart';
 import '../features/liga/votaciones_screen.dart';
 import '../features/liga/asistencia_screen.dart';
@@ -128,7 +126,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/liga/ajustes', builder: (_, __) => const AjustesLigaScreen()),
       GoRoute(path: '/liga/espectadores', builder: (_, __) => const EspectadoresScreen()),
       GoRoute(path: '/liga/jugadores', builder: (_, __) => const JugadoresLigaScreen()),
-      GoRoute(path: '/liga/normas', builder: (_, __) => const NormasLigaScreen()),
+      GoRoute(path: '/liga/normas', builder: (_, __) => const ReglasLigaScreen()),
       GoRoute(path: '/ver-torneo', builder: (_, s) => TorneoPublicoScreen(token: s.uri.queryParameters['c'] ?? '')),
       GoRoute(path: '/torneos', builder: (_, __) => const TorneosScreen()),
       GoRoute(path: '/buscar-juego', builder: (_, __) => const BuscarScreen()),
@@ -144,8 +142,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/liga/asistente', builder: (_, __) => const AsistenteLigaScreen()),
       GoRoute(path: '/palmares', builder: (_, __) => const PalmaresScreen()),
       GoRoute(path: '/gala', builder: (_, s) => GalaScreen(temporadaId: s.uri.queryParameters['t'])),
-      GoRoute(path: '/reglamento', builder: (_, __) => const ReglamentoScreen()),
-      GoRoute(path: '/reglas-deporte', builder: (_, __) => const ReglasDeporteScreen()),
+      GoRoute(path: '/reglamento', redirect: (_, __) => '/liga/normas'),
+      GoRoute(path: '/reglas-deporte', redirect: (_, __) => '/liga/normas'),
       GoRoute(path: '/votaciones', builder: (_, __) => const VotacionesScreen()),
       GoRoute(path: '/asistencia', builder: (_, __) => const AsistenciaScreen()),
       GoRoute(path: '/liga/reglas', builder: (_, __) => const ReglasScreen()),
@@ -158,7 +156,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(path: '/buscar', builder: (_, __) => const BuscadorScreen()),
       GoRoute(path: '/bienvenida', builder: (_, __) => const BienvenidaJugadorScreen()),
-      GoRoute(path: '/buscar-ligas', builder: (_, __) => const BuscarLigasScreen()),
+      GoRoute(path: '/buscar-ligas', builder: (_, __) => const BuscarScreen(ligas: true)),
       // Perfil sale de la barra inferior (se abre desde el avatar de la barra superior).
       GoRoute(path: '/perfil', builder: (_, __) => const PerfilScreen()),
       GoRoute(path: '/liga/fantasy', builder: (_, __) => const AjustesFantasyScreen()),
@@ -216,18 +214,12 @@ final routerProvider = Provider<GoRouter>((ref) {
           StatefulShellBranch(routes: [
             GoRoute(
               path: '/clasificacion',
-              // 0099: Estadísticas (sin clasificación). La ficha nueva con gráficas; «mas» = la ficha de siempre.
+              // 0099: Estadísticas (sin clasificación). La ficha del jugador es una sola (FichaScreen).
               builder: (_, __) => const EstadisticasScreen(),
               routes: [
                 GoRoute(
                   path: 'jugador/:miembroId',
-                  builder: (_, state) => JugadorEstadisticasScreen(miembroId: state.pathParameters['miembroId']!),
-                  routes: [
-                    GoRoute(
-                      path: 'mas',
-                      builder: (_, state) => FichaScreen(miembroId: state.pathParameters['miembroId']!),
-                    ),
-                  ],
+                  builder: (_, state) => FichaScreen(miembroId: state.pathParameters['miembroId']!),
                 ),
               ],
             ),
