@@ -140,8 +140,8 @@ const faqs = <Faq>[
     'Is de lijst rond, dan tikken de admin of aanvoerders op “Teams maken”. De app maakt ze gelijkwaardig op basis van prestaties en toont een voorspelling.',
     'Une fois la liste close, l\'admin ou les capitaines touchent « Générer les équipes ». L\'app les équilibre selon le niveau de chacun et affiche un pronostic.',
   ]),
-  // ───── Post-partido y puntos
-  Faq('Post-partido y puntos', [
+  // ───── Votación y puntos
+  Faq('Votación y puntos', [
     '¿Quién pone el resultado?',
     'Qui posa el resultat?',
     'Quen pon o resultado?',
@@ -162,7 +162,7 @@ const faqs = <Faq>[
     'Dat bepaalt de competitie: iedereen die speelde, de scheidsrechter of de aanvoerders. Wijken de gegevens af, dan combineert de app ze en vraagt alleen bij twijfel de admin.',
     'La ligue décide : tous ceux qui ont joué, l\'arbitre ou les capitaines. Si les données diffèrent, l\'app les recoupe et ne demande à l\'admin qu\'en cas de doute.',
   ]),
-  Faq('Post-partido y puntos', [
+  Faq('Votación y puntos', [
     '¿Cómo se calculan los puntos?',
     'Com es calculen els punts?',
     'Como se calculan os puntos?',
@@ -183,26 +183,26 @@ const faqs = <Faq>[
     'Je scoort punten voor spelen, winnen, goals, assists, reddingen en de stem van je teamgenoten. De hele tabel staat in Gids en regels.',
     'Tu marques des points en jouant, en gagnant, avec les buts, passes, arrêts et le vote de tes coéquipiers. Le tableau complet est dans Guide et règles.',
   ]),
-  Faq('Post-partido y puntos', [
-    '¿Qué pasa si no voto en el post-partido?',
-    'Què passa si no voto al post-partit?',
-    'Que pasa se non voto no post-partido?',
-    'Zer gertatzen da partida ostean bozkatzen ez badut?',
-    'What happens if I don\'t vote after the match?',
-    'Was passiert, wenn ich nach dem Spiel nicht abstimme?',
-    'Cosa succede se non voto nel post-partita?',
-    'Wat gebeurt er als ik niet stem na de wedstrijd?',
-    'Que se passe-t-il si je ne vote pas après le match ?',
+  Faq('Votación y puntos', [
+    '¿Qué pasa si no voto?',
+    'Què passa si no voto?',
+    'Que pasa se non voto?',
+    'Zer gertatzen da bozkatzen ez badut?',
+    'What happens if I don\'t vote?',
+    'Was passiert, wenn ich nicht abstimme?',
+    'Cosa succede se non voto?',
+    'Wat gebeurt er als ik niet stem?',
+    'Que se passe-t-il si je ne vote pas ?',
   ], [
-    'No pierdes puntos, pero tu opinión no cuenta. El post-partido se cierra solo a la hora fijada por la liga.',
-    'No perds punts, però la teva opinió no compta. El post-partit es tanca sol a l\'hora fixada per la lliga.',
-    'Non perdes puntos, pero a túa opinión non conta. O post-partido péchase só á hora fixada pola liga.',
-    'Ez duzu punturik galtzen, baina zure iritziak ez du balio. Partida ostekoa bakarrik ixten da ligak finkatutako orduan.',
-    'You don\'t lose points, but your opinion doesn\'t count. The post-match closes on its own at the time set by the league.',
-    'Du verlierst keine Punkte, aber deine Meinung zählt nicht. Die Nachbereitung schließt automatisch zur festgelegten Zeit.',
-    'Non perdi punti, ma la tua opinione non conta. Il post-partita si chiude da solo all\'ora fissata dalla lega.',
-    'Je verliest geen punten, maar je mening telt niet mee. De nabespreking sluit vanzelf op het tijdstip van de competitie.',
-    'Tu ne perds pas de points, mais ton avis ne compte pas. L\'après-match se ferme tout seul à l\'heure fixée par la ligue.',
+    'No pierdes puntos, pero tu opinión no cuenta. La votación se cierra sola a la hora fijada por la liga.',
+    'No perds punts, però la teva opinió no compta. La votació es tanca sola a l\'hora fixada per la lliga.',
+    'Non perdes puntos, pero a túa opinión non conta. A votación péchase soa á hora fixada pola liga.',
+    'Ez duzu punturik galtzen, baina zure iritziak ez du balio. Bozketa bakarrik ixten da ligak finkatutako orduan.',
+    'You don\'t lose points, but your opinion doesn\'t count. The vote closes on its own at the time set by the league.',
+    'Du verlierst keine Punkte, aber deine Meinung zählt nicht. Die Abstimmung schließt automatisch zur festgelegten Zeit.',
+    'Non perdi punti, ma la tua opinione non conta. La votazione si chiude da sola all\'ora fissata dalla lega.',
+    'Je verliest geen punten, maar je mening telt niet mee. De stemming sluit vanzelf op het tijdstip van de competitie.',
+    'Tu ne perds pas de points, mais ton avis ne compte pas. Le vote se ferme tout seul à l\'heure fixée par la ligue.',
   ]),
   // ───── Fantasy
   Faq('Fantasy', [

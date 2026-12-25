@@ -64,7 +64,7 @@ abstract final class Ayuda {
       'Los fijos están siempre en la lista. Los demás se apuntan de suplentes y, en cuanto un fijo dice «No voy», '
           'entra el primero de la lista (por orden de apuntarse) y le llega un aviso.');
   static const noMeFije = ('«No me fijé»',
-      'Si no sabes quién marcó en un equipo, márcalo y no envías datos de ese equipo. Cuentan los partes del resto, '
+      'Si no sabes quién marcó en un equipo, márcalo y no envías datos de ese equipo. Cuenta lo que pongan los demás, '
           'así que no pasa nada: es mejor que inventarse un gol.');
   static const cotejo = ('Goles asignados',
       'La suma de goles de los jugadores (más los autogoles del rival) tiene que coincidir con el resultado. '
@@ -83,7 +83,7 @@ abstract final class Ayuda {
   static const destacados = ('«Destacó en…»',
       'Opcional: marca en qué destacó un compañero (hasta 2 cosas). No suma puntos, pero alimenta sus estadísticas '
           '(«Destacó en defensa ×5») y ayuda a hacer equipos equilibrados.');
-  static const disputas = ('Cómo se cruzan los partes',
+  static const disputas = ('Cómo se junta lo que pone cada uno',
       'Cada jugador envía su parte y la app los pondera (el del admin pesa un poco más). Si la mayoría dice lo mismo, '
           'vale eso. Si no, se queda con el valor del medio y reparte goles y asistencias para que siempre cuadren con '
           'el resultado: un equipo no puede tener más goles que los que marcó ni más asistencias que goles.\n\n'

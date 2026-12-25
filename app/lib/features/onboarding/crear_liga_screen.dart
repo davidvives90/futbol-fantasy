@@ -472,7 +472,7 @@ class _NuevaLigaState extends ConsumerState<_NuevaLiga> {
             _interruptor('Fantasy', 'Mercado, plantillas y alineaciones', _fantasy, (v) => _fantasy = v),
             if (_fantasy)
               _interruptor('Cesiones', 'Prestar jugadores entre mánagers', _cesiones, (v) => _cesiones = v),
-            _interruptor('Post-partido detallado', 'Destacados, paradas, penaltis y valoración por aspectos',
+            _interruptor('Votación detallada', 'Destacados, paradas, penaltis y valoración por aspectos',
                 _postDetallado, (v) => _postDetallado = v),
             _interruptor('Pronóstico del partido', 'La app estima goles y probabilidades con los equipos hechos', _xg,
                 (v) => _xg = v),

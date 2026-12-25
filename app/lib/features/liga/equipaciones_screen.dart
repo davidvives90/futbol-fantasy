@@ -68,7 +68,7 @@ class _EquipacionesScreenState extends ConsumerState<EquipacionesScreen> {
                 }, guardando: _guardando),
       appBar: AppBar(title: const Tx('Equipaciones')),
       body: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 32), children: [
-        Text('Elige qué lleva cada equipo. Se verá en los equipos, el post-partido y el resultado.',
+        Text('Elige qué lleva cada equipo. Se verá en los equipos, la votación y el resultado.',
             style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),
         for (var i = 0; i < n; i++)
           Card(

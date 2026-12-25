@@ -6,6 +6,7 @@ import '../../core/deportes.dart';
 import '../../core/idioma.dart';
 import '../../core/liga_activa.dart';
 import '../../core/theme.dart';
+import '../../core/ui.dart';
 import '../../data/models.dart';
 import '../../data/providers.dart';
 import '../liga/marca_liga_screen.dart';
@@ -104,6 +105,12 @@ class _HojaLigas extends ConsumerWidget {
                 },
               ),
           const SizedBox(height: 8),
+          if (actual?.soyAdmin ?? false)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
+              child: BotonPrincipal(
+                  texto: trf('Crear partido en {l}', {'l': actual!.liga.nombre}), icono: Icons.event_available, onPressed: () => ir('/partidos/nuevo')),
+            ),
           Row(children: [
             accion(Icons.travel_explore, 'Buscar partido', '/buscar-juego'),
             accion(Icons.add_circle_outline, 'Crear liga', '/crear-liga'),
@@ -120,71 +127,21 @@ class _HojaLigas extends ConsumerWidget {
   }
 }
 
-/// Inicio: barra fija abajo para buscar partido, crear liga, entrar con código…
+/// Inicio: un solo botón abajo para buscar, crear o unirse (y crear partido, si soy admin).
 class BarraAccionesInicio extends ConsumerWidget {
   const BarraAccionesInicio({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final t = Theme.of(context).textTheme;
-    final cs = Theme.of(context).colorScheme;
-    final ligas = ref.watch(misLigasProvider).valueOrNull ?? const <MiLiga>[];
-    final pendientes = ligasPorResponder(ref).length;
+    final admin = ref.watch(ligaActualProvider)?.soyAdmin ?? false;
     return SafeArea(
       top: false,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
-        child: GestureDetector(
-          onVerticalDragEnd: (d) {
-            if ((d.primaryVelocity ?? 0) < 0) abrirMisLigas(context, ref, conLigas: false);
-          },
-          child: Material(
-          color: cs.surface,
-          elevation: 3,
-          shadowColor: Colors.black26,
-          borderRadius: BorderRadius.circular(18),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(18),
-            onTap: () => abrirMisLigas(context, ref, conLigas: false),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(14, 10, 10, 10),
-              child: Row(children: [
-                Container(
-                  width: 36,
-                  height: 36,
-                  decoration: BoxDecoration(color: cs.primary, borderRadius: BorderRadius.circular(10)),
-                  child: Icon(Icons.travel_explore, color: cs.onPrimary, size: 20),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                    Text(tr('Buscar partido, crear o unirte'), style: t.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
-                    Text(
-                      pendientes > 0
-                          ? trf('Tienes {n} ligas · {p} sin responder', {'n': ligas.length, 'p': pendientes})
-                          : trf('Tienes {n} ligas', {'n': ligas.length}),
-                      style: t.bodySmall?.copyWith(color: cs.onSurfaceVariant),
-                    ),
-                  ]),
-                ),
-                // Crear partido (admin): aquí y no flotando, que tapaba «No voy»
-                if (ref.watch(ligaActualProvider)?.soyAdmin ?? false) ...[
-                  IconButton.filled(
-                    tooltip: tr('Nuevo partido'),
-                    icon: const Icon(Icons.add),
-                    onPressed: () => context.push('/partidos/nuevo'),
-                  ),
-                  const SizedBox(width: 6),
-                ],
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                  decoration: BoxDecoration(color: cs.primaryContainer, borderRadius: BorderRadius.circular(12)),
-                  child: Text('${tr('Más')} ⌃', style: t.labelLarge?.copyWith(color: cs.onPrimaryContainer, fontWeight: FontWeight.w800)),
-                ),
-              ]),
-            ),
-          ),
-        ),
+        padding: const EdgeInsets.fromLTRB(16, 6, 16, 8),
+        child: BotonSecundario(
+          texto: admin ? 'Crear partido, buscar o unirme' : 'Buscar, crear o unirme',
+          icono: Icons.add,
+          onPressed: () => abrirMisLigas(context, ref, conLigas: false),
         ),
       ),
     );

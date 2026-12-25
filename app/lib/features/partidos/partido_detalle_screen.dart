@@ -19,6 +19,7 @@ import '../equipos/equipos_tab.dart';
 import '../post_partido/post_partido_tab.dart';
 import '../post_partido/resultado_tab.dart';
 import '../post_partido/revision_tab.dart';
+import '../post_partido/votacion_admin.dart';
 import 'convocatoria_tab.dart';
 import 'coste_partido.dart';
 import '../liga/aviso_admin.dart';
@@ -129,7 +130,6 @@ class FasesPartido extends StatefulWidget {
 class _FasesPartidoState extends State<FasesPartido> {
   late FasePartido _ver = faseActual(widget.partido.estado);
   bool _verPorra = false;
-  bool? _revision; // null = por defecto: Revisión si hay que revisar, si no «Mi parte»
 
   Partido get p => widget.partido;
 
@@ -186,24 +186,9 @@ class _FasesPartidoState extends State<FasesPartido> {
       case FasePartido.equipos:
         return EquiposTab(partido: p, mi: mi);
       case FasePartido.partido:
-        final revision = mi.soyAdmin && (e == EstadoPartido.post_partido || e == EstadoPartido.en_revision);
-        if (!revision) return PostPartidoTab(partido: p, mi: mi);
-        final verRevision = _revision ?? (e == EstadoPartido.en_revision);
-        return Column(children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-            child: SegmentedButton<bool>(
-              showSelectedIcon: false,
-              segments: [
-                ButtonSegment(value: false, icon: const Icon(Icons.edit_note), label: Text(tr('Mi parte'))),
-                ButtonSegment(value: true, icon: const Icon(Icons.fact_check_outlined), label: Text(tr('Revisión'))),
-              ],
-              selected: {verRevision},
-              onSelectionChanged: (x) => setState(() => _revision = x.first),
-            ),
-          ),
-          Expanded(child: verRevision ? RevisionTab(partido: p, mi: mi) : PostPartidoTab(partido: p, mi: mi)),
-        ]);
+        if (mi.soyAdmin && e == EstadoPartido.post_partido) return VotacionAdmin(partido: p, mi: mi);
+        if (mi.soyAdmin && e == EstadoPartido.en_revision) return RevisionTab(partido: p, mi: mi);
+        return PostPartidoTab(partido: p, mi: mi);
       case FasePartido.resultado:
         return ResultadoTab(partido: p, mi: mi);
     }
@@ -328,7 +313,7 @@ class _FasesPartidoState extends State<FasesPartido> {
       // tapaba «Enviar» y «Cerrar partido».
       if (!_verPorra &&
           ((p.estado == EstadoPartido.equipos_hechos && p.fechaHora.difference(DateTime.now()).inHours < 12) ||
-              p.estado == EstadoPartido.post_partido))
+              (p.estado == EstadoPartido.post_partido && !(widget.mi.soyAdmin && _ver == FasePartido.partido))))
         BotonArbitro(partidoId: p.id),
       Expanded(
         child: AnimatedSwitcher(
@@ -390,7 +375,7 @@ Future<void> mostrarGestionPartido(BuildContext context, Partido partido) async 
     if (e.antesDeJugar) ('cambiar_hora', Icons.schedule, 'Cambiar fecha u hora', false),
     if (e.antesDeJugar || e == EstadoPartido.equipos_hechos)
       ('coste', Icons.euro, partido.conLuz ? 'Coste del partido (con luz)' : 'Coste del partido (luz y extras)', false),
-    if (e == EstadoPartido.equipos_hechos) ('jugado', Icons.sports_score, 'Partido jugado: cobrar y abrir post-partido', false),
+    if (e == EstadoPartido.equipos_hechos) ('jugado', Icons.sports_score, 'Partido jugado: cobrar y abrir la votación', false),
     if (e == EstadoPartido.post_partido) ('cerrar', Icons.lock_outline, 'Cerrar partido (calcula todo)', false),
     // 0097: quién rellena el acta de ESTE partido (p. ej. quien lleve el reloj)
     if (e != EstadoPartido.cancelado && e != EstadoPartido.cerrado)
@@ -449,10 +434,10 @@ Future<void> mostrarGestionPartido(BuildContext context, Partido partido) async 
             // marcar_jugado: genera los cargos (facturas del partido o coste total) y abre la
             // ventana post-partido (ligas.horas_post_partido, 48 h por defecto).
             if (await confirmar(context, 'Partido jugado',
-                'Se cargará a cada confirmado su parte del coste y se abrirá el plazo para enviar partes y valoraciones.')) {
+                'Se cargará a cada confirmado su parte del coste y se abrirá la votación.')) {
               if (context.mounted) {
                 await ejecutar(context, () => PartidosRepo.marcarJugado(partido.id),
-                    ok: 'Post-partido abierto: ya pueden enviar resultado y valoraciones');
+                    ok: 'Votación abierta: ya pueden votar');
               }
             }
           case 'cerrar':
@@ -564,31 +549,16 @@ class _SiguientePaso extends ConsumerWidget {
           'Partido jugado',
           () async {
             if (await confirmar(context, 'Partido jugado',
-                'Se cargará a cada confirmado su parte del coste y se abrirá el plazo para enviar resultado y notas.')) {
+                'Se cargará a cada confirmado su parte del coste y se abrirá la votación.')) {
               if (context.mounted) {
-                await ejecutar(context, () => PartidosRepo.marcarJugado(partido.id), ok: 'Post-partido abierto');
-              }
-            }
-          },
-        ),
-      EstadoPartido.post_partido => (
-          Icons.how_to_vote_outlined,
-          partido.votacionCierra == null
-              ? 'Votación abierta'
-              : 'Votación abierta hasta ${fechaHora(partido.votacionCierra!)}',
-          'Cerrar ya',
-          () async {
-            if (await confirmar(context, 'Cerrar la votación',
-                'Se cruzan los partes de todos. Si algo no cuadra lo verás en Revisión.')) {
-              if (context.mounted) {
-                await ejecutar(context, () => PartidosRepo.cerrarPostPartido(partido.id), ok: 'Partes cruzados');
+                await ejecutar(context, () => PartidosRepo.marcarJugado(partido.id), ok: 'Votación abierta');
               }
             }
           },
         ),
       EstadoPartido.en_revision => (
           Icons.report_outlined,
-          'Hay datos que no cuadran: resuélvelos para publicar los puntos',
+          'Hay datos que no cuadran: resuélvelos para dar los puntos',
           'Revisar',
           () async => irA(FasePartido.partido),
         ),

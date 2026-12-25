@@ -65,11 +65,7 @@ class PartidosScreen extends ConsumerStatefulWidget {
 class _PartidosScreenState extends ConsumerState<PartidosScreen> {
   bool _verTodosAnteriores = false;
 
-  String _saludo(MiLiga mi) {
-    final h = DateTime.now().hour;
-    final s = tr(h < 6 ? 'Buenas noches' : (h < 14 ? 'Buenos días' : (h < 21 ? 'Buenas tardes' : 'Buenas noches')));
-    return '$s,\n${mi.yo.nombre.split(' ').first}';
-  }
+  String _saludo(MiLiga mi) => trf('Hola, {n}', {'n': mi.yo.nombre.split(' ').first});
 
   @override
   Widget build(BuildContext context) {
@@ -115,9 +111,8 @@ class _PartidosScreenState extends ConsumerState<PartidosScreen> {
             return ListView(padding: EdgeInsets.only(bottom: 32 + MediaQuery.paddingOf(context).bottom), children: [
               if (ligas.length > 1) _SelectorLigaInicio(ligas: ligas, filtro: filtro),
               if (unaLiga) PrimerosPasos(mi: mi),
-              // Lo urgente arriba; luego mis partidos (de todas mis ligas o de la elegida)
-              _Pendientes(mi: mi, soloLiga: filtro),
-              AgendaPersonal(ligaId: filtro),
+              // Primero, el próximo partido; debajo, lo pendiente, y después los de las demás ligas
+              AgendaPersonal(ligaId: filtro, trasProximo: _Pendientes(mi: mi, soloLiga: filtro)),
               // 0111: el partido del torneo, con el mismo Voy / No voy
               PartidosTorneoInicio(ligas: filtro != null ? [filtro] : [for (final l in ligas) l.liga.id]),
               if (unaLiga && proximos.isEmpty && mi.soyAdmin)
@@ -341,13 +336,16 @@ class _Pendientes extends ConsumerWidget {
           (l, -(ref.watch(saldosProvider(l.liga.id)).valueOrNull!.firstWhere((s) => s.miembroId == l.yo.id).saldo)),
     ];
     if (tareas.isEmpty && deudas.isEmpty) return const SizedBox.shrink();
+    final filas = <Widget>[...tareas, if (deudas.isNotEmpty) _LineaPagos(deudas, soloLiga: soloLiga != null)];
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      if (tareas.isNotEmpty) _AccionPrincipal(tareas.first),
-      if (tareas.length > 1) ...[
-        const _Cabecera('También pendiente'),
-        ...tareas.skip(1),
-      ],
-      if (deudas.isNotEmpty) _LineaPagos(deudas, soloLiga: soloLiga != null),
+      const _Cabecera('Pendiente'),
+      Card(
+        margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+        clipBehavior: Clip.antiAlias,
+        child: Column(children: [
+          for (final (i, f) in filas.indexed) ...[if (i > 0) const Divider(height: 1, indent: 16, endIndent: 16), f],
+        ]),
+      ),
     ]);
   }
 
@@ -454,14 +452,14 @@ class _LineaPagos extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final cs = Theme.of(context).colorScheme;
     final total = deudas.fold<double>(0, (a, d) => a + d.$2);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 6, 16, 2),
-      child: Material(
-        color: cs.surfaceContainerHigh,
-        borderRadius: BorderRadius.circular(12),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(12),
-          onTap: () async {
+    return ListTile(
+      leading: Icon(Icons.account_balance_wallet_outlined, color: cs.primary),
+      title: Text(soloLiga && deudas.length == 1 ? trf('Pagar en {l}', {'l': deudas.first.$1.liga.nombre}) : tr('Pagar')),
+      trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+        Text(euros(total), style: Theme.of(context).textTheme.titleSmall?.copyWith(color: AppColores.of(context).aviso)),
+        const Icon(Icons.chevron_right),
+      ]),
+      onTap: () async {
             if (deudas.length == 1) return _ir(context, ref, deudas.first.$1);
             final l = await showModalBottomSheet<MiLiga>(
               context: context,
@@ -479,24 +477,6 @@ class _LineaPagos extends ConsumerWidget {
             );
             if (l != null && context.mounted) await _ir(context, ref, l);
           },
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-            child: Row(children: [
-              Icon(Icons.account_balance_wallet_outlined, size: 20, color: AppColores.of(context).aviso),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                    soloLiga && deudas.length == 1
-                        ? trf('Pendiente en {l}', {'l': deudas.first.$1.liga.nombre})
-                        : tr('Tienes pagos pendientes'),
-                    style: Theme.of(context).textTheme.bodyLarge),
-              ),
-              Text(euros(total), style: Theme.of(context).textTheme.titleSmall?.copyWith(color: AppColores.of(context).aviso)),
-              const Icon(Icons.chevron_right, size: 20),
-            ]),
-          ),
-        ),
-      ),
     );
   }
 }
@@ -520,49 +500,7 @@ class _EtiquetaLiga extends StatelessWidget {
       ]);
 }
 
-/// La tarea más urgente, destacada arriba del todo con un botón grande.
-class _AccionPrincipal extends StatelessWidget {
-  const _AccionPrincipal(this.t);
-  final _Tarea t;
-
-  @override
-  Widget build(BuildContext context) {
-    final tt = Theme.of(context).textTheme;
-    return Card(
-      margin: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-      color: t.color.withValues(alpha: 0.10),
-      elevation: 0,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: BorderSide(color: t.color.withValues(alpha: 0.35)),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          if (t.liga != null)
-            Padding(padding: const EdgeInsets.only(bottom: 6), child: _EtiquetaLiga(t.liga!, t.colorLiga ?? t.color)),
-          Row(children: [
-            Icon(t.icono, color: t.color),
-            const SizedBox(width: 10),
-            Expanded(child: Text(tr(t.titulo), style: tt.titleMedium?.copyWith(fontWeight: FontWeight.w700))),
-          ]),
-          const SizedBox(height: 4),
-          Text(tr(t.subtitulo), style: tt.bodyMedium),
-          const SizedBox(height: 12),
-          SizedBox(
-            width: double.infinity,
-            child: FilledButton(
-              style: FilledButton.styleFrom(backgroundColor: t.color),
-              onPressed: t.onTap,
-              child: Text(tr(t.boton ?? 'Hacerlo ahora')),
-            ),
-          ),
-        ]),
-      ),
-    );
-  }
-}
-
+/// Una línea de «Pendiente»: al tocarla se va a hacerlo.
 class _Tarea extends StatelessWidget {
   const _Tarea({required this.icono, required this.color, required this.titulo, required this.subtitulo, this.onTap, this.boton,
       this.prioridad = 9, this.liga, this.colorLiga});
@@ -578,23 +516,15 @@ class _Tarea extends StatelessWidget {
   final VoidCallback? onTap;
 
   @override
-  Widget build(BuildContext context) => Card(
-        margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-        child: ListTile(
-          leading: Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(color: color.withValues(alpha: 0.12), shape: BoxShape.circle),
-            child: Icon(icono, color: color),
-          ),
-          title: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            if (liga != null) _EtiquetaLiga(liga!, colorLiga ?? color),
-            Text(tr(titulo)),
-          ]),
-          subtitle: Text(tr(subtitulo)),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: onTap,
-        ),
+  Widget build(BuildContext context) => ListTile(
+        leading: Icon(icono, color: color),
+        title: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          if (liga != null) _EtiquetaLiga(liga!, colorLiga ?? color),
+          Text(tr(titulo)),
+        ]),
+        subtitle: Text(tr(subtitulo)),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: onTap,
       );
 }
 

@@ -52,14 +52,14 @@ Guia guiaBienvenida({bool fantasy = true}) => Guia('bienvenida', 'Así funciona'
 const guias = <String, Guia>{
   'inicio': Guia('inicio', 'Inicio', Icons.home_outlined, [
     TarjetaGuia(Icons.event_available, _verde, 'Tu próximo partido',
-        'Arriba del todo, en grande: día, hora, campo, cuántos vais y tus botones Voy, Duda y No voy. Con un toque, respondido.', escena: 'inicio_partido'),
+        'Arriba del todo, en grande: día, hora, campo, cuántos vais y tus botones Voy y No voy. Con un toque, respondido.', escena: 'inicio_partido'),
     TarjetaGuia(Icons.notifications_active_outlined, _naranja, 'Lo pendiente',
-        'Si tienes que votar, pagar o responder, sale aquí primero. Cuando no hay nada, no molesta.', escena: 'inicio_pendiente'),
+        'Si tienes que votar o pagar, sale justo debajo del partido. Cuando no hay nada, no molesta.', escena: 'inicio_pendiente'),
     TarjetaGuia(Icons.layers_outlined, _azul, 'Todas tus ligas',
         'Si juegas en varias ligas, elige arriba «Todas mis ligas» o solo una. Cada liga tiene su color.', escena: 'inicio_ligas'),
   ]),
   'partido': Guia('partido', 'Convocatoria', Icons.how_to_reg_outlined, [
-    TarjetaGuia(Icons.touch_app_rounded, _verde, 'Voy, Duda o No voy',
+    TarjetaGuia(Icons.touch_app_rounded, _verde, 'Voy o No voy',
         'Responde en cuanto puedas: así se sabe enseguida si hay partido. La app avisa el día antes y unas horas antes a quien no ha contestado.', escena: 'partido_voy'),
     TarjetaGuia(Icons.hourglass_top_rounded, _naranja, 'Fijos y lista de espera',
         'Los fijos tienen plaza guardada. Si el partido está lleno, te apuntas de suplente: si alguien se borra, entras tú solo y te llega un aviso.', escena: 'partido_espera'),
@@ -92,7 +92,7 @@ const guias = <String, Guia>{
     TarjetaGuia(Icons.shield_rounded, _morado, 'Tu equipo Fantasy',
         'Eres mánager: tienes dinero para fichar a jugadores de tu liga. Cuando ellos juegan bien, tú sumas sus puntos.', escena: 'fantasy_equipo'),
     TarjetaGuia(Icons.storefront_rounded, _verde, 'Fichar en el mercado',
-        'Cada jugador tiene un precio que sube si juega bien y baja si no (verde sube, rojo baja). Ficha barato al que va a brillar.', escena: 'fantasy_mercado'),
+        'Cada jugador tiene un precio que sube si juega bien y baja si no (verde sube, ámbar baja). Ficha barato al que va a brillar.', escena: 'fantasy_mercado'),
     TarjetaGuia(Icons.format_list_numbered_rounded, _azul, 'La alineación',
         'Antes de cada partido elige tus titulares y el banquillo con un toque. Si un titular no juega, entra el primero del banquillo.', escena: 'fantasy_alineacion'),
     TarjetaGuia(Icons.trending_up_rounded, _oro, 'Puntos y dinero',

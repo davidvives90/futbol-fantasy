@@ -110,7 +110,9 @@ Color textoDeLiga(BuildContext context, Color c) => Theme.of(context).brightness
 /// Inicio: mi agenda de TODAS mis ligas. Un calendario de 2 semanas con un punto por partido (de color según
 /// si voy o no) y, debajo, cada partido con Voy / Duda / No voy a un toque. Tocar un partido lleva a él.
 class AgendaPersonal extends ConsumerStatefulWidget {
-  const AgendaPersonal({super.key, this.ligaId});
+  const AgendaPersonal({super.key, this.ligaId, this.trasProximo});
+  /// Va justo debajo del próximo partido (lo que tengo pendiente).
+  final Widget? trasProximo;
   /// Si no es null, solo los partidos de esa liga.
   final String? ligaId;
 
@@ -132,21 +134,24 @@ class _AgendaPersonalState extends ConsumerState<AgendaPersonal> {
     final t = Theme.of(context).textTheme;
     final cs = Theme.of(context).colorScheme;
     return agenda.when(
-      loading: () => const Padding(padding: EdgeInsets.all(16), child: Cargando(filas: 2)),
-      error: (e, _) => ErrorVista(e, onRetry: () => ref.invalidate(agendaProvider)),
+      loading: () => Column(children: [const Padding(padding: EdgeInsets.all(16), child: Cargando(filas: 2)), if (widget.trasProximo != null) widget.trasProximo!]),
+      error: (e, _) => Column(children: [ErrorVista(e, onRetry: () => ref.invalidate(agendaProvider)), if (widget.trasProximo != null) widget.trasProximo!]),
       data: (todas) {
         _actualizarWidget(todas); // el widget de la pantalla de inicio del móvil siempre con todas
         final citas = widget.ligaId == null ? todas : todas.where((c) => c.ligaId == widget.ligaId).toList();
         final variasLigas = citas.map((c) => c.ligaId).toSet().length > 1 || ligas.length > 1;
         if (citas.isEmpty) {
-          return Padding(
+          return Column(children: [
+            if (widget.trasProximo != null) widget.trasProximo!,
+            Padding(
             padding: const EdgeInsets.all(16),
             child: Vacio(
               'Cuando haya partido en alguna de tus ligas, lo verás aquí con un toque para apuntarte.',
               titulo: 'Sin partidos a la vista',
               icono: Icons.event_available,
             ),
-          );
+          ),
+          ]);
         }
         // 0097: solo el partido que toca. De las demás ligas, solo su siguiente partido (más pequeño).
         final primera = citas.first;
@@ -154,12 +159,13 @@ class _AgendaPersonalState extends ConsumerState<AgendaPersonal> {
         final otras = [for (final c in citas) if (vistas.add(c.ligaId)) c];
         return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           TarjetaProximo(cita: primera, mostrarLiga: variasLigas),
+          if (widget.trasProximo != null) widget.trasProximo!,
+          for (final c in otras) _TarjetaCita(cita: c, colorLiga: colorLiga(c.ligaId), mostrarLiga: true),
           Padding(
             padding: const EdgeInsets.fromLTRB(32, 4, 32, 8),
             child: Text(tr('Cuando acabe este partido se abrirá el siguiente. Te avisamos.'),
                 textAlign: TextAlign.center, style: t.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
           ),
-          for (final c in otras) _TarjetaCita(cita: c, colorLiga: colorLiga(c.ligaId), mostrarLiga: true),
         ]);
       },
     );
@@ -211,8 +217,6 @@ class TarjetaProximo extends ConsumerWidget {
     final cs = Theme.of(context).colorScheme;
     const blanco = Colors.white;
     final suave = Colors.white.withValues(alpha: 0.75);
-    final dia = DateFormat('EEEE d', idiomaActual).format(cita.fecha);
-    final hora = DateFormat('HH:mm').format(cita.fecha);
     final precio = mi?.liga.precioEstimado;
 
     Future<void> cambiar(EstadoInscripcion e) async {
@@ -370,14 +374,24 @@ class TarjetaProximo extends ConsumerWidget {
               padding: const EdgeInsets.fromLTRB(24, 24, 24, 22),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(
-                  (mostrarLiga ? '${tr('Próximo partido')} · ${cita.liga}' : tr('Próximo partido')).toUpperCase(),
-                  maxLines: 2,
+                  tr('Próximo partido').toUpperCase(),
+                  maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: t.labelMedium?.copyWith(color: suave, fontWeight: FontWeight.w700, letterSpacing: 0.8),
                 ),
                 const SizedBox(height: 8),
-                Text('${dia[0].toUpperCase()}${dia.substring(1)}\n$hora',
-                    style: t.displaySmall?.copyWith(color: blanco, fontWeight: FontWeight.w800, height: 1.05, letterSpacing: -1)),
+                // En una línea; en móviles estrechos o con letra grande, encoge en vez de cortarse
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(fechaHora(cita.fecha),
+                      maxLines: 1,
+                      style: t.headlineMedium?.copyWith(color: blanco, fontWeight: FontWeight.w800, letterSpacing: -0.5)),
+                ),
+                if (mostrarLiga)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Text(cita.liga, style: t.titleMedium?.copyWith(color: blanco, fontWeight: FontWeight.w700)),
+                  ),
                 if (!cita.horaConfirmada)
                   Padding(
                     padding: const EdgeInsets.only(top: 6),
@@ -405,25 +419,31 @@ class TarjetaProximo extends ConsumerWidget {
                         style: t.bodySmall?.copyWith(color: suave)),
                   );
                 }),
-                const SizedBox(height: 20),
-                Row(children: [
-                  Text(trf('{n} de {p}', {'n': ocupadas, 'p': cita.plazas}),
-                      style: t.titleMedium?.copyWith(color: blanco, fontWeight: FontWeight.w800)),
-                  const Spacer(),
-                  Text(faltan > 0 ? trf('quedan {n} plazas', {'n': faltan}) : tr('Completo'),
-                      style: t.bodySmall?.copyWith(color: suave)),
-                ]),
-                const SizedBox(height: 8),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(4),
-                  child: LinearProgressIndicator(
-                    minHeight: 6,
-                    color: blanco,
-                    backgroundColor: Colors.white.withValues(alpha: 0.16),
-                    value: cita.plazas == 0 ? 0 : (ocupadas / cita.plazas).clamp(0.0, 1.0).toDouble(),
+                const SizedBox(height: 16),
+                // Completo: basta con decirlo. Si faltan, cuántos y la barra
+                if (faltan <= 0)
+                  Text(trf('Completo: {n} de {p}', {'n': ocupadas, 'p': cita.plazas}),
+                      style: t.titleMedium?.copyWith(color: blanco, fontWeight: FontWeight.w700))
+                else ...[
+                  Row(children: [
+                    Text(trf('{n} de {p}', {'n': ocupadas, 'p': cita.plazas}),
+                        style: t.titleMedium?.copyWith(color: blanco, fontWeight: FontWeight.w800)),
+                    const Spacer(),
+                    Text(plural(faltan, 'queda {n} plaza', 'quedan {n} plazas'),
+                        style: t.bodySmall?.copyWith(color: suave)),
+                  ]),
+                  const SizedBox(height: 8),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(4),
+                    child: LinearProgressIndicator(
+                      minHeight: 6,
+                      color: blanco,
+                      backgroundColor: Colors.white.withValues(alpha: 0.16),
+                      value: cita.plazas == 0 ? 0 : (ocupadas / cita.plazas).clamp(0.0, 1.0).toDouble(),
+                    ),
                   ),
-                ),
-                const SizedBox(height: 22),
+                ],
+                const SizedBox(height: 18),
                 GuiaObjetivo(id: 'inicio.voy', child: respuesta),
               ]),
             ),

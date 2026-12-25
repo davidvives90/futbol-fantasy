@@ -547,7 +547,7 @@ class _AjustesLigaScreenState extends ConsumerState<AjustesLigaScreen> {
             ),
             _Interruptor(
               icono: Icons.star_half_outlined,
-              titulo: 'Post-partido detallado',
+              titulo: 'Votación detallada',
               activo: mi.liga.valoracionAvanzada,
               on: 'Además: «Destacó en», autogoles/paradas/penaltis, «No le vi» y valoración por aspectos',
               off: 'Simple: goles y asistencias, nota del 1 al 5 a todos y estrella MVP',

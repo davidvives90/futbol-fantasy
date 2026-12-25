@@ -49,6 +49,19 @@ final _miEnvioProvider = FutureProvider.autoDispose.family<Map<String, dynamic>,
   },
 );
 
+/// Si puedo votar (o rellenar el acta) en [p] y si ya lo he hecho. null: aún cargando.
+({bool puede, bool enviado})? estadoMiVoto(WidgetRef ref, Partido p, MiLiga mi) {
+  final conv = ref.watch(convocatoriaProvider(p.id)).valueOrNull;
+  final acta = ref.watch(_puedoActaProvider(p.id)).valueOrNull;
+  final envio = ref.watch(_miEnvioProvider(p.id)).valueOrNull;
+  if (conv == null || acta == null || envio == null) return null;
+  bool hay(String k) => (envio[k] as List? ?? const []).isNotEmpty;
+  return (
+    puede: acta || conv.any((i) => i.miembroId == mi.yo.id && i.estado == EstadoInscripcion.confirmado && i.equipo != null),
+    enviado: hay('resultados') || hay('notas') || hay('podio'),
+  );
+}
+
 /// Borrador del post-partido (vive mientras la app esté abierta, aunque cambies de pestaña).
 class _Borrador {
   final encuentros = <ReporteEncuentro>[];
@@ -372,8 +385,8 @@ class _PostPartidoTabState extends ConsumerState<PostPartidoTab> {
     if (p.estado != EstadoPartido.post_partido) {
       return Vacio(
         p.estado == EstadoPartido.jugado
-            ? 'El administrador aún no ha abierto el post-partido.'
-            : 'El plazo ha terminado. El administrador está revisando el acta.',
+            ? 'El administrador aún no ha abierto la votación.'
+            : 'La votación ha terminado. El administrador está revisando lo que no cuadra.',
         icono: Icons.hourglass_bottom,
       );
     }

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/compartir.dart';
 import '../../core/theme.dart';
+import '../../core/ui.dart';
 import '../caja/bote_tab.dart' show DesgloseCobro;
 import '../../core/utils.dart';
 import '../../data/models.dart';
@@ -76,36 +77,23 @@ class ResultadoTab extends ConsumerWidget {
       data: (d) {
         final podio = d.puntos.where((p) => p.puesto != null).toList()..sort((a, b) => a.puesto!.compareTo(b.puesto!));
         return ListView(padding: const EdgeInsets.all(16), children: [
-          // 0063: resumen de la jornada y desglose del podio
-          FilledButton.tonalIcon(
-            onPressed: () => Navigator.of(context)
-                .push(MaterialPageRoute(builder: (_) => ResumenJornadaScreen(partidoId: partido.id))),
-            icon: const Icon(Icons.summarize_outlined),
-            label: const Tx('Resumen de la jornada: por qué sumó cada uno'),
-          ),
-          const SizedBox(height: 8),
-          // 0070: la crónica para el grupo, a un toque
-          FilledButton.icon(
-            onPressed: () => compartirPartidoId(context, partido.id, mi.liga),
-            icon: const Icon(Icons.ios_share),
-            label: const Tx('Compartir la crónica en el grupo'),
-          ),
-          const SizedBox(height: 12),
-          ParticipacionParte(partidoId: partido.id, abierto: false),
-          PodioDesglose(partidoId: partido.id),
-          for (final e in d.encuentros)
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
-                  EtiquetaEquipo(e.equipoLocal),
-                  Text('${e.golesLocal} - ${e.golesVisitante}', style: AppTheme.numero(context)),
-                  EtiquetaEquipo(e.equipoVisitante),
-                ]),
-              ),
-            ),
+          // Primero, cómo quedó
+          for (final e in d.encuentros) _Marcador(e),
           if (podio.isNotEmpty)
             _TarjetaPodio(podio: podio, miembros: miembros, acta: d.acta, porVotos: mi.liga.votaPodio),
+          const SizedBox(height: 8),
+          BotonPrincipal(
+            texto: 'Compartir la crónica',
+            icono: Icons.ios_share,
+            onPressed: () => compartirPartidoId(context, partido.id, mi.liga),
+          ),
+          const SizedBox(height: 8),
+          BotonSecundario(
+            texto: 'Ver los votos y cómo puntuó cada uno',
+            onPressed: () => Navigator.of(context)
+                .push(MaterialPageRoute(builder: (_) => ResumenJornadaScreen(partidoId: partido.id))),
+          ),
+          const SizedBox(height: 12),
           if (d.equipoJornada.isNotEmpty)
             _TarjetaEquipoJornada(filas: d.equipoJornada, miembros: miembros),
           // 0068: cuentas del partido (coste, invitados, cuota, redondeo y bote)
@@ -237,7 +225,36 @@ String _destacados(PuntosFantasy p) {
 
 String _medalla(int? puesto) => switch (puesto) { 1 => '  🥇', 2 => '  🥈', 3 => '  🥉', _ => '' };
 
-/// Resumen del partido: MVP destacado con sus puntos Fantasy y el resto del podio (0053).
+/// El marcador, grande: lo primero que se busca al abrir un partido jugado.
+class _Marcador extends StatelessWidget {
+  const _Marcador(this.e);
+  final Encuentro e;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final fondo = fondoDestacado(Theme.of(context).colorScheme), letra = textoSobre(fondo);
+    Widget equipo(int n, TextAlign a) => Expanded(
+        child: Text(nombreEquipo(context, n), textAlign: a, style: t.titleMedium?.copyWith(color: letra, fontWeight: FontWeight.w700)));
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
+      decoration: BoxDecoration(color: fondo, borderRadius: BorderRadius.circular(20)),
+      child: Row(children: [
+        equipo(e.equipoLocal, TextAlign.end),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Text('${e.golesLocal} - ${e.golesVisitante}',
+              style: AppTheme.tabular(t.displaySmall)?.copyWith(color: letra, fontWeight: FontWeight.w800)),
+        ),
+        equipo(e.equipoVisitante, TextAlign.start),
+      ]),
+    );
+  }
+}
+
+/// El podio, uno solo: orden de la votación, con lo que hizo cada uno y sus puntos Fantasy.
+/// El detalle de los votos está en «Ver los votos y cómo puntuó cada uno».
 class _TarjetaPodio extends StatelessWidget {
   const _TarjetaPodio({required this.podio, required this.miembros, required this.acta, required this.porVotos});
   final List<PuntosFantasy> podio;
@@ -245,59 +262,51 @@ class _TarjetaPodio extends StatelessWidget {
   final Map<String, Map<String, dynamic>> acta;
   final bool porVotos;
 
-  String _pts(num v) => v.toStringAsFixed(v % 1 == 0 ? 0 : 1);
+  String _pts(num v) => decimal(v, v % 1 == 0 ? 0 : 1);
 
   String _detalle(PuntosFantasy p) {
     final a = acta[p.miembroId] ?? const {};
+    final goles = (a['goles'] ?? 0) as num, asist = (a['asistencias'] ?? 0) as num;
     return [
-      if (((a['goles'] ?? 0) as num) > 0) '⚽ ${a['goles']}',
-      if (((a['asistencias'] ?? 0) as num) > 0) '🅰️ ${a['asistencias']}',
-      if (porVotos && p.desglose['votos_podio'] != null) trf('{n} pts de votación', {'n': p.desglose['votos_podio']}),
-      if (!porVotos && p.notaMedia != null) trf('nota {n}', {'n': decimal(p.notaMedia!, 1)}),
-    ].join('  ');
+      if (goles > 0) plural(goles, '{n} gol', '{n} goles'),
+      if (asist > 0) plural(asist, '{n} pase de gol', '{n} pases de gol'),
+      if (!porVotos && p.notaMedia != null) trf('nota {n}', {'n': decimal(p.notaMedia!)}),
+    ].join(' · ');
   }
 
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final t = Theme.of(context).textTheme;
-    final mvps = podio.where((p) => p.puesto == 1).toList();
-    final resto = podio.where((p) => p.puesto != 1).toList();
     return Card(
-      color: cs.tertiaryContainer,
+      margin: EdgeInsets.zero,
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          for (final m in mvps)
+          for (final p in podio)
             Padding(
-              padding: const EdgeInsets.only(bottom: 8),
+              padding: const EdgeInsets.symmetric(vertical: 6),
               child: Row(children: [
-                AvatarMiembro(miembros[m.miembroId], radio: 28, anillo: cs.tertiary),
+                AvatarMiembro(miembros[p.miembroId], radio: 20, anillo: p.puesto == 1 ? cs.tertiary : null),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(mvps.length > 1 ? tr('🏆 MVP compartido') : tr('🏆 MVP del partido'),
-                        style: t.labelLarge?.copyWith(color: cs.onTertiaryContainer)),
-                    Text(miembros[m.miembroId]?.nombre ?? '…', style: t.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
-                    if (_detalle(m).isNotEmpty) Text(_detalle(m), style: t.bodySmall),
+                    Text(
+                        [
+                          '${p.puesto}.º ${miembros[p.miembroId]?.nombre ?? '…'}',
+                          if (p.puesto == 1) 'MVP',
+                        ].join(' · '),
+                        style: t.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
+                    if (_detalle(p).isNotEmpty) Text(_detalle(p), style: t.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
                   ]),
                 ),
-                Column(children: [
-                  Text(_pts(m.total), style: AppTheme.numero(context, size: 30)),
-                  Tx('pts Fantasy', style: t.labelSmall),
-                ]),
+                const SizedBox(width: 8),
+                Text(trf('{n} pts', {'n': _pts(p.total)}), style: AppTheme.tabular(t.titleMedium)?.copyWith(fontWeight: FontWeight.w800)),
               ]),
             ),
-          if (resto.isNotEmpty) const Divider(),
-          for (final p in resto)
-            ListTile(
-              dense: true,
-              contentPadding: EdgeInsets.zero,
-              leading: Text(_medalla(p.puesto).trim(), style: const TextStyle(fontSize: 24)),
-              title: Text(miembros[p.miembroId]?.nombre ?? '…', style: t.titleSmall),
-              subtitle: _detalle(p).isEmpty ? null : Text(_detalle(p)),
-              trailing: Text(_pts(p.total), style: AppTheme.numero(context, size: 20)),
-            ),
+          const SizedBox(height: 4),
+          Text(tr(porVotos ? 'En el orden de la votación. A la derecha, sus puntos Fantasy.' : 'En el orden de las notas. A la derecha, sus puntos Fantasy.'),
+              style: t.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
         ]),
       ),
     );

@@ -9,7 +9,6 @@ import '../../data/models.dart';
 import '../../data/providers.dart';
 import '../../data/repos/partidos_repo.dart';
 import '../../data/repos/post_partido_repo.dart';
-import 'parte_widgets.dart';
 import '../../core/info.dart';
 import '../../core/equipaciones.dart';
 import '../shell/sincronizacion.dart';
@@ -40,7 +39,7 @@ const _nombresCampo = {
   'goles_visitante': 'goles del visitante',
 };
 
-/// Revisión del admin: cruza los partes, resuelve disputas y cierra el partido.
+/// Votación cerrada con algo que no cuadra: el admin lo resuelve y se dan los puntos.
 class RevisionTab extends ConsumerWidget {
   const RevisionTab({super.key, required this.partido, required this.mi});
   final Partido partido;
@@ -176,26 +175,12 @@ class RevisionTab extends ConsumerWidget {
         data: (lista) {
           final pendientes = lista.where((d) => !d.resuelta).toList();
           return ListView(padding: const EdgeInsets.all(16), children: [
-            // Quién falta por votar, con recordatorio por aviso y por WhatsApp
-            ParticipacionParte(partidoId: partido.id, abierto: partido.estado == EstadoPartido.post_partido),
-            const AyudaTexto('La app cruza los partes y pondera lo que dice cada uno: lo que está claro se da por bueno y '
+            const AyudaTexto('La app junta lo que ha puesto cada uno: lo que está claro se da por bueno y '
                 'los goles y asistencias siempre cuadran con el resultado. Solo te pregunta lo que de verdad no está claro.'),
-            const SizedBox(height: 8),
-            // Solo durante el plazo: cierra la ventana, consolida y, si no hay disputas, puntúa.
-            if (partido.estado == EstadoPartido.post_partido)
-              FilledButton.tonalIcon(
-                icon: const Icon(Icons.compare_arrows),
-                label: const Tx('Cerrar plazo y cruzar partes'),
-                onPressed: () async {
-                  await ejecutar(context, () => PartidosRepo.cerrarPostPartido(partido.id), ok: 'Partes cruzados');
-                  _refrescar(ref);
-                  ref.invalidate(rendimientoProvider(mi.liga.id));
-                },
-              ),
             if (encuentros.isNotEmpty) ...[
               const SizedBox(height: 16),
               Row(children: [
-                Tx('Resultado consolidado', style: Theme.of(context).textTheme.titleSmall),
+                Tx('Resultado', style: Theme.of(context).textTheme.titleSmall),
                 const InfoBoton(Ayuda.disputas),
               ]),
               for (final e in encuentros)
@@ -204,7 +189,7 @@ class RevisionTab extends ConsumerWidget {
                   title: Text(
                       '${nombreEquipo(context, e.equipoLocal)} ${e.conResultado ? '${e.golesLocal} - ${e.golesVisitante}' : '–'} ${nombreEquipo(context, e.equipoVisitante)}'),
                   subtitle: !e.conResultado
-                      ? Text(tr('Aún sin resultado: sale al cerrar el plazo'))
+                      ? Text(tr('Aún sin resultado'))
                       : e.confianza == null ? null : Text('Coincidencia ${e.confianza!.round()} %'),
                   trailing: !e.conResultado
                       ? Icon(Icons.hourglass_empty, color: Theme.of(context).colorScheme.outline)
@@ -219,7 +204,7 @@ class RevisionTab extends ConsumerWidget {
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 12),
                 child: Tx(encuentros.any((e) => !e.conResultado)
-                    ? 'Si algo no cuadra, saldrá aquí al cerrar el plazo.'
+                    ? 'Falta el resultado de algún partido.'
                     : 'Nada que confirmar: todo está claro.'),
               ),
             // Un toque: aceptar lo más probable en todo lo que está en conflicto
@@ -291,12 +276,12 @@ class RevisionTab extends ConsumerWidget {
                       for (final v in (d.valores.entries.toList()..sort((a, b) => b.value.compareTo(a.value))))
                         ActionChip(
                           avatar: _aNumero(v.key) == d.valorPropuesto ? const Icon(Icons.star, size: 16) : null,
-                          label: Text('${_verValor(d.campo ?? '', v.key)}  ·  ${v.value} ${v.value == 1 ? tr('parte') : tr('partes')}'),
+                          label: Text('${_verValor(d.campo ?? '', v.key)}  ·  ${plural(v.value, '{n} voto', '{n} votos')}'),
                           onPressed: () async {
                             final ok = await ejecutar(
                               context,
                               () => PostPartidoRepo.resolverDisputa(d.id, _aNumero(v.key)),
-                              ok: 'Disputa resuelta',
+                              ok: 'Confirmado',
                             );
                             if (ok) {
                               _refrescar(ref);
@@ -308,29 +293,17 @@ class RevisionTab extends ConsumerWidget {
                   ]),
                 ),
               ),
-            const SizedBox(height: 24),
-            FilledButton.tonalIcon(
-              icon: const Icon(Icons.emoji_events),
-              label: const Tx('Cerrar partido y calcular puntos'),
-              // Respaldo: al resolver la última disputa los puntos ya se calculan solos.
-              onPressed: pendientes.isNotEmpty || encuentros.isEmpty || partido.estado != EstadoPartido.en_revision
-                  ? null
-                  : () async {
-                      if (!await confirmar(context, 'Cerrar partido',
-                          'Se calcularán los puntos Fantasy con el acta consolidada y las valoraciones.')) {
-                        return;
-                      }
-                      if (context.mounted) {
-                        await ejecutar(context, () => PartidosRepo.calcularPuntos(partido.id), ok: 'Puntos calculados');
-                      }
-                      ref.invalidate(rendimientoProvider(mi.liga.id));
-                    },
-            ),
-            if (pendientes.isNotEmpty || encuentros.isEmpty)
-              const Padding(
-                padding: EdgeInsets.only(top: 8),
-                child: Tx('Primero cruza los partes y confirma lo pendiente.', textAlign: TextAlign.center),
+            // Respaldo: al resolver lo último, los puntos ya se calculan solos.
+            if (pendientes.isEmpty && encuentros.isNotEmpty && partido.estado == EstadoPartido.en_revision) ...[
+              const SizedBox(height: 24),
+              BotonPrincipal(
+                texto: 'Dar los puntos',
+                onPressed: () async {
+                  await ejecutar(context, () => PartidosRepo.calcularPuntos(partido.id), ok: 'Puntos calculados');
+                  ref.invalidate(rendimientoProvider(mi.liga.id));
+                },
               ),
+            ],
           ]);
         },
       ),

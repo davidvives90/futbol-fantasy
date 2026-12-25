@@ -79,7 +79,7 @@ class NotificacionesScreen extends ConsumerWidget {
         loading: () => const Cargando(),
         error: (e, _) => ErrorVista(e, onRetry: () => ref.invalidate(notificacionesProvider)),
         data: (l) => l.isEmpty
-            ? const Vacio('Aquí verás convocatorias, post-partidos, ofertas y recordatorios.',
+            ? const Vacio('Aquí verás convocatorias, votaciones, ofertas y recordatorios.',
                 icono: Icons.notifications_none)
             : ListView.separated(
                 itemCount: l.length,

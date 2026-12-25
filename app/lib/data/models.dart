@@ -57,7 +57,7 @@ extension EstadoPartidoX on EstadoPartido {
         EstadoPartido.completo => 'Completo',
         EstadoPartido.equipos_hechos => 'Equipos hechos',
         EstadoPartido.jugado => 'Jugado',
-        EstadoPartido.post_partido => 'Post-partido',
+        EstadoPartido.post_partido => 'Votación',
         EstadoPartido.en_revision => 'En revisión',
         EstadoPartido.cerrado => 'Cerrado',
         EstadoPartido.cancelado => 'Cancelado',
@@ -1373,6 +1373,6 @@ const modosConvocatoria = <(String, String, String)>[
 /// 0050: quién rellena el acta del post-partido (resultado, goles y asistencias).
 const modosActa = <(String, String, String)>[
   ('arbitro', 'Una persona', 'El administrador o quien elijas (también quien lleve el reloj). Los demás solo votan al mejor.'),
-  ('jugadores', 'Todos los que jugaron', 'Cada uno pone lo que vio y la app cruza los partes.'),
+  ('jugadores', 'Todos los que jugaron', 'Cada uno pone lo que vio y la app lo junta.'),
   ('capitanes', 'Los capitanes', 'El capitán de cada equipo rellena el acta. Los demás solo ponen notas.'),
 ];

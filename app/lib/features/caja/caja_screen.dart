@@ -4,6 +4,7 @@ import '../../core/idioma.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 
 import '../../core/theme.dart';
 import '../../core/ui.dart';
@@ -238,14 +239,26 @@ class _MiSaldo extends ConsumerWidget {
         ref.invalidate(_movimientosProvider(mi.yo.id));
       },
       child: ListView(children: [
-        const SizedBox(height: 24),
-        Center(child: CifraAnimada(euros(saldo), style: AppTheme.numero(context, size: 44, color: color))),
-        Center(child: Text(tr(saldo < 0 ? 'Tienes pagos pendientes' : (saldo > 0 ? 'A tu favor' : 'Estás al día')))),
+        const SizedBox(height: 20),
+        // Una frase, sin signo menos: «Debes 5,00 €»
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: CifraAnimada(
+                saldo < -0.005
+                    ? trf('Debes {e}', {'e': euros(-saldo)})
+                    : saldo > 0.005
+                        ? trf('{e} a tu favor', {'e': euros(saldo)})
+                        : tr('Estás al día'),
+                style: AppTheme.numero(context, size: 36, color: color)),
+          ),
+        ),
         if (saldo < -0.005) _Pagar(mi: mi, deuda: -saldo),
         const SizedBox(height: 16),
         _ResumenBote(mi: mi),
-        // 0080: cualquiera puede ver cómo se ha repartido cada mes
-        Card(
+        // 0080: cualquiera puede ver cómo se ha repartido cada mes. El admin lo tiene en Gestionar › Meses
+        if (!mi.soyAdmin) Card(
           margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
           child: ListTile(
             leading: const IconoCuadro(Icons.calendar_month_outlined, tamano: 36),
@@ -259,7 +272,7 @@ class _MiSaldo extends ConsumerWidget {
         const SizedBox(height: 8),
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
-          child: Tx('Movimientos', style: Theme.of(context).textTheme.titleMedium),
+          child: Tx('Tus movimientos', style: Theme.of(context).textTheme.titleMedium),
         ),
         ...movs.when(
           loading: () => [const Padding(padding: EdgeInsets.all(24), child: Cargando())],
@@ -268,18 +281,47 @@ class _MiSaldo extends ConsumerWidget {
               ? [const Padding(padding: EdgeInsets.all(24), child: Tx('Sin movimientos todavía.'))]
               : [
                   for (final m in lista)
-                    ListTile(
-                      leading: Icon(m.importe < 0 ? Icons.arrow_upward : Icons.arrow_downward,
-                          color: m.importe < 0 ? colores.aviso : colores.exito),
-                      title: Text(m.concepto ?? m.tipo),
-                      subtitle: Text(fechaCorta(m.fecha)),
-                      trailing: Text(euros(m.importe), style: AppTheme.tabular(Theme.of(context).textTheme.bodyLarge)),
-                    ),
+                    _FilaMovimiento(m),
                 ],
         ),
       ]),
     );
   }
+}
+
+/// Qué fue y cuánto: «Partido del jue 24 dic  −5,00 €», «Has pagado · Bizum  +45,00 €».
+class _FilaMovimiento extends StatelessWidget {
+  const _FilaMovimiento(this.m);
+  final Movimiento m;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final concepto = m.concepto ?? m.tipo;
+    final dia = diaDelPartido(concepto, m.fecha);
+    final formato = DateFormat('EEE d MMM', idiomaActual);
+    final entra = m.importe > 0;
+    final titulo = dia != null
+        ? trf('Partido del {f}', {'f': formato.format(dia)})
+        : m.tipo == 'pago' && entra
+            ? [tr('Has pagado'), if (concepto.toLowerCase() != 'pago') tr(concepto)].join(' · ')
+            : tr(concepto);
+    return ListTile(
+      title: Text(titulo),
+      // En los partidos el día ya va en el título
+      subtitle: dia != null ? null : Text(formato.format(m.fecha.toLocal())),
+      trailing: Text('${entra ? '+' : ''}${euros(m.importe)}',
+          style: AppTheme.tabular(t.bodyLarge)?.copyWith(color: entra ? AppColores.of(context).exito : null, fontWeight: FontWeight.w600)),
+    );
+  }
+}
+
+/// El día de «Partido 24/12», con el año del apunte (si cae en el futuro, el anterior). null si no es de un partido.
+DateTime? diaDelPartido(String concepto, DateTime apunte) {
+  final r = RegExp(r'^Partido (\d{1,2})/(\d{1,2})$').firstMatch(concepto.trim());
+  if (r == null) return null;
+  final d = DateTime(apunte.year, int.parse(r.group(2)!), int.parse(r.group(1)!));
+  return d.isAfter(apunte.add(const Duration(days: 31))) ? DateTime(d.year - 1, d.month, d.day) : d;
 }
 
 class _Deudores extends ConsumerWidget {

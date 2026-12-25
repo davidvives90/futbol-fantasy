@@ -171,10 +171,10 @@ class GuiaScreen extends ConsumerWidget {
           }),
           ('2', 'El admin hace equipos equilibrados con las estadísticas de cada uno.'),
           if (l.fantasyActivo) ('3', 'Antes del cierre, cada mánager prepara su alineación del Fantasy.'),
-          ('4', 'Se juega. El admin pulsa «Partido jugado» y se abre el post-partido.'),
+          ('4', 'Se juega. El admin pulsa «Partido jugado» y se abre la votación.'),
           if (l.quienRellena == 'jugadores') ...[
             ('5', 'Cada jugador envía el resultado, quién marcó y sus notas (1 minuto).'),
-            ('6', 'La app cruza los partes; si algo no cuadra, el admin lo resuelve.'),
+            ('6', 'La app junta lo que ha puesto cada uno; si algo no cuadra, el admin lo resuelve.'),
           ] else ...[
             ('5', l.quienRellena == 'arbitro'
                 ? 'El árbitro pone el resultado y quién marcó; los jugadores, sus notas.'
@@ -196,7 +196,7 @@ class GuiaScreen extends ConsumerWidget {
         tema(Ayuda.rangos, Icons.badge_outlined),
         tema(Ayuda.listaEspera, Icons.hourglass_top),
         if (l.facturaMensual) tema(Ayuda.facturaMensual, Icons.receipt_long_outlined),
-        seccion('Post-partido y puntos'),
+        seccion('Votación y puntos'),
         tema(Ayuda.puntos, Icons.calculate_outlined),
         tema(Ayuda.notas, Icons.how_to_vote_outlined),
         tema(Ayuda.mvp, Icons.star_outline),

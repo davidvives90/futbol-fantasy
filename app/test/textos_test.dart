@@ -2,9 +2,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:futbol_fantasy/core/idioma.dart';
 import 'package:futbol_fantasy/core/theme.dart';
+import 'package:futbol_fantasy/features/caja/caja_screen.dart';
 import 'package:futbol_fantasy/features/fantasy/widgets_fantasy.dart';
 
 void main() {
+  test('«Partido 24/12» se entiende como un día, con su año', () {
+    expect(diaDelPartido('Partido 24/12', DateTime(2026, 12, 25)), DateTime(2026, 12, 24));
+    expect(diaDelPartido('Partido 30/12', DateTime(2027, 1, 2)), DateTime(2026, 12, 30));
+    expect(diaDelPartido('Cuota 12/2026', DateTime(2026, 12, 25)), isNull);
+    expect(diaDelPartido('Bizum', DateTime(2026, 12, 25)), isNull);
+  });
+
   test('los nombres con tilde van con su letra', () {
     final l = ['Toni', 'Óscar', 'Àlex', 'Biel', 'Nil', 'àngel', 'Marc']..sort(compararNombres);
     expect(l, ['Àlex', 'àngel', 'Biel', 'Marc', 'Nil', 'Óscar', 'Toni']);

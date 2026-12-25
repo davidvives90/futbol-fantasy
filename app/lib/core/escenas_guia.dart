@@ -171,17 +171,16 @@ Widget _tarjeta(BuildContext c, List<Widget> hijos, {EdgeInsets? p}) => Card(
       ),
     );
 
-/// Botones Voy · Duda · No voy, como en la convocatoria.
+/// Botones Voy · No voy, como en la convocatoria.
 Widget _botonesAsistencia(BuildContext c, {int elegido = -1, int resaltar = -1}) {
   final cs = Theme.of(c).colorScheme;
   final col = AppColores.of(c);
   final datos = [
     ('Voy', Icons.check_circle_outline, col.exito),
-    ('Duda', Icons.help_outline, col.aviso),
-    ('No voy', Icons.cancel_outlined, cs.outline),
+    ('No voy', Icons.cancel_outlined, noVoySinElegir(c)),
   ];
   return Row(children: [
-    for (var i = 0; i < 3; i++)
+    for (var i = 0; i < datos.length; i++)
       Expanded(
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 3),

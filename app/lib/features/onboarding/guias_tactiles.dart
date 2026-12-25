@@ -8,7 +8,7 @@ import '../../core/idioma.dart';
 List<PasoGuia> pasosInicio(BuildContext context) => [
       const PasoGuia(null, 'Te enseñamos lo básico en un minuto. Toca «Siguiente» para avanzar.', titulo: '¡Bienvenido!'),
       const PasoGuia('inicio.tarjeta', 'Tu próximo partido: día, hora y cuántos vais. Tócalo para ver la convocatoria.'),
-      const PasoGuia('inicio.voy', 'Con un toque dices si vas: Voy, No voy o No lo sé. Responde siempre: así el admin sabe con quién cuenta.'),
+      const PasoGuia('inicio.voy', 'Con un toque dices si vas: Voy o No voy. Responde siempre: así el admin sabe con quién cuenta.'),
       const PasoGuia('nav.Fantasy', 'Fantasy: ficha jugadores de tu liga y compite como mánager.'),
       const PasoGuia('nav.Estadísticas', 'Estadísticas: tus goles, asistencias y gráficas, y los de todos.'),
       const PasoGuia('nav.Liga', 'Liga: caja, reglamento, ajustes y tu perfil.'),

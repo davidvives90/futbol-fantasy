@@ -236,6 +236,8 @@ class ResumenJornadaScreen extends ConsumerWidget {
                 child: Center(child: Text('⭐ MVP: ${mvp.join(' y ')}', style: t.titleMedium)),
               ),
             const SizedBox(height: 16),
+            PodioDesglose(partidoId: partidoId),
+            ParticipacionParte(partidoId: partidoId, abierto: false),
             Tx('Así sumó cada uno', style: t.titleMedium),
             const SizedBox(height: 4),
             for (final j in jug)
@@ -296,18 +298,18 @@ Future<bool> cerrarPartidoConResumen(BuildContext context, String partidoId, Fut
   final ok = await showDialog<bool>(
     context: context,
     builder: (c) => AlertDialog(
-      title: const Tx('Cerrar partido'),
+      title: const Tx('Cerrar la votación'),
       content: const Tx('Con un toque la app:\n'
-          '• cierra la votación y cruza los partes,\n'
+          '• cierra la votación y junta lo que ha puesto cada uno,\n'
           '• proclama al MVP,\n'
           '• aplica capitán, ariete y bonus por puesto (portería a cero incluida),\n'
           '• mete a los suplentes de quien no jugó,\n'
           '• actualiza los precios del mercado,\n'
           '• reparte la porra y el bote.\n\n'
-          'Si hay datos sin acuerdo, se quedan para que los revises.'),
+          'Si algo no cuadra, te lo pregunta antes de dar los puntos.'),
       actions: [
         TextButton(onPressed: () => Navigator.pop(c, false), child: const Tx('Cancelar')),
-        FilledButton(onPressed: () => Navigator.pop(c, true), child: const Tx('Cerrar partido')),
+        FilledButton(onPressed: () => Navigator.pop(c, true), child: const Tx('Cerrar')),
       ],
     ),
   );
@@ -316,7 +318,7 @@ Future<bool> cerrarPartidoConResumen(BuildContext context, String partidoId, Fut
   final hecho = await ejecutar(context, () async => estado = await cerrar());
   if (!hecho || !context.mounted) return false;
   if ('$estado'.contains('revision')) {
-    mostrarOk(context, tr('Hay datos sin acuerdo: revísalos en la pestaña Revisión'));
+    mostrarOk(context, tr('Hay datos que no cuadran: resuélvelos aquí'));
     return true;
   }
   await Navigator.of(context).push(MaterialPageRoute(builder: (_) => ResumenJornadaScreen(partidoId: partidoId)));
