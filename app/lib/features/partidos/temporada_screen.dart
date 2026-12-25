@@ -161,7 +161,7 @@ class _TemporadaScreenState extends ConsumerState<TemporadaScreen> {
           Expanded(
             child: OutlinedButton.icon(
               icon: const Icon(Icons.event),
-              label: Text('Desde ${fechaCorta(_desde)}'),
+              label: Text(trf('Desde\n{f}', {'f': fechaCorta(_desde)}), textAlign: TextAlign.center),
               onPressed: () => _elegirFecha(desde: true),
             ),
           ),
@@ -169,7 +169,7 @@ class _TemporadaScreenState extends ConsumerState<TemporadaScreen> {
           Expanded(
             child: OutlinedButton.icon(
               icon: const Icon(Icons.event),
-              label: Text('Hasta ${fechaCorta(_hasta)}'),
+              label: Text(trf('Hasta\n{f}', {'f': fechaCorta(_hasta)}), textAlign: TextAlign.center),
               onPressed: () => _elegirFecha(desde: false),
             ),
           ),

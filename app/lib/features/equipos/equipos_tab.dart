@@ -598,8 +598,14 @@ class _BarraEquilibrio extends StatelessWidget {
     final total = sumas.fold<double>(0, (a, b) => a + b);
     final dif = r.diferenciaPct;
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      ClipRRect(
-        borderRadius: BorderRadius.circular(6),
+      Container(
+        clipBehavior: Clip.antiAlias,
+        // Con borde: un equipo blanco no se veía sobre el fondo claro
+        foregroundDecoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(6),
+          border: Border.all(color: Theme.of(context).colorScheme.outline),
+        ),
+        decoration: BoxDecoration(borderRadius: BorderRadius.circular(6)),
         child: Row(children: [
           for (var i = 0; i < sumas.length; i++)
             Expanded(
@@ -611,7 +617,7 @@ class _BarraEquilibrio extends StatelessWidget {
       const SizedBox(height: 6),
       Text(
         '${[for (var i = 0; i < sumas.length; i++) '${nombreEquipo(context, i + 1)} ${sumas[i].toStringAsFixed(0)}'].join(' · ')}'
-        '  —  diferencia ${decimal(dif, 1)} %',
+        '  —  ${trf('diferencia {n} %', {'n': decimal(dif, 1)})}',
         style: AppTheme.tabular(Theme.of(context).textTheme.bodyMedium)?.copyWith(
           fontWeight: FontWeight.w600,
           color: dif < 5

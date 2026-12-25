@@ -390,7 +390,7 @@ class _Extra extends StatelessWidget {
           _Dato('Mejor racha invicto', '${e['racha_invicto_max'] ?? 0}'),
           _Dato('Victorias seguidas', '${e['racha_victorias_max'] ?? 0}'),
           _Dato('Porterías a cero', '${e['porterias_cero'] ?? 0}'),
-          _Dato('Encajados/partido', '${e['goles_encajados_partido'] ?? '—'}'),
+          _Dato('Encajados/partido', e['goles_encajados_partido'] == null ? '—' : decimal(e['goles_encajados_partido'] as num, 2)),
           _Dato('Votos MVP', '${e['votos_mvp'] ?? 0}'),
         ],
       ),
