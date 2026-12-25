@@ -196,7 +196,7 @@ Map<String, dynamic> _info = {};
 Map<String, dynamic> _cuentas = {};
 Map<String, dynamic> _cuentasDe(String metodo, Map<String, num> importes, {bool admin = true, bool guardado = false}) => {
       'torneo': 'Copa de Primavera de Barcelona', 'equipo': 'Partit de dilluns', 'cuota': 80, 'pagado_importe': 40, 'pagado': false,
-      'admin': admin, 'metodo': metodo, 'guardado': guardado, 'aplicado_en': guardado ? '2026-12-20T10:00:00Z' : null, 'partidos': 6, 'jugados': 2,
+      'bote_saldo': 95.5, 'bote_ya': 0, 'admin': admin, 'metodo': metodo, 'guardado': guardado, 'aplicado_en': guardado ? '2026-12-20T10:00:00Z' : null, 'partidos': 6, 'jugados': 2,
       'jugadores': [
         for (final (i, e) in importes.entries.indexed)
           {'miembro_id': 'j$i', 'nombre': e.key, 'fijo': i.isEven, 'partidos': i, 'importe': e.value, 'ya': guardado ? e.value : 0, 'yo': i == 0},
@@ -499,6 +499,17 @@ void main() {
     expect(find.textContaining('Por repartir'), findsOneWidget);
     // Sin cuadrar no se puede pasar a las cuentas
     expect(t.widget<FilledButton>(find.widgetWithText(FilledButton, 'Pasar a las cuentas')).onPressed, isNull);
+    // Con el bote: nadie paga
+    _cuentas = _cuentasDe('bote', {'Bartomeu Casadevall i Puigdomènech': 0, 'Jordi': 0, 'Pau': 0, 'Tià': 0});
+    await t.ensureVisible(find.text('Con el bote'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Con el bote'));
+    await t.pumpAndSettle();
+    expect(find.text('Jordi'), findsNothing);
+    expect(t.widget<FilledButton>(find.widgetWithText(FilledButton, 'Pasar a las cuentas')).onPressed, isNotNull);
+    await _foto(t, 'cuentas_equipo_bote');
+    await t.tap(find.text('A mano'));
+    await t.pumpAndSettle();
     final campos = find.byType(TextField);
     for (final (i, v) in ['30', '20,5', '29,5', ''].indexed) {
       await t.ensureVisible(campos.at(i));

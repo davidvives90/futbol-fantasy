@@ -189,6 +189,7 @@ const _metodos = {
   'partidos': ('Por partido', 'Todos los partidos cuestan lo mismo y cada uno lo pagan los que jugaron. Solo cuentan los ya jugados: cuando se jueguen más, vuelve a pasarlo a las cuentas.'),
   'fijos': ('Solo los fijos', 'La cuota entre los fijos de la liga, a partes iguales.'),
   'mano': ('A mano', 'Escribe lo que paga cada uno. Tiene que sumar la cuota.'),
+  'bote': ('Con el bote', 'La cuota sale del bote de la liga. Los jugadores no pagan nada.'),
 };
 
 /// 0116: las cuentas del equipo dentro de su liga. El admin decide cómo se reparte la cuota y lo pasa a las cuentas de cada uno;
@@ -275,25 +276,28 @@ class _CuentasEquipoScreenState extends ConsumerState<CuentasEquipoScreen> {
 
   Future<void> _aplicar() async {
     if (!await confirmar(context, 'Pasar a las cuentas',
-        'A cada jugador se le apunta su parte de la cuota en sus cuentas de la liga. Si luego lo cambias y lo vuelves a pasar, sustituye a lo anterior.',
+        _metodo == 'bote'
+            ? 'La cuota se apunta como gasto del bote. Si luego lo cambias y lo vuelves a pasar, sustituye a lo anterior.'
+            : 'A cada jugador se le apunta su parte de la cuota en sus cuentas de la liga. Si luego lo cambias y lo vuelves a pasar, sustituye a lo anterior.',
         accion: 'Pasar a las cuentas')) {
       return;
     }
     if (!mounted) return;
     setState(() => _guardando = true);
-    final ok = await ejecutar(
+    final ok = await ejecutarConBote(
         context,
-        () => TorneosRepo.repartoAplicar(widget.equipoId, _metodo,
+        (permitir) => TorneosRepo.repartoAplicar(widget.equipoId, _metodo,
+            permitirNegativo: permitir,
             miembros: _metodo == 'iguales' ? _marcados.toList() : null,
             manual: _metodo == 'mano' ? {for (final e in _mano.entries) if ((_leerEuros(e.value.text) ?? 0) != 0) e.key: _leerEuros(e.value.text)!} : null),
-        ok: tr('Cada uno lo tiene ya en sus cuentas'));
+        ok: tr(_metodo == 'bote' ? 'Pagado con el bote' : 'Cada uno lo tiene ya en sus cuentas'));
     if (!mounted) return;
     setState(() => _guardando = false);
     if (ok) await _cargar();
   }
 
   Future<void> _quitar() async {
-    if (!await confirmar(context, 'Quitar el reparto', 'Se borra lo que se apuntó a cada jugador por este torneo.', accion: 'Quitar')) return;
+    if (!await confirmar(context, 'Quitar el reparto', 'Se borra lo que se apuntó por este torneo a los jugadores o al bote.', accion: 'Quitar')) return;
     if (!mounted) return;
     if (await ejecutar(context, () => TorneosRepo.repartoQuitar(widget.equipoId), ok: tr('Reparto quitado'))) await _cargar();
   }
@@ -314,11 +318,13 @@ class _CuentasEquipoScreenState extends ConsumerState<CuentasEquipoScreen> {
     final admin = d['admin'] == true, guardado = d['guardado'] == true;
     final cuota = _n(d['cuota']);
     final jugadores = _jugadores;
+    final bote = _metodo == 'bote';
+    final saldoBote = _n(d['bote_saldo']);
     final falta = double.parse((cuota - _suma).toStringAsFixed(2));
     final malo = _metodo == 'mano' && _mano.values.any((c) => c.text.trim().isNotEmpty && (_leerEuros(c.text) ?? -1) < 0);
-    final vale = !malo && _suma > 0 && (_metodo == 'partidos' || falta == 0);
-    final cambios = guardado &&
-        jugadores.any((j) => ((_metodo == 'mano' ? _leerEuros(_mano[j['miembro_id']]?.text ?? '') ?? 0 : _n(j['importe'])) - _n(j['ya'])).abs() >= .005);
+    final vale = bote ? cuota > 0 : !malo && _suma > 0 && (_metodo == 'partidos' || falta == 0);
+    final cambios = guardado && ((_n(d['bote_ya']) - (bote ? cuota : 0)).abs() >= .005 ||
+        jugadores.any((j) => ((_metodo == 'mano' ? _leerEuros(_mano[j['miembro_id']]?.text ?? '') ?? 0 : _n(j['importe'])) - _n(j['ya'])).abs() >= .005));
 
     Widget fila(Map<String, dynamic> j) {
       final id = j['miembro_id'] as String;
@@ -367,7 +373,9 @@ class _CuentasEquipoScreenState extends ConsumerState<CuentasEquipoScreen> {
 
     // Siempre a la vista, encima del botón: al escribir a mano hace falta verlo
     final resumen = Text(
-        malo
+        bote
+            ? trf('En el bote hay {a}. Quedarían {b}.', {'a': euros(saldoBote), 'b': euros(saldoBote - cuota)})
+            : malo
             ? tr('Hay un importe no válido')
             : falta == 0
                 ? trf('Suma {e}: cuadra', {'e': euros(cuota)})
@@ -376,7 +384,7 @@ class _CuentasEquipoScreenState extends ConsumerState<CuentasEquipoScreen> {
                     : falta > 0
                         ? trf('Por repartir: {e}', {'e': euros(falta)})
                         : trf('Te pasas en {e}', {'e': euros(-falta)}),
-        style: t.titleSmall?.copyWith(color: falta == 0 && !malo ? colores.exito : colores.aviso),
+        style: t.titleSmall?.copyWith(color: (bote ? saldoBote >= cuota : falta == 0 && !malo) ? colores.exito : colores.aviso),
       );
 
     final visibles = admin ? jugadores : [for (final j in jugadores) if (_n(j['ya']) > 0) j];
@@ -433,8 +441,16 @@ class _CuentasEquipoScreenState extends ConsumerState<CuentasEquipoScreen> {
           ] else
             const TituloSeccion('Lo que paga cada uno'),
           const SizedBox(height: 12),
-          if (visibles.isEmpty)
-            Text(tr(admin ? 'Tu liga aún no tiene jugadores' : 'El administrador aún no ha repartido la cuota'), style: suave)
+          if (admin && bote)
+            const SizedBox.shrink()
+          else if (visibles.isEmpty)
+            Text(
+                tr(admin
+                    ? 'Tu liga aún no tiene jugadores'
+                    : guardado && bote
+                        ? 'Se ha pagado con el bote de la liga: no tienes que pagar nada'
+                        : 'El administrador aún no ha repartido la cuota'),
+                style: suave)
           else
             Card(
               margin: EdgeInsets.zero,
