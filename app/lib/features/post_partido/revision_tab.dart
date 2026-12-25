@@ -240,7 +240,7 @@ class RevisionTab extends ConsumerWidget {
                     Text(
                       _equipoDescuadre(d) == null
                           ? tr('Los goles no cuadran con el resultado')
-                          : trf('Equipo {a}: los goles no cuadran con el resultado', {'a': _equipoDescuadre(d)}),
+                          : trf('Equipo {a}: los goles no cuadran con el resultado', {'a': _equipoDescuadre(d)!}),
                       style: Theme.of(context).textTheme.titleMedium,
                     ),
                     const SizedBox(height: 4),

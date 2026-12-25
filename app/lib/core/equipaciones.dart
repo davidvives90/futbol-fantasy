@@ -46,7 +46,7 @@ Equipacion equipacionDe(BuildContext context, int n) {
 }
 
 /// Nombre del equipo según su equipación: «Blanco», «Color», «Petos»…
-String nombreEquipo(BuildContext context, int n) => equipacionDe(context, n).nombre;
+String nombreEquipo(BuildContext context, int n) => tr(equipacionDe(context, n).nombre);
 
 /// Color real de la equipación (relleno de puntos, anillos, barras). «Color» sin especificar → color de la app.
 Color colorEquipo(BuildContext context, int n) => _hex(equipacionDe(context, n).colorHex) ?? AppColores.of(context).equipo(n);

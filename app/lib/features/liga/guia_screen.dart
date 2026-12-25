@@ -25,8 +25,8 @@ Future<void> editarNormas(BuildContext context, WidgetRef ref, String ligaId, St
           minLines: 8,
           maxLines: 16,
           maxLength: 6000,
-          decoration: const InputDecoration(
-            hintText: 'Ej.:\n• Llegar 10 min antes.\n• Darse de baja antes del domingo a las 20:00.\n'
+          decoration: InputDecoration(
+            hintText: tr('Ej.:\n• Llegar 10 min antes.\n• Darse de baja antes del domingo a las 20:00.\n'
                 '• Pagar antes del siguiente partido.\n• Equipación: blanco y color.'),
           ),
         ),

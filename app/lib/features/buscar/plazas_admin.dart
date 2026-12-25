@@ -196,16 +196,16 @@ Future<String?> pedirMotivo(BuildContext context) {
   );
 }
 
-class _Publicar extends StatefulWidget {
+class _Publicar extends ConsumerStatefulWidget {
   const _Publicar({required this.partido, required this.mi});
   final Partido partido;
   final MiLiga mi;
 
   @override
-  State<_Publicar> createState() => _PublicarState();
+  ConsumerState<_Publicar> createState() => _PublicarState();
 }
 
-class _PublicarState extends State<_Publicar> {
+class _PublicarState extends ConsumerState<_Publicar> {
   late int _plazas = widget.partido.plazasPublicas > 0 ? widget.partido.plazasPublicas : 2;
   late String _nivel = widget.partido.publicoNivel ?? widget.mi.liga.nivelJuego ?? 'medio';
   late bool _aprobar = widget.partido.publicoAprobar;

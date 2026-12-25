@@ -300,7 +300,7 @@ class _AjustesFantasyScreenState extends ConsumerState<AjustesFantasyScreen> {
                 padding: const EdgeInsets.only(bottom: 12),
                 child: TextFormField(
                   controller: _c[clave],
-                  decoration: InputDecoration(labelText: tr(etiqueta), helperText: tr(ayuda)),
+                  decoration: InputDecoration(labelText: tr(etiqueta), helperText: ayuda == null ? null : tr(ayuda)),
                   keyboardType: const TextInputType.numberWithOptions(decimal: true),
                   inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'))],
                   validator: (v) => _validar(clave, v),
@@ -429,11 +429,11 @@ class _FilaEncuestaState extends ConsumerState<_FilaEncuesta> {
     final pct = (_completos == null || total == 0) ? null : _completos! / total;
     return Card(
       child: ListTile(
-        title: Text(e.esMini ? trf('Mini-encuesta: {a}', {'a': widget.miembros[e.sujetoId]?.nombre ?? '…'}) : 'Encuesta general'),
+        title: Text(e.esMini ? trf('Mini-encuesta: {a}', {'a': widget.miembros[e.sujetoId]?.nombre ?? '…'}) : tr('Encuesta general')),
         subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           if (e.creadaEn != null) Text(trf('Abierta el {a}', {'a': fechaCorta(e.creadaEn!)})),
           if (pct != null) ...[
-            Text(trf('{a} de {b} mánagers ({c} %)', {'a': _completos, 'b': total, 'c': (pct * 100).round()})),
+            Text(trf('{a} de {b} mánagers ({c} %)', {'a': _completos ?? 0, 'b': total, 'c': (pct * 100).round()})),
             const SizedBox(height: 4),
             LinearProgressIndicator(value: pct.clamp(0.0, 1.0)),
           ] else if (_sinDato)

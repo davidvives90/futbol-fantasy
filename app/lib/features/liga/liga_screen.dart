@@ -338,7 +338,7 @@ Future<void> precrearJugadores(BuildContext context, WidgetRef ref, MiLiga mi) a
           controller: ctrl,
           minLines: 4,
           maxLines: 10,
-          decoration: const InputDecoration(hintText: tr('Un nombre por línea\nPepe\nLuis\nCarlos')),
+          decoration: InputDecoration(hintText: tr('Un nombre por línea\nPepe\nLuis\nCarlos')),
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(c), child: const Tx('Cancelar')),

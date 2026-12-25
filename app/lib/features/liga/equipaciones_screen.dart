@@ -91,7 +91,7 @@ class _EquipacionesScreenState extends ConsumerState<EquipacionesScreen> {
                         ),
                         child: hex == null ? Icon(Icons.palette_outlined, size: 12, color: cs.onSurfaceVariant) : null,
                       ),
-                      label: Text(nombre),
+                      label: Text(tr(nombre)),
                       selected: _eq![i].colorHex == hex && (hex != null || _eq![i].colorHex == null),
                       showCheckmark: false,
                       onSelected: (_) => setState(() {

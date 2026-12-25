@@ -30,10 +30,10 @@ void mostrarAyuda(BuildContext context, (String, String) ayuda) {
           Row(children: [
             Icon(Icons.info_outline, color: Theme.of(c).colorScheme.primary),
             const SizedBox(width: 10),
-            Expanded(child: Text(ayuda.$1, style: Theme.of(c).textTheme.titleLarge)),
+            Expanded(child: Text(tr(ayuda.$1), style: Theme.of(c).textTheme.titleLarge)),
           ]),
           const SizedBox(height: 12),
-          Text(ayuda.$2, style: Theme.of(c).textTheme.bodyLarge),
+          Text(tr(ayuda.$2), style: Theme.of(c).textTheme.bodyLarge),
           const SizedBox(height: 16),
           Align(
             alignment: Alignment.centerRight,
