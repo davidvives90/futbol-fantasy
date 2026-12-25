@@ -136,7 +136,7 @@ class _TemporadaScreenState extends ConsumerState<TemporadaScreen> {
     if (!mounted) return;
     setState(() => _guardando = false);
     if (ok) {
-      mostrarOk(context, 'Creados $creados partidos');
+      mostrarOk(context, plural(creados, '{n} partido creado', '{n} partidos creados'));
       ref.invalidate(partidosProvider(ligaId));
       ref.invalidate(temporadasProvider(ligaId));
     }
@@ -218,7 +218,7 @@ class _TemporadaScreenState extends ConsumerState<TemporadaScreen> {
         ),
         const SizedBox(height: 16),
         Row(children: [
-          Expanded(child: Text('Fechas sin partido (${_excluir.length})', style: t.titleSmall)),
+          Expanded(child: Text(trf('Fechas sin partido ({n})', {'n': _excluir.length}), style: t.titleSmall)),
           TextButton.icon(onPressed: _anadirExcluida, icon: const Icon(Icons.add), label: const Tx('Añadir')),
         ]),
         Wrap(spacing: 6, runSpacing: 6, children: [

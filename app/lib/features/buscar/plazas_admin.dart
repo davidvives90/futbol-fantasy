@@ -209,7 +209,7 @@ class _PublicarState extends State<_Publicar> {
   late String _nivel = widget.partido.publicoNivel ?? widget.mi.liga.nivelJuego ?? 'medio';
   late bool _aprobar = widget.partido.publicoAprobar;
   late final _precio = TextEditingController(
-      text: (widget.partido.publicoPrecio ?? widget.mi.liga.precioEstimado)?.toStringAsFixed(2).replaceAll('.00', '') ?? '');
+      text: (widget.partido.publicoPrecio ?? widget.mi.liga.precioEstimado)?.toStringAsFixed(2).replaceAll('.00', '').replaceAll('.', ',') ?? '');
 
   @override
   Widget build(BuildContext context) {

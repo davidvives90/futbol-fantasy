@@ -442,10 +442,10 @@ class _TablaLigaState extends ConsumerState<TablaLiga> {
     }
 
     filas.sort((a, b) {
-      if (_col == 0) return a.m.nombre.toLowerCase().compareTo(b.m.nombre.toLowerCase());
+      if (_col == 0) return compararNombres(a.m.nombre, b.m.nombre);
       final va = valor(a.r, _col) ?? -1, vb = valor(b.r, _col) ?? -1;
       final c = _desc ? vb.compareTo(va) : va.compareTo(vb);
-      return c != 0 ? c : a.m.nombre.toLowerCase().compareTo(b.m.nombre.toLowerCase());
+      return c != 0 ? c : compararNombres(a.m.nombre, b.m.nombre);
     });
 
     final columnas = [

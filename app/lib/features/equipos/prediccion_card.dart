@@ -81,8 +81,8 @@ class PrediccionCard extends ConsumerWidget {
               Center(
                 child: Text(
                   trf('Goles esperados: {a} – {b}', {
-                    'a': (e['xg_local'] as num).toStringAsFixed(1),
-                    'b': (e['xg_visitante'] as num).toStringAsFixed(1),
+                    'a': decimal(e['xg_local'] as num, 1),
+                    'b': decimal(e['xg_visitante'] as num, 1),
                   }),
                   style: t.bodySmall?.copyWith(color: cs.onSurfaceVariant),
                 ),

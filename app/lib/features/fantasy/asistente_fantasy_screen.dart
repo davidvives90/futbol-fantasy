@@ -162,6 +162,7 @@ class _AsistenteFantasyScreenState extends ConsumerState<AsistenteFantasyScreen>
         subtitle: Text('${_n(base)} M · ${_presupuestoAuto ? millones(_auto(l, base)) : millones(_num(_presupuesto))}'),
         isActive: _paso >= 0,
         content: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const SizedBox(height: 8), // si no, se corta la etiqueta del campo
           TextField(
             controller: _base,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),

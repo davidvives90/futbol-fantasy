@@ -120,11 +120,11 @@ class ResultadoTab extends ConsumerWidget {
               subtitle: Text([
                 if ((d.acta[p.miembroId]?['goles'] ?? 0) as num > 0) '⚽ ${d.acta[p.miembroId]!['goles']}',
                 if ((d.acta[p.miembroId]?['asistencias'] ?? 0) as num > 0) '🅰️ ${d.acta[p.miembroId]!['asistencias']}',
-                if (p.notaMedia != null) 'nota ${p.notaMedia!.toStringAsFixed(1)}',
+                if (p.notaMedia != null) 'nota ${decimal(p.notaMedia!, 1)}',
                 if (((p.desglose['votos_mvp'] ?? 0) as num) > 0) '⭐ ${p.desglose['votos_mvp']}',
                 if (_destacados(p).isNotEmpty) _destacados(p),
               ].join('  ')),
-              trailing: Text(p.total.toStringAsFixed(p.total % 1 == 0 ? 0 : 1),
+              trailing: Text(decimal(p.total, p.total % 1 == 0 ? 0 : 1),
                   style: AppTheme.numero(context, size: 22)),
               children: [
                 for (final e in p.desglose.entries.where((e) =>
@@ -208,7 +208,7 @@ class _PuntosManagerSeccion extends ConsumerWidget {
           const SizedBox(height: 4),
           DesgloseManager(lineas: lineas, nombres: {for (final e in miembros.entries) e.key: e.value.nombre}),
           if (datos.puntos?.ingreso != null)
-            Text('Ingreso para el mercado: ${millones(datos.puntos!.ingreso)}', style: t.bodySmall)
+            Text(trf('Ingreso para el mercado: {m}', {'m': millones(datos.puntos!.ingreso)}), style: t.bodySmall)
           else if (datos.puntos == null)
             Text('Provisional: se liquida al cerrar el partido.', style: t.bodySmall),
         ]),
@@ -253,7 +253,7 @@ class _TarjetaPodio extends StatelessWidget {
       if (((a['goles'] ?? 0) as num) > 0) '⚽ ${a['goles']}',
       if (((a['asistencias'] ?? 0) as num) > 0) '🅰️ ${a['asistencias']}',
       if (porVotos && p.desglose['votos_podio'] != null) trf('{n} pts de votación', {'n': p.desglose['votos_podio']}),
-      if (!porVotos && p.notaMedia != null) trf('nota {n}', {'n': p.notaMedia!.toStringAsFixed(1)}),
+      if (!porVotos && p.notaMedia != null) trf('nota {n}', {'n': decimal(p.notaMedia!, 1)}),
     ].join('  ');
   }
 

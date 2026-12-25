@@ -401,7 +401,7 @@ class _PostPartidoTabState extends ConsumerState<PostPartidoTab> {
             textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleMedium),
         const SizedBox(height: 4),
         if (numReportes != null && modoActa == 'jugadores')
-          Text('Enviados: $numReportes de ${asistentes.length}', textAlign: TextAlign.center),
+          Text(trf('Enviados: {a} de {b}', {'a': numReportes, 'b': asistentes.length}), textAlign: TextAlign.center),
         if (p.votacionCierra != null)
           Text('Puedes corregirlo hasta: ${fechaHora(p.votacionCierra!)}', textAlign: TextAlign.center),
         const SizedBox(height: 16),

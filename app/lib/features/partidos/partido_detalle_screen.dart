@@ -488,7 +488,7 @@ Future<void> mostrarGestionPartido(BuildContext context, Partido partido) async 
             final miembros = container.read(miembrosPorIdProvider(partido.ligaId)).values
                 .where((m) => m.estado == EstadoMiembro.activo)
                 .toList()
-              ..sort((a, b) => a.nombre.toLowerCase().compareTo(b.nombre.toLowerCase()));
+              ..sort((a, b) => compararNombres(a.nombre, b.nombre));
             const liga = '__liga__';
             final r = await showModalBottomSheet<String>(
               context: context,

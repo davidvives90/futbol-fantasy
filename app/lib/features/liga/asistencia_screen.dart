@@ -314,7 +314,7 @@ Future<void> registrarBaja(BuildContext context, WidgetRef ref, MiLiga mi, {Stri
   final todos = (ref.read(miembrosProvider(mi.liga.id)).valueOrNull ?? const <Miembro>[])
       .where((m) => m.estado == EstadoMiembro.activo || m.estado == EstadoMiembro.pendiente_registro)
       .toList()
-    ..sort((a, b) => a.nombre.compareTo(b.nombre));
+    ..sort((a, b) => compararNombres(a.nombre, b.nombre));
   var quien = miembroId ?? mi.yo.id;
   final hoy = DateTime.now();
   var desde = DateTime(hoy.year, hoy.month, hoy.day);
@@ -423,7 +423,7 @@ Future<void> elegirSustituto(BuildContext context, WidgetRef ref, MiLiga mi, Str
           m.rango != RangoMiembro.fijo &&
           m.id != fijo.id)
       .toList()
-    ..sort((a, b) => a.nombre.compareTo(b.nombre));
+    ..sort((a, b) => compararNombres(a.nombre, b.nombre));
   final r = await showModalBottomSheet<String>(
     context: context,
     showDragHandle: true,

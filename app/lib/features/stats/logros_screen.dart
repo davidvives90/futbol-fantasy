@@ -29,7 +29,7 @@ const categoriasLogros = <(String, String)>[
   ('humor', 'Con humor'),
 ];
 
-String _num(double v) => v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toStringAsFixed(2);
+String _num(double v) => v == v.roundToDouble() ? v.toStringAsFixed(0) : decimal(v, 2);
 
 class LogrosScreen extends ConsumerStatefulWidget {
   const LogrosScreen({super.key, required this.miembroId, this.nombre, this.todas = false});

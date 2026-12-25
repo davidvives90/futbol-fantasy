@@ -234,7 +234,7 @@ class _AlineacionListaState extends ConsumerState<AlineacionLista> {
                       if (avisoConv != null) '⚠ $avisoConv',
                       if (!titular && puesto >= 0) trf('entra {n}º si falta alguien', {'n': puesto + 1}),
                     ].join(' · '),
-                    style: t.bodySmall?.copyWith(color: avisoConv != null ? cs.error : null),
+                    style: t.bodySmall?.copyWith(color: avisoConv != null ? AppColores.of(context).aviso : null),
                   ),
                 ]),
               ),

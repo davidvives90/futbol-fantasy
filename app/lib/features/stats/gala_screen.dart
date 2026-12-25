@@ -37,12 +37,12 @@ class _GalaScreenState extends ConsumerState<GalaScreen> {
   String _num(dynamic v) {
     final n = v is num ? v : num.tryParse('$v');
     if (n == null) return '';
-    return n % 1 == 0 ? '${n.toInt()}' : n.toStringAsFixed(1);
+    return n % 1 == 0 ? '${n.toInt()}' : decimal(n, 1);
   }
 
   String _texto(String liga, Map<String, dynamic> g, List<Map<String, dynamic>> premios) {
     final b = StringBuffer('🎉 *${trf('Gala de {liga}', {'liga': liga})}*${g['nombre'] == null ? '' : ' · ${g['nombre']}'}\n');
-    b.writeln(trf('{n} partidos', {'n': g['partidos']}));
+    b.writeln(plural(g['partidos'] as num? ?? 0, '{n} partido', '{n} partidos'));
     b.writeln();
     for (final p in premios) {
       final i = premiosInfo[p['tipo']];
@@ -118,17 +118,17 @@ class _GalaScreenState extends ConsumerState<GalaScreen> {
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
               child: Row(children: [
                 Expanded(
-                  child: Wrap(spacing: 5, children: [
-                    for (var k = 0; k < paginas.length; k++)
-                      AnimatedContainer(
-                        duration: const Duration(milliseconds: 200),
-                        width: k == _i ? 18 : 7,
-                        height: 7,
-                        decoration: BoxDecoration(
-                            color: k == _i ? Colors.white : Colors.white30, borderRadius: BorderRadius.circular(4)),
-                      ),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                    Text('${_i + 1} / ${paginas.length}', style: const TextStyle(color: Colors.white70)),
+                    const SizedBox(height: 6),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(4),
+                      child: LinearProgressIndicator(
+                          value: (_i + 1) / paginas.length, minHeight: 5, color: Colors.white, backgroundColor: Colors.white24),
+                    ),
                   ]),
                 ),
+                const SizedBox(width: 20),
                 FilledButton(
                   onPressed: () => _i >= paginas.length - 1
                       ? Navigator.of(context).maybePop()
@@ -198,8 +198,8 @@ class _TuTemporada extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
           decoration: BoxDecoration(color: Colors.white10, borderRadius: BorderRadius.circular(16)),
           child: Column(children: [
-            (double.tryParse(valor) ?? 0) % 1 == 0
-                ? NumeroAnimado((double.tryParse(valor) ?? 0).toInt(),
+            (double.tryParse(valor.replaceAll(',', '.')) ?? 0) % 1 == 0
+                ? NumeroAnimado((double.tryParse(valor.replaceAll(',', '.')) ?? 0).toInt(),
                     style: t.headlineMedium?.copyWith(color: Colors.white, fontWeight: FontWeight.w900))
                 : Text(valor, style: t.headlineMedium?.copyWith(color: Colors.white, fontWeight: FontWeight.w900)),
             const SizedBox(height: 2),

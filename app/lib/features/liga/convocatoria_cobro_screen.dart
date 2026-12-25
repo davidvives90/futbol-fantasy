@@ -139,9 +139,9 @@ class _ConvocatoriaCobroScreenState extends ConsumerState<ConvocatoriaCobroScree
       _horasApertura = l.horasAperturaConvocatoria;
       _aleatoria = l.aperturaAleatoria;
       _horasReserva = l.horasReservaFijos;
-      _precio.text = l.precioInvitado?.toStringAsFixed(2) ?? (l.facturaMensual ? '' : '5');
-      if (l.tarifaPlana != null) _tarifa.text = l.tarifaPlana!.toStringAsFixed(2);
-      if (l.cuotaMensual != null) _cuota.text = l.cuotaMensual!.toStringAsFixed(2);
+      _precio.text = (l.precioInvitado == null ? null : decimal(l.precioInvitado!, 2)) ?? (l.facturaMensual ? '' : '5');
+      if (l.tarifaPlana != null) _tarifa.text = decimal(l.tarifaPlana!, 2);
+      if (l.cuotaMensual != null) _cuota.text = decimal(l.cuotaMensual!, 2);
       _redondeo = l.redondeo;
       _multa = l.multaBajaTarde;
       _recordatorio = l.recordatorioDeudas;
@@ -149,8 +149,8 @@ class _ConvocatoriaCobroScreenState extends ConsumerState<ConvocatoriaCobroScree
       _capitanes = l.capitanesPorEquipo;
       _bizum.text = l.bizumTelefono ?? '';
       _pistaPeriodo = l.pistaPeriodo;
-      _pista.text = l.pistaImporte?.toStringAsFixed(2) ?? '';
-      _luz.text = l.luzImporte?.toStringAsFixed(2) ?? '';
+      _pista.text = (l.pistaImporte == null ? null : decimal(l.pistaImporte!, 2)) ?? '';
+      _luz.text = (l.luzImporte == null ? null : decimal(l.luzImporte!, 2)) ?? '';
     }
     final t = Theme.of(context).textTheme;
 

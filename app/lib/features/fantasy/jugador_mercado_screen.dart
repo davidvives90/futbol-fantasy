@@ -404,7 +404,7 @@ class _Calidad extends StatelessWidget {
         >= 65 => ('Muy bueno', const Color(0xFF2E7D32)),
         >= 50 => ('Bueno', const Color(0xFF7A8B2A)),
         >= 35 => ('Regular', const Color(0xFFB26A00)),
-        _ => ('Por mejorar', const Color(0xFFB3261E)),
+        _ => ('Por mejorar', const Color(0xFF8A5A00)),
       };
 
   @override

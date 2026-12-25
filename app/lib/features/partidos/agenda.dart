@@ -590,7 +590,7 @@ class _TarjetaCita extends ConsumerWidget {
     } else if (cita.fijo || dentro) {
       acciones = Row(children: [
         mini(EstadoInscripcion.confirmado, 'Voy', Icons.check, AppColores.of(context).exito),
-        mini(EstadoInscripcion.baja, 'No voy', Icons.close, estado == EstadoInscripcion.baja ? colorNoVoy : contornoNoVoy),
+        mini(EstadoInscripcion.baja, 'No voy', Icons.close, estado == EstadoInscripcion.baja ? colorNoVoy : noVoySinElegir(context)),
       ]);
     } else if (estado == EstadoInscripcion.espera) {
       acciones = Align(

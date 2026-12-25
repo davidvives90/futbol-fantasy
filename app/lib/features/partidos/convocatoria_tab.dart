@@ -384,7 +384,7 @@ class _AnadirJugador extends ConsumerWidget {
             !yaInscritos.contains(m.id) &&
             (m.estado == EstadoMiembro.activo || m.estado == EstadoMiembro.pendiente_registro))
         .toList()
-      ..sort((a, b) => a.nombre.compareTo(b.nombre));
+      ..sort((a, b) => compararNombres(a.nombre, b.nombre));
     if (disponibles.isEmpty) return const SizedBox.shrink();
 
     return Padding(

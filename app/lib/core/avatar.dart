@@ -102,8 +102,8 @@ class AvatarMiembro extends StatelessWidget {
     final (IconData, Color)? simbolo = switch (estado) {
       EstadoAvatar.va => (Icons.check_circle, col.exito),
       EstadoAvatar.duda => (Icons.help, col.aviso),
-      EstadoAvatar.noVa => (Icons.cancel, cs.error),
-      EstadoAvatar.lesionado => (Icons.local_hospital, cs.error),
+      EstadoAvatar.noVa => (Icons.cancel, col.aviso),
+      EstadoAvatar.lesionado => (Icons.local_hospital, col.aviso),
       null => null,
     };
 

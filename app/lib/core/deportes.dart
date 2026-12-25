@@ -88,7 +88,7 @@ class ReglasDeporte {
 }
 
 final deportesProvider = FutureProvider<List<Deporte>>((ref) async {
-  final rows = await sb.from('deportes').select().order('orden');
+  final rows = await sb.from('deportes').select().order('orden', ascending: true);
   return [
     for (final r in rows as List)
       Deporte(r['id'] as String, r['nombre'] as String, Map<String, dynamic>.from(r['ficha'] as Map)),

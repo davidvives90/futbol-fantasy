@@ -251,7 +251,7 @@ class _MisJornadas extends ConsumerWidget {
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
             Expanded(child: Text(tr('Mis puntos por jornada'), style: Theme.of(context).textTheme.titleSmall)),
-            Text(trf('media {n}', {'n': media.toStringAsFixed(1)}), style: Theme.of(context).textTheme.labelMedium),
+            Text(trf('media {n}', {'n': decimal(media, 1)}), style: Theme.of(context).textTheme.labelMedium),
           ]),
           const SizedBox(height: 12),
           SizedBox(

@@ -20,6 +20,26 @@ const idiomas = <String, String>{
 /// Idioma en uso (lo fija IdiomaNotifier). Lo usan tr() y los formatos de fecha.
 String idiomaActual = 'es';
 
+/// «1 jugador», «3 jugadores».
+String plural(num n, String uno, String varios) => trf(n == 1 ? uno : varios, {'n': n});
+
+/// Número con decimales como se escribe en el idioma elegido: 9,3 (9.3 en inglés).
+String decimal(num v, [int decimales = 1]) {
+  final x = v.toStringAsFixed(decimales);
+  return idiomaActual == 'en' ? x : x.replaceAll('.', ',');
+}
+
+const _conTilde = 'àáâäãçèéêëìíîïñòóôöõùúûü', _sinTilde = 'aaaaaceeeeiiiinooooouuuu';
+
+/// Orden alfabético de nombres sin que las tildes manden al final: Àlex va con la A.
+int compararNombres(String a, String b) {
+  String n(String x) => x.toLowerCase().split('').map((c) {
+        final i = _conTilde.indexOf(c);
+        return i < 0 ? c : _sinTilde[i];
+      }).join();
+  return n(a).compareTo(n(b));
+}
+
 const _orden = ['ca', 'gl', 'eu', 'en', 'de', 'it', 'nl', 'fr'];
 
 /// Traduce un texto escrito en castellano. Si aún no tiene traducción, se queda en castellano.
@@ -3414,4 +3434,33 @@ const _textos = <String, List<String>>{
   'Se borra lo que se apuntó por este torneo a los jugadores o al bote.': ['S\'esborra el que es va apuntar per aquest torneig als jugadors o al pot.', 'Bórrase o que se anotou por este torneo aos xogadores ou ao bote.', 'Txapelketa honengatik jokalariei edo poteari idatzitakoa ezabatzen da.', 'What was charged to the players or the kitty for this tournament is deleted.', 'Alles, was Spielern oder Teamkasse für dieses Turnier eingetragen wurde, wird gelöscht.', 'Si cancella quanto segnato per questo torneo ai giocatori o alla cassa.', 'Wat voor dit toernooi bij de spelers of de pot is genoteerd, wordt gewist.', 'Ce qui a été noté pour ce tournoi aux joueurs ou à la cagnotte est effacé.'],
   'En el bote hay {a}. Quedarían {b}.': ['Al pot hi ha {a}. En quedarien {b}.', 'No bote hai {a}. Quedarían {b}.', 'Potean {a} daude. {b} geratuko lirateke.', 'The kitty has {a}. {b} would be left.', 'In der Teamkasse sind {a}. Es blieben {b}.', 'In cassa ci sono {a}. Resterebbero {b}.', 'In de pot zit {a}. Er zou {b} overblijven.', 'Il y a {a} dans la cagnotte. Il resterait {b}.'],
   'Se ha pagado con el bote de la liga: no tienes que pagar nada': ['S\'ha pagat amb el pot de la lliga: no has de pagar res', 'Pagouse co bote da liga: non tes que pagar nada', 'Ligaren potearekin ordaindu da: ez duzu ezer ordaindu behar', 'Paid from the league kitty: you owe nothing', 'Aus der Teamkasse bezahlt: Du musst nichts zahlen', 'Pagato con la cassa della squadra: non devi pagare nulla', 'Betaald uit de pot: je hoeft niets te betalen', 'Payé avec la cagnotte de la ligue : tu n\'as rien à payer'],
+  '{n} victoria seguida': ['{n} victòria seguida', '{n} vitoria seguida', 'Garaipen {n} jarraian', '{n} win in a row', '{n} Sieg in Folge', '{n} vittoria di fila', '{n} winst op rij', '{n} victoire de suite'],
+  '{n} tarjeta': ['{n} targeta', '{n} tarxeta', 'Txartel {n}', '{n} card', '{n} Karte', '{n} cartellino', '{n} kaart', '{n} carton'],
+  '{n} equipo inscrito': ['{n} equip inscrit', '{n} equipo inscrito', 'Talde {n} izena emanda', '{n} team signed up', '{n} Team angemeldet', '{n} squadra iscritta', '{n} team ingeschreven', '{n} équipe inscrite'],
+  '{n} equipo': ['{n} equip', '{n} equipo', 'Talde {n}', '{n} team', '{n} Team', '{n} squadra', '{n} team', '{n} équipe'],
+  'Jugadores ({n})': ['Jugadors ({n})', 'Xogadores ({n})', 'Jokalariak ({n})', 'Players ({n})', 'Spieler ({n})', 'Giocatori ({n})', 'Spelers ({n})', 'Joueurs ({n})'],
+  'Solicitudes ({n})': ['Sol·licituds ({n})', 'Solicitudes ({n})', 'Eskaerak ({n})', 'Requests ({n})', 'Anfragen ({n})', 'Richieste ({n})', 'Aanvragen ({n})', 'Demandes ({n})'],
+  '{n} fijo': ['{n} fix', '{n} fixo', 'Finko {n}', '{n} regular', '{n} Stammspieler', '{n} fisso', '{n} vaste speler', '{n} fixe'],
+  '{n} fijos': ['{n} fixos', '{n} fixos', '{n} finko', '{n} regulars', '{n} Stammspieler', '{n} fissi', '{n} vaste spelers', '{n} fixes'],
+  '{n} reserva': ['{n} reserva', '{n} reserva', 'Ordezko {n}', '{n} sub', '{n} Ersatzspieler', '{n} riserva', '{n} reserve', '{n} remplaçant'],
+  '{n} reservas': ['{n} reserves', '{n} reservas', '{n} ordezko', '{n} subs', '{n} Ersatzspieler', '{n} riserve', '{n} reserves', '{n} remplaçants'],
+  '{n} invitado': ['{n} convidat', '{n} convidado', 'Gonbidatu {n}', '{n} guest', '{n} Gast', '{n} ospite', '{n} gast', '{n} invité'],
+  '{n} invitados': ['{n} convidats', '{n} convidados', '{n} gonbidatu', '{n} guests', '{n} Gäste', '{n} ospiti', '{n} gasten', '{n} invités'],
+  '{n} ya está en la liga': ['{n} ja és a la lliga', '{n} xa está na liga', '{n} ligan dago jada', '{n} is now in the league', '{n} ist jetzt in der Liga', '{n} è nella lega', '{n} zit nu in de competitie', '{n} est maintenant dans la ligue'],
+  'Enviados: {a} de {b}': ['Enviats: {a} de {b}', 'Enviados: {a} de {b}', 'Bidalita: {a}/{b}', 'Sent: {a} of {b}', 'Gesendet: {a} von {b}', 'Inviati: {a} di {b}', 'Verstuurd: {a} van {b}', 'Envoyés : {a} sur {b}'],
+  'Movimiento de {n}': ['Moviment de {n}', 'Movemento de {n}', '{n}: mugimendua', '{n}: transaction', 'Buchung von {n}', 'Movimento di {n}', 'Mutatie van {n}', 'Mouvement de {n}'],
+  'Mejor pareja: {n}': ['Millor parella: {n}', 'Mellor parella: {n}', 'Bikote onena: {n}', 'Best partner: {n}', 'Bester Partner: {n}', 'Miglior compagno: {n}', 'Beste partner: {n}', 'Meilleur partenaire : {n}'],
+  '{p} % de victorias juntos ({n} partidos)': ['{p} % de victòries junts ({n} partits)', '{p} % de vitorias xuntos ({n} partidos)', '%{p} garaipen elkarrekin ({n} partida)', '{p}% wins together ({n} matches)', '{p} % Siege zusammen ({n} Spiele)', '{p} % di vittorie insieme ({n} partite)', '{p} % gewonnen samen ({n} wedstrijden)', '{p} % de victoires ensemble ({n} matchs)'],
+  'Más partidos con: {n}': ['Més partits amb: {n}', 'Máis partidos con: {n}', 'Partida gehien honekin: {n}', 'Most matches with: {n}', 'Meiste Spiele mit: {n}', 'Più partite con: {n}', 'Meeste wedstrijden met: {n}', 'Le plus de matchs avec : {n}'],
+  '{n} partido en el mismo equipo': ['{n} partit al mateix equip', '{n} partido no mesmo equipo', 'Partida {n} talde berean', '{n} match on the same team', '{n} Spiel im selben Team', '{n} partita nella stessa squadra', '{n} wedstrijd in hetzelfde team', '{n} match dans la même équipe'],
+  '{n} partidos en el mismo equipo': ['{n} partits al mateix equip', '{n} partidos no mesmo equipo', '{n} partida talde berean', '{n} matches on the same team', '{n} Spiele im selben Team', '{n} partite nella stessa squadra', '{n} wedstrijden in hetzelfde team', '{n} matchs dans la même équipe'],
+  'Bestia negra: {n}': ['Bèstia negra: {n}', 'Besta negra: {n}', 'Pizti beltza: {n}', 'Nemesis: {n}', 'Angstgegner: {n}', 'Bestia nera: {n}', 'Angstgegner: {n}', 'Bête noire : {n}'],
+  'Pierde el {p} % cuando le tiene enfrente': ['Perd el {p} % quan el té davant', 'Perde o {p} % cando o ten enfronte', '%{p} galtzen du aurrean duenean', 'Loses {p}% when facing them', 'Verliert {p} % gegen ihn', 'Perde il {p} % quando lo ha contro', 'Verliest {p} % als die tegenover hem staat', 'Perd {p} % des matchs contre lui'],
+  'Cláusula de {n}': ['Clàusula de {n}', 'Cláusula de {n}', '{n}: klausula', '{n}: release clause', 'Ausstiegsklausel von {n}', 'Clausola di {n}', 'Clausule van {n}', 'Clause de {n}'],
+  'Oferta por {n}': ['Oferta per {n}', 'Oferta por {n}', 'Eskaintza: {n}', 'Offer for {n}', 'Angebot für {n}', 'Offerta per {n}', 'Bod op {n}', 'Offre pour {n}'],
+  'Fechas sin partido ({n})': ['Dates sense partit ({n})', 'Datas sen partido ({n})', 'Partidarik gabeko egunak ({n})', 'Dates without a match ({n})', 'Spielfreie Tage ({n})', 'Date senza partita ({n})', 'Datums zonder wedstrijd ({n})', 'Dates sans match ({n})'],
+  '{n} partido creado': ['{n} partit creat', '{n} partido creado', 'Partida {n} sortuta', '{n} match created', '{n} Spiel erstellt', '{n} partita creata', '{n} wedstrijd gemaakt', '{n} match créé'],
+  'Jugadores por equipo: {n}': ['Jugadors per equip: {n}', 'Xogadores por equipo: {n}', 'Jokalariak talde bakoitzeko: {n}', 'Players per team: {n}', 'Spieler pro Team: {n}', 'Giocatori per squadra: {n}', 'Spelers per team: {n}', 'Joueurs par équipe : {n}'],
+  'Plazas por partido: {n}': ['Places per partit: {n}', 'Prazas por partido: {n}', 'Lekuak partidako: {n}', 'Spots per match: {n}', 'Plätze pro Spiel: {n}', 'Posti per partita: {n}', 'Plekken per wedstrijd: {n}', 'Places par match : {n}'],
+  'Ingreso para el mercado: {m}': ['Ingrés per al mercat: {m}', 'Ingreso para o mercado: {m}', 'Merkaturako diru-sarrera: {m}', 'Market income: {m}', 'Einnahme für den Markt: {m}', 'Entrata per il mercato: {m}', 'Inkomsten voor de markt: {m}', 'Revenu pour le marché : {m}'],
 };

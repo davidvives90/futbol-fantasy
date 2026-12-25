@@ -677,13 +677,13 @@ class _Miembros extends ConsumerWidget {
     final solicitudes = miembros.where((m) => m.estado == EstadoMiembro.solicitud).toList();
     // 0102: los espectadores, aparte (no juegan)
     final espectadores = miembros.where((m) => m.espectador && m.estado == EstadoMiembro.activo).toList()
-      ..sort((a, b) => a.nombre.toLowerCase().compareTo(b.nombre.toLowerCase()));
+      ..sort((a, b) => compararNombres(a.nombre, b.nombre));
     final activos = miembros
         .where((m) => !m.espectador && (m.estado == EstadoMiembro.activo || m.estado == EstadoMiembro.pendiente_registro))
         .toList()
       ..sort((a, b) {
         if (a.esAdmin != b.esAdmin) return a.esAdmin ? -1 : 1;
-        return a.nombre.toLowerCase().compareTo(b.nombre.toLowerCase());
+        return compararNombres(a.nombre, b.nombre);
       });
     final deBaja = {
       for (final a in ref.watch(bajasLigaProvider(mi.liga.id)).valueOrNull ?? const <Ausencia>[])
@@ -698,7 +698,7 @@ class _Miembros extends ConsumerWidget {
         : const <String, dynamic>{};
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       if (mi.soyAdmin && solicitudes.isNotEmpty) ...[
-        Padding(padding: const EdgeInsets.fromLTRB(16, 24, 16, 4), child: Text('Solicitudes (${solicitudes.length})', style: t.titleSmall)),
+        Padding(padding: const EdgeInsets.fromLTRB(16, 24, 16, 4), child: Text(trf('Solicitudes ({n})', {'n': solicitudes.length}), style: t.titleSmall)),
         for (final m in solicitudes)
           ListTile(
             leading: AvatarMiembro(m),
@@ -723,7 +723,7 @@ class _Miembros extends ConsumerWidget {
                 tooltip: tr('Aceptar'),
                 icon: const Icon(Icons.check),
                 onPressed: () async {
-                  await ejecutar(context, () => LigasRepo.aprobarSolicitud(m.id, true), ok: '${m.nombre} aceptado');
+                  await ejecutar(context, () => LigasRepo.aprobarSolicitud(m.id, true), ok: trf('{n} ya está en la liga', {'n': m.nombre}));
                   ref.invalidate(miembrosProvider(mi.liga.id));
                 },
               ),
@@ -735,9 +735,12 @@ class _Miembros extends ConsumerWidget {
         child: Row(children: [
           Expanded(
             child: Text(
-              'Jugadores (${activos.length}) · $numFijos fijos · '
-              '${activos.where((m) => m.rango == RangoMiembro.reserva).length} reservas · '
-              '${activos.where((m) => m.rango == RangoMiembro.invitado).length} invitados',
+              [
+                trf('Jugadores ({n})', {'n': activos.length}),
+                plural(numFijos, '{n} fijo', '{n} fijos'),
+                plural(activos.where((m) => m.rango == RangoMiembro.reserva).length, '{n} reserva', '{n} reservas'),
+                plural(activos.where((m) => m.rango == RangoMiembro.invitado).length, '{n} invitado', '{n} invitados'),
+              ].join(' · '),
               style: t.titleSmall,
             ),
           ),

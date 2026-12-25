@@ -33,7 +33,7 @@ class _CrearPartidoScreenState extends ConsumerState<CrearPartidoScreen> {
     _fecha = DateTime(hoy.year, hoy.month, hoy.day).add(const Duration(days: 7));
     _plazas = liga.plazas;
     _numEquipos = liga.numEquipos;
-    if (liga.precioEstimado != null) _coste.text = (liga.precioEstimado! * liga.plazas).toStringAsFixed(2);
+    if (liga.precioEstimado != null) _coste.text = decimal(liga.precioEstimado! * liga.plazas, 2);
   }
 
   @override

@@ -47,7 +47,7 @@ class _EncuestaScreenState extends ConsumerState<EncuestaScreen> {
       final jugadores = miembros
           .where((m) => m.estado == EstadoMiembro.activo || m.estado == EstadoMiembro.pendiente_registro)
           .toList()
-        ..sort((a, b) => a.nombre.toLowerCase().compareTo(b.nombre.toLowerCase()));
+        ..sort((a, b) => compararNombres(a.nombre, b.nombre));
       final ids = [for (final m in jugadores) m.id];
       final hechos = await FantasyRepo.atributosEnviados(widget.encuestaId, mi.yo.id);
 
