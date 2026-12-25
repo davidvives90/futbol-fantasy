@@ -367,17 +367,17 @@ class _CuentasEquipoScreenState extends ConsumerState<CuentasEquipoScreen> {
 
     // Siempre a la vista, encima del botón: al escribir a mano hace falta verlo
     final resumen = Text(
-              malo
-                  ? tr('Hay un importe no válido')
-                  : falta == 0
-                      ? trf('Suma {e}: cuadra', {'e': euros(cuota)})
-                      : _metodo == 'partidos'
-                          ? trf('Repartido {a}. Queda {b} de los partidos sin jugar.', {'a': euros(_suma), 'b': euros(falta)})
-                          : falta > 0
-                              ? trf('Por repartir: {e}', {'e': euros(falta)})
-                              : trf('Te pasas en {e}', {'e': euros(-falta)}),
-              style: t.titleSmall?.copyWith(color: falta == 0 && !malo ? colores.exito : colores.aviso),
-            );
+        malo
+            ? tr('Hay un importe no válido')
+            : falta == 0
+                ? trf('Suma {e}: cuadra', {'e': euros(cuota)})
+                : _metodo == 'partidos'
+                    ? trf('Repartido {a}. Queda {b} de los partidos sin jugar.', {'a': euros(_suma), 'b': euros(falta)})
+                    : falta > 0
+                        ? trf('Por repartir: {e}', {'e': euros(falta)})
+                        : trf('Te pasas en {e}', {'e': euros(-falta)}),
+        style: t.titleSmall?.copyWith(color: falta == 0 && !malo ? colores.exito : colores.aviso),
+      );
 
     final visibles = admin ? jugadores : [for (final j in jugadores) if (_n(j['ya']) > 0) j];
     return Scaffold(

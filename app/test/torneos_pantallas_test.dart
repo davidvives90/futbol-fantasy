@@ -469,16 +469,19 @@ void main() {
     expect(find.text('Pasar a las cuentas'), findsOneWidget);
     _llamadas.clear();
     await t.ensureVisible(find.text('Pau'));
+    await t.pumpAndSettle();
     await t.tap(find.text('Pau'));
     await t.pumpAndSettle();
     expect((_llamadas.last.$2['p_miembros'] as List).length, 3);
     _cuentas = _cuentasDe('partidos', {'Bartomeu Casadevall i Puigdomènech': 6.67, 'Jordi': 10, 'Pau': 5, 'Tià': 5});
     await t.ensureVisible(find.text('Por partido'));
+    await t.pumpAndSettle();
     await t.tap(find.text('Por partido'));
     await t.pumpAndSettle();
     expect(find.textContaining('de los partidos sin jugar'), findsOneWidget);
     await _foto(t, 'cuentas_equipo_partidos');
     await t.ensureVisible(find.text('A mano'));
+    await t.pumpAndSettle();
     await t.tap(find.text('A mano'));
     await t.pumpAndSettle();
     expect(find.textContaining('Por repartir'), findsOneWidget);
@@ -487,6 +490,7 @@ void main() {
     final campos = find.byType(TextField);
     for (final (i, v) in ['30', '20,5', '29,5', ''].indexed) {
       await t.ensureVisible(campos.at(i));
+      await t.pumpAndSettle();
       await t.enterText(campos.at(i), v);
     }
     await t.pumpAndSettle();
