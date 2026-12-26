@@ -304,8 +304,7 @@ Future<bool> cerrarPartidoConResumen(BuildContext context, String partidoId, Fut
           '• proclama al MVP,\n'
           '• aplica capitán, ariete y bonus por puesto (portería a cero incluida),\n'
           '• mete a los suplentes de quien no jugó,\n'
-          '• actualiza los precios del mercado,\n'
-          '• reparte los premios de la porra.\n\n'
+          '• actualiza los precios del mercado.\n\n'
           'Si algo no cuadra, te lo pregunta antes de dar los puntos.'),
       actions: [
         TextButton(onPressed: () => Navigator.pop(c, false), child: const Tx('Cancelar')),

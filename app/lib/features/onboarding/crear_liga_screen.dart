@@ -352,7 +352,7 @@ class _NuevaLigaState extends ConsumerState<_NuevaLiga> {
       }..removeWhere((k, _) => k.startsWith('porra_')));
       // La porra aparte: si alguien no pudiera tenerla (p. ej. menores), la liga se crea igual
       final porra = {for (final e in ajustesNivel(_nivel).entries) if (e.key.startsWith('porra_')) e.key: e.value};
-      if (_fantasy && porra.isNotEmpty) {
+      if (hayPorra && _fantasy && porra.isNotEmpty) {
         try {
           await LigasRepo.actualizarLiga(id, porra);
         } catch (_) {}

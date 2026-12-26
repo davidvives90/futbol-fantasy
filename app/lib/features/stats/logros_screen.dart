@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../data/models.dart' show hayPorra;
 import '../../core/idioma.dart';
 import '../../core/utils.dart';
 import '../../data/repos/stats_repo.dart';
@@ -25,7 +26,7 @@ const categoriasLogros = <(String, String)>[
   ('resultados', 'Resultados'),
   ('reconocimiento', 'Reconocimiento'),
   ('fantasy', 'Fantasy'),
-  ('porra', 'Porra'),
+  if (hayPorra) ('porra', 'Porra'),
   ('humor', 'Con humor'),
 ];
 

@@ -31,7 +31,7 @@ select t_check(not exists (select 1 from ligas where id = :'li'), 'de una liga a
 select t_check(jsonb_typeof(mis_solicitudes()) = 'array', 'mis solicitudes');
 reset role;
 begin;
-\ir ../pendientes/0123_perfil_privado_cierre.sql
+\ir ../pendientes/perfil_privado_cierre.sql
 select set_config('request.jwt.claim.sub', :'yo', false);
 set local role authenticated;
 select t_debe_fallar(format('select telefono from perfiles where id = %L', :'otro'), 'cierre: no se lee el teléfono de otro');

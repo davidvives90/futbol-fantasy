@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../data/models.dart' show hayPorra;
 import '../../core/idioma.dart';
 import 'faq_datos.dart';
 
@@ -40,7 +41,7 @@ class _AyudaScreenState extends ConsumerState<AyudaScreen> {
     final i = idiomasFaq.indexOf(idi).clamp(0, idiomasFaq.length - 1);
     final q = _limpio(_q.trim());
     final lista = [
-      for (final f in faqs)
+      for (final f in faqs.where((f) => hayPorra || f.categoria != 'Porra'))
         if (q.isEmpty || _limpio(f.p[i]).contains(q) || _limpio(f.r[i]).contains(q)) f,
     ];
     final categorias = <String>[];
@@ -58,7 +59,7 @@ class _AyudaScreenState extends ConsumerState<AyudaScreen> {
             onChanged: (v) => setState(() => _q = v),
             decoration: InputDecoration(
               prefixIcon: const Icon(Icons.search),
-              hintText: tr('Busca tu duda: cláusula, porra, pagar…'),
+              hintText: tr('Busca tu duda: cláusula, alineación, pagar…'),
               border: const OutlineInputBorder(),
               suffixIcon: _q.isEmpty
                   ? null

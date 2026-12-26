@@ -64,7 +64,7 @@ class _EliminarLigaScreenState extends ConsumerState<EliminarLigaScreen> {
             trf('{n} jugadores dejarán de verla', {'n': '${r['jugadores']}'}),
             trf('{n} partidos, con resultados, votos y estadísticas', {'n': '${r['partidos']}'}),
             trf('La caja: {n} pagos y cobros apuntados', {'n': '${r['movimientos']}'}),
-            if (r['fantasy'] == true) tr('El Fantasy: plantillas, dinero, porras y apuestas'),
+            if (r['fantasy'] == true) tr('El Fantasy: plantillas y dinero'),
           ];
           return ListView(padding: const EdgeInsets.fromLTRB(20, 16, 20, 32), children: [
             Icon(Icons.warning_amber_rounded, size: 48, color: AppColores.of(context).aviso),

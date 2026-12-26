@@ -368,7 +368,7 @@ class _AjustesLigaScreenState extends ConsumerState<AjustesLigaScreen> {
         (Icons.place_outlined, 'Añade la ubicación del campo', 'Para ver el tiempo de cada partido', () => context.push('/liga/editar')),
       if (!mi.liga.fantasyActivo && conCuenta >= 6)
         (Icons.shield_outlined, 'Prueba el Fantasy', 'Mercado, plantillas y alineaciones con vuestros partidos', () => activar('fantasy_activo', 'Fantasy')),
-      if (mi.liga.fantasyActivo && !mi.liga.porraActiva && cerrados >= 3 && conCuenta >= 6)
+      if (hayPorra && mi.liga.fantasyActivo && !mi.liga.porraActiva && cerrados >= 3 && conCuenta >= 6)
         (Icons.casino_outlined, 'Activa la porra', 'Apostad el resultado de cada partido', () => _porra(mi)),
       if (!mi.liga.prediccionActiva)
         (Icons.insights_outlined, 'Pronóstico del partido', 'La app estima goles y probabilidades', () => activar('prediccion_activa', 'Pronóstico del partido')),
@@ -512,7 +512,7 @@ class _AjustesLigaScreenState extends ConsumerState<AjustesLigaScreen> {
           ],
           opcion(Icons.emoji_events_outlined, 'Votación tras el partido',
               mi.liga.votaPodio ? 'Podio Top 3 (1.º, 2.º y 3.º)' : 'Notas a cada compañero', '/liga/reglas'),
-          if (mi.liga.fantasyActivo)
+          if (hayPorra && mi.liga.fantasyActivo)
             Opcion(
               icono: Icons.casino_outlined,
               titulo: 'Porra del partido',

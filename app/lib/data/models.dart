@@ -83,6 +83,10 @@ String etiquetaPosicion(String? p) => tr(switch (p) {
 // Entidades
 // ---------------------------------------------------------------------------
 
+/// La porra no sale en la primera versión (dic 2026). Para volver a ponerla: true aquí, `config_app.porra_global`
+/// en la base de datos, las condiciones de la web y el cuestionario de contenido de Google Play.
+const hayPorra = false;
+
 class Perfil {
   Perfil({
     required this.id,
@@ -450,7 +454,7 @@ class Liga {
       horasReservaFijos: toInt(m['horas_reserva_fijos'], 24),
       fantasyActivo: (m['fantasy_activo'] ?? true) as bool,
       prediccionActiva: (m['prediccion_activa'] ?? true) as bool,
-      porraActiva: (m['porra_activa'] ?? false) as bool,
+      porraActiva: hayPorra && (m['porra_activa'] ?? false) as bool,
       porraModo: (m['porra_modo'] ?? 'puntos') as String,
       porraMax: toDouble(m['porra_max']),
       avisosHumor: (m['avisos_humor'] ?? true) as bool,
@@ -1262,7 +1266,7 @@ const nivelesLiga = <(String, IconData, String, String)>[
   ('basico', Icons.directions_walk, 'Básico · Pachanga rápida',
       'Lo justo para organizar el partido y cobrar. Listo en 1 minuto.'),
   ('medio', Icons.directions_run, 'Medio · Liga entre amigos',
-      'Lo básico más el Fantasy y una porra sencilla.'),
+      hayPorra ? 'Lo básico más el Fantasy y una porra sencilla.' : 'Lo básico más un Fantasy sencillo.'),
   ('avanzado', Icons.bolt, 'Avanzado · Mánager Pro',
       'Todos los extras y personalización total de cada regla.'),
 ];
@@ -1279,12 +1283,12 @@ const funcionesNivel = <(IconData, String, bool, bool, bool)>[
   (Icons.emoji_events_outlined, 'Votación del Top 3 tras el partido', true, true, true),
   (Icons.leaderboard_outlined, 'Clasificación y estadísticas', true, true, true),
   (Icons.shield_outlined, 'Fantasy: fichar, alinear y sumar puntos', false, true, true),
-  (Icons.casino_outlined, 'Porra: 1-X-2 y resultado exacto', false, true, true),
+  if (hayPorra) (Icons.casino_outlined, 'Porra: 1-X-2 y resultado exacto', false, true, true),
   (Icons.insights_outlined, 'Pronóstico del partido', false, true, true),
   (Icons.star_half_outlined, 'Valoración detallada por aspectos', false, false, true),
   (Icons.gavel, 'Subastas, cláusulas y cesiones', false, false, true),
   (Icons.sports_soccer, 'Capitán, ariete y alineación táctica', false, false, true),
-  (Icons.layers_outlined, 'Porra completa: goleador, MVP y combinadas', false, false, true),
+  if (hayPorra) (Icons.layers_outlined, 'Porra completa: goleador, MVP y combinadas', false, false, true),
   (Icons.tune, 'Personalización total de cada regla', false, false, true),
 ];
 
@@ -1319,7 +1323,7 @@ Map<String, dynamic> ajustesNivel(String nivel, [Map<String, dynamic> extra = co
             'bonus_roles': true,
             'modo_alineacion': 'tactico',
             'suplentes': 1,
-            'porra_activa': true,
+            'porra_activa': hayPorra,
             'porra_modo': 'dinero',
             'porra_modulos': {'1x2': true, 'bote': true, 'goleador': true, 'mvp': true, 'combinadas': true, 'multiples': true, 'seguro': true},
           },
@@ -1340,7 +1344,7 @@ Map<String, dynamic> ajustesNivel(String nivel, [Map<String, dynamic> extra = co
             'bonus_roles': false,
             'modo_alineacion': 'libre',
             'suplentes': 1,
-            'porra_activa': true,
+            'porra_activa': hayPorra,
             'porra_modo': 'dinero',
             'porra_modulos': {'1x2': true, 'bote': true, 'goleador': false, 'mvp': false, 'combinadas': false, 'multiples': false, 'seguro': false},
           },

@@ -239,7 +239,7 @@ class PerfilCuerpo extends ConsumerWidget {
           SwitchListTile(
             secondary: const Icon(Icons.visibility_off_outlined),
             title: const Tx('Solo lo mío'),
-            subtitle: Text(trf('Oculta el Fantasy y la porra de {l} en este móvil', {'l': mi.liga.nombre})),
+            subtitle: Text(trf('Oculta el Fantasy de {l} en este móvil', {'l': mi.liga.nombre})),
             value: ref.watch(soloLoMioProvider(mi.liga.id)),
             onChanged: (v) => cambiarSoloLoMio(ref, mi.liga.id, v),
           ),
