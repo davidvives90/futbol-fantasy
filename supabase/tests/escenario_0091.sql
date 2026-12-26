@@ -58,8 +58,10 @@ reset role;
 select 'escenario_0093 OK';
 -- 0094 · Con los equipos hechos, quien entra va al equipo con menos jugadores
 reset role;
-select p.id as pe from partidos p where p.estado = 'equipos_hechos' and p.num_equipos = 2 limit 1 \gset
-select c.miembro_id as cm from convocatorias c where c.partido_id = :'pe' and c.equipo is not null limit 1 \gset
+select p.id as pe, m.perfil_id as ape from partidos p join miembros m on m.liga_id = p.liga_id and m.rol = 'admin' and m.estado = 'activo' and m.perfil_id is not null
+ where p.estado = 'equipos_hechos' and p.num_equipos = 2 order by p.id, m.id limit 1 \gset
+select set_config('request.jwt.claim.sub', :'ape', false);
+select c.miembro_id as cm from convocatorias c where c.partido_id = :'pe' and c.equipo is not null order by c.miembro_id limit 1 \gset
 update convocatorias set equipo = null, estado = 'baja' where partido_id = :'pe' and miembro_id = :'cm';
 update convocatorias set estado = 'confirmado' where partido_id = :'pe' and miembro_id = :'cm';
 select t_check((select equipo is not null or estado = 'espera' from convocatorias where partido_id = :'pe' and miembro_id = :'cm'), 'vuelve con equipo (o a la espera si no cabe)');
