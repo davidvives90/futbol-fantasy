@@ -1,64 +1,91 @@
-# Preparación para Google Play
+# Publicar en Google Play (al día: 26-12-2026)
 
-## Qué ya está hecho
-- Identificador de la app: `com.futbolfantasy.futbol_fantasy` (válido para Play; no se puede cambiar después de publicar).
-- Icono adaptativo, nombre «Fútbol Fantasy», minSdk 24, targetSdk el de Flutter estable.
-- Política de privacidad: `docs/web/privacidad.html`, publicada con la web.
-- CI: si existen los secretos de firma, además del APK genera el **App Bundle (.aab)** firmado, que es lo que pide Play.
-- Consentimiento de anuncios (UMP) y opción «Privacidad y anuncios» en el perfil.
+**Decidido:** sale sin anuncios, sin compras y sin la app del reloj.
 
-## Lo que tiene que hacer David
-1. **Cuenta de desarrollador de Google Play** (pago único de 25 $). Las cuentas personales nuevas deben hacer una prueba cerrada con al menos 12 testers durante 14 días antes de poder publicar en producción.
-2. **Política de privacidad**: se publica sola junto a la versión web en `https://davidvives90.github.io/futbol-fantasy/privacidad.html` (o `https://<tu dominio>/privacidad.html`).
-3. **Crear la clave de subida** (una vez, en tu ordenador con Java instalado):
+## Hecho (v0.9.137)
+- Sin publicidad: fuera el SDK de AdMob y el permiso de identificador publicitario. Interruptor en `core/ventajas.dart` (`hayAnuncios`).
+- La tienda es solo «Canjear un código».
+- Sin permiso de contactos: se usa el selector de Android.
+- Política de privacidad y condiciones al día (versión 2026-12-26): www.pachangafantasy.com/privacidad
+- Seguridad (migración 0121): vistas de solo lectura, funciones cerradas sin sesión, fila de las ligas abiertas solo para sus miembros, y la edad en vez de la fecha de nacimiento.
+- La versión de Google Play (`TIENDA=play`) manda a Google Play para actualizar, no a GitHub (Google no deja actualizar por fuera).
+- Apunta a Android 16 (API 36), lo que se exige a las apps nuevas.
+- Imágenes de la ficha: icono 512, portada 1024×500 y 7 capturas.
+
+## Le toca a David
+1. Cuenta de desarrollador (25 $, pago único) y verificar la identidad.
+2. Clave de firma, en un ordenador con Java:
    ```
    keytool -genkey -v -keystore subida.jks -keyalg RSA -keysize 2048 -validity 10000 -alias subida
-   base64 -w0 subida.jks > subida.b64   # en macOS: base64 -i subida.jks -o subida.b64
+   base64 -w0 subida.jks > subida.b64        (en Mac: base64 -i subida.jks -o subida.b64)
    ```
-   Guarda `subida.jks` y las contraseñas en un sitio seguro (si se pierden, hay que pedir a Google un reseteo).
-4. **Secretos en GitHub** (Settings › Secrets and variables › Actions › New repository secret):
-   `ANDROID_KEYSTORE_BASE64` (contenido de subida.b64), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` (= subida), `ANDROID_KEY_PASSWORD`.
-   Ojo: con la nueva firma, el APK deja de poder instalarse encima del actual (firma distinta): habrá que desinstalar una vez.
-5. **AdMob**: crear la app en AdMob y un bloque intersticial; poner en GitHub › Variables: `ADMOB_APP_ID` (ca-app-pub-…~…) y `ADMOB_INTERSTICIAL` (ca-app-pub-…/…). Configurar el mensaje de consentimiento GDPR en AdMob › Privacidad y mensajes.
-6. **Ficha de Play Console**: textos de abajo, capturas (mínimo 2 de móvil), icono 512×512 (`app/assets/icono/icono.png`) y gráfico destacado 1024×500.
-7. **Cuestionarios de Play Console**: clasificación de contenido (sin violencia; «simula apuestas»: NO, el dinero es ficticio y no se puede comprar), público objetivo (+16 recomendado por los anuncios), anuncios: SÍ, seguridad de los datos (ver tabla).
+   Guardar `subida.jks` y sus contraseñas en dos sitios. No mandarlas por chat.
+3. GitHub › Settings › Secrets and variables › Actions: `ANDROID_KEYSTORE_BASE64` (el contenido de subida.b64), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` (subida) y `ANDROID_KEY_PASSWORD`. La siguiente compilación deja el archivo .aab para subir.
+4. Crear la app en Play Console, rellenar la ficha y los cuestionarios (abajo) y abrir la prueba cerrada: 12 probadores apuntados 14 días seguidos (mejor 15 o más).
+5. Avisar a quien ya tenga la app: hay que desinstalarla una vez, porque cambia la firma. No se pierde nada.
 
-## Textos de la ficha
-**Nombre**: Fútbol Fantasy · Partidos con amigos
+## Falta por decidir o hacer
+- **Reportar y bloquear a un jugador** dentro de una liga. Google lo pide a las apps donde la gente sube fotos y textos. Hoy solo existe para quien pide plaza desde fuera.
+- Cuenta de prueba para los revisores de Google (usuario y contraseña con una liga de ejemplo).
+- Al pasar todos a la versión de Google Play: subir `config_app.version_minima_android` a 137 y aplicar `supabase/pendientes/0123_perfil_privado_cierre.sql` (cierra del todo el teléfono y la fecha de nacimiento en la API; las versiones viejas dejarían de funcionar).
+- Tras subir a Play: con la firma de Google, comprobar «Continuar con Google» y los enlaces que abren la app.
 
-**Descripción breve (80)**: Organiza el fútbol con tus amigos y compite en una liga Fantasy con vuestros partidos.
+## Ficha
+**Nombre (30):** Pachanga Fantasy
 
-**Descripción completa**:
-¿Cansado de cuadrar el partido por WhatsApp? Fútbol Fantasy lo organiza todo y además convierte vuestros partidos en una liga Fantasy.
+**Descripción breve (80):** Organiza tus partidos con amigos y jugad vuestra propia liga Fantasy
 
-ORGANIZA
-• Convocatoria con plazas, lista de espera y recordatorios automáticos.
-• Equipos equilibrados en un toque según el rendimiento de cada uno, con predicción del resultado.
-• Caja de la liga: quién ha pagado, cuánto debe cada uno y facturas del campo.
+**Descripción completa:**
+¿Otra vez contando quién viene por WhatsApp? Pachanga Fantasy organiza vuestros partidos y los convierte en una liga Fantasy entre amigos.
 
-PUNTÚA
-• Acta del partido: goles, asistencias y porterías a cero.
-• Tras el partido, cada jugador valora a sus compañeros del 1 al 5 y vota al MVP.
-• Clasificaciones: Fantasy, pichichi, asistencias, MVP, % de victorias y récords de la liga.
+ORGANIZA EL PARTIDO
+• Convocatoria con plazas, reservas y lista de espera. Cada uno dice «Voy» o «No voy».
+• Equipos igualados según el nivel de cada jugador, o a turnos entre capitanes.
+• Cuentas claras: cuánto paga cada uno, quién debe y el bote del equipo.
+• Avisos y recordatorios, y la convocatoria lista para copiar en vuestro grupo.
 
-JUEGA AL FANTASY
-• Empiezas con 5 jugadores reales de tu grupo y un presupuesto ficticio.
-• Ficha, vende, paga cláusulas y alinea a los que crees que brillarán el próximo partido.
-• Sin dinero real: todo es para pique entre amigos.
+DESPUÉS DE JUGAR
+• Resultado, goles y asistencias en un acta sencilla.
+• Votación en un minuto: podio y MVP.
+• Estadísticas de cada jugador, rachas y palmarés de cada temporada.
 
-¿Solo queréis organizar? Desactiva el Fantasy y úsala como gestor de partidos.
+VUESTRA LIGA FANTASY
+• Ficha, vende y paga la cláusula de tus propios compañeros.
+• Haz tu alineación: puntúan por lo que hacen en el partido de verdad.
+• Todo con dinero ficticio. Si no os interesa, se desactiva.
 
-## Seguridad de los datos (formulario de Play)
-| Dato | Se recoge | Se comparte | Finalidad | Opcional |
-|---|---|---|---|---|
-| Correo electrónico | Sí | No | Gestión de cuenta | No |
-| Nombre | Sí | No | Funcionalidad de la app | No |
-| Fotos | Sí | No | Funcionalidad (foto de perfil) | Sí |
-| Fecha de nacimiento (otra info personal) | Sí | No | Funcionalidad | Sí |
-| Interacciones en la app | Sí | No | Funcionalidad, analítica | No |
-| Registros de fallos | Sí | No | Analítica (corregir errores) | No |
-| ID de dispositivo / publicidad | Sí | Sí (AdMob) | Publicidad | No |
-Cifrado en tránsito: Sí. El usuario puede pedir la eliminación de datos: Sí (por correo).
+TORNEOS
+• Liguilla, eliminatorias y divisiones, con calendario, clasificación, sanciones y modo árbitro.
 
-## Pendiente técnico antes de producción
-- Hecho: «Eliminar mi cuenta» en Perfil (RPC eliminar_mi_cuenta) y enlace a la política de privacidad.
+BUSCA PARTIDO
+• Encuentra partidos a los que les falta gente y ligas abiertas en tu ciudad.
+
+Fútbol, baloncesto, voleibol, waterpolo y otros deportes de equipo. En español, catalán, gallego, euskera, inglés, alemán, italiano, neerlandés y francés.
+
+Sin anuncios.
+
+**Categoría:** Deportes · **Correo:** el de contacto · **Web:** www.pachangafantasy.com
+
+## Cuestionarios
+- **Anuncios:** no. **Compras:** no. **Identificador publicitario:** no.
+- **Acceso a la app:** necesita cuenta → dar la cuenta de prueba.
+- **Público objetivo:** 16-17 y 18 o más. No marcar menores de 13.
+- **Clasificación de contenido:** sin violencia, sexo ni drogas. **Los usuarios interactúan: sí. Comparten contenido: sí. Apuestas con dinero real: no. Apuestas simuladas: sí** (la porra, con dinero ficticio y cerrada si hay menores en la liga). Hay que contestar lo que es: puede subir la edad recomendada. Si no interesa, la porra se puede apagar en toda la app antes de enviarla.
+- **Borrar la cuenta:** www.pachangafantasy.com/borrar-cuenta
+
+### Seguridad de los datos
+Cifrado en tránsito: sí. Se puede pedir el borrado: sí. No se comparte ni se vende ningún dato.
+
+| Dato | Para qué | Opcional |
+|---|---|---|
+| Nombre | Funciones de la app, cuenta | No |
+| Correo electrónico | Cuenta | No |
+| Teléfono | Funciones de la app | Sí |
+| Otra información personal (fecha de nacimiento, ciudad) | Funciones de la app | Sí |
+| Fotos (perfil, escudo, facturas) | Funciones de la app | Sí |
+| Información financiera: otra (quién ha pagado y quién debe) | Funciones de la app | No |
+| Actividad en la app y otro contenido del usuario (votos, normas, encuestas) | Funciones de la app | No |
+| Registros de fallos | Análisis | Sí |
+| Identificador de dispositivo (avisos y sesión) | Funciones de la app, seguridad | No |
+
+No se recogen: ubicación, contactos (la persona elegida solo se usa en el móvil; si el administrador la añade, se guarda su nombre) ni calendario (solo se escribe en el móvil).
