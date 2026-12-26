@@ -74,13 +74,14 @@ class Grafica extends StatelessWidget {
               child: LayoutBuilder(builder: (context, c) {
                 // Si casi caben, se aprietan un poco en vez de dejar media columna fuera
                 final justo = datos.length * anchoMinimo * escalaTexto;
-                final ancho = justo <= c.maxWidth * 1.15 ? c.maxWidth : justo;
+                // La línea siempre se ve entera, desde el principio: si no caben todas las cifras, se escriben algunas
+                final ancho = _tipo == _Tipo.linea || justo <= c.maxWidth * 1.15 ? c.maxWidth : justo;
                 return SingleChildScrollView(
                   scrollDirection: Axis.horizontal,
                   reverse: true, // se empieza viendo lo más reciente
                   child: CustomPaint(
                     size: Size(ancho, c.maxHeight),
-                    painter: _PintorDatos(datos, escala, estilo, alto, _tipo, media, dos),
+                    painter: _PintorDatos(datos, escala, estilo, alto, _tipo, media, dos, anchoMinimo * escalaTexto),
                   ),
                 );
               }),
@@ -164,7 +165,7 @@ class _PintorEje extends CustomPainter {
 }
 
 class _PintorDatos extends CustomPainter {
-  _PintorDatos(this.datos, this.escala, this.estilo, this.alto, this.tipo, this.media, this.dos);
+  _PintorDatos(this.datos, this.escala, this.estilo, this.alto, this.tipo, this.media, this.dos, this.anchoCifra);
   final List<DatoGrafica> datos;
   final _Escala escala;
   final _Estilo estilo;
@@ -172,6 +173,7 @@ class _PintorDatos extends CustomPainter {
   final _Tipo tipo;
   final double? media;
   final bool dos;
+  final double anchoCifra;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -236,16 +238,21 @@ class _PintorDatos extends CustomPainter {
             ..strokeJoin = StrokeJoin.round
             ..strokeCap = StrokeCap.round);
       for (final (i, p) in puntos.indexed) {
-        canvas.drawCircle(p, i == puntos.length - 1 ? 5 : 3.5, Paint()..color = estilo.color);
+        canvas.drawCircle(p, i == puntos.length - 1 ? 5 : (hueco < 14 ? 2 : 3.5), Paint()..color = estilo.color);
       }
     }
 
     // Debajo: la cifra, la segunda cifra y la fecha
+    final ultimo = datos.length - 1;
+    final cada = tipo == _Tipo.linea ? math.max(1, (anchoCifra / hueco).ceil()) : 1;
+    // Siempre la última y la primera; entre medias, las que quepan sin pisarse
+    bool seEscribe(int i) => i == 0 || ((ultimo - i) % cada == 0 && i * hueco >= anchoCifra * 0.95);
     for (final (i, d) in datos.indexed) {
+      if (tipo == _Tipo.linea && !seEscribe(i)) continue;
       var arriba = _arriba + alto + 6 * estilo.escala;
       void linea(String s, TextStyle e, double salto) {
         final t = _texto(s, e);
-        t.paint(canvas, Offset(cx(i) - t.width / 2, arriba));
+        t.paint(canvas, Offset((cx(i) - t.width / 2).clamp(0.0, math.max(0.0, size.width - t.width)), arriba));
         arriba += salto * estilo.escala;
       }
 
