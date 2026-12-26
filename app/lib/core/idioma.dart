@@ -3082,6 +3082,8 @@ const _textos = <String, List<String>>{
   'Ver mi ficha completa': ['Veure la meva fitxa completa', 'Ver a miña ficha completa', 'Ikusi nire fitxa osoa', 'See my full stats', 'Mein volles Profil ansehen', 'Vedi la mia scheda completa', 'Bekijk mijn volledige profiel', 'Voir ma fiche complète'],
   '{n} asistencia': ['{n} assistència', '{n} asistencia', 'Asistentzia {n}', '{n} assist', '{n} Vorlage', '{n} assist', '{n} assist', '{n} passe décisive'],
   '{n} asistencias': ['{n} assistències', '{n} asistencias', '{n} asistentzia', '{n} assists', '{n} Vorlagen', '{n} assist', '{n} assists', '{n} passes décisives'],
+  'Valor Fantasy': ['Valor Fantasy', 'Valor Fantasy', 'Fantasy balioa', 'Fantasy value', 'Fantasy-Wert', 'Valore Fantasy', 'Fantasy-waarde', 'Valeur Fantasy'],
+  '{v} desde el inicio de la liga': ['{v} des de l\'inici de la lliga', '{v} desde o inicio da liga', '{v} ligaren hasieratik', '{v} since the league started', '{v} seit Beginn der Liga', '{v} dall\'inizio della lega', '{v} sinds de start van de competitie', '{v} depuis le début de la ligue'],
   'Bloquear': ['Bloqueja', 'Bloquear', 'Blokeatu', 'Block', 'Blockieren', 'Blocca', 'Blokkeren', 'Bloquer'],
   'Bloquear a {n}': ['Bloquejar {n}', 'Bloquear a {n}', '{n} blokeatu', 'Block {n}', '{n} blockieren', 'Blocca {n}', '{n} blokkeren', 'Bloquer {n}'],
   'Boya': ['Boia', 'Boia', 'Boia', 'Centre forward', 'Center', 'Centroboa', 'Midvoor', 'Pointe'],

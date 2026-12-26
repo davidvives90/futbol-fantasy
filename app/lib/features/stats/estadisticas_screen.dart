@@ -4,6 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/avatar.dart';
+import '../../core/graficas.dart';
+import '../../data/models_fantasy.dart';
+import '../fantasy/fantasy_providers.dart';
+import '../fantasy/widgets_fantasy.dart' show GraficoPrecios;
 import '../../core/idioma.dart';
 import '../../core/theme.dart';
 import '../../core/utils.dart';
@@ -67,7 +71,7 @@ class _EstadisticasScreenState extends ConsumerState<EstadisticasScreen> {
             else if (_liga)
               TablaLiga(datos: d, mi: mi)
             else
-              PanelJugador(datos: d, miembroId: mi.yo.id, fantasy: mi.liga.fantasyActivo, esYo: true),
+              PanelJugador(datos: d, miembroId: mi.yo.id, fantasy: mi.liga.fantasyActivo, esYo: true, ligaId: mi.liga.id),
           ]),
         ),
       ),
@@ -111,7 +115,7 @@ String _num(double? v, {int dec = 1}) => v == null ? '–' : v.toStringAsFixed(d
 /// Los números de un jugador: 4 grandes, el detalle, gráficas y todos sus partidos.
 class PanelJugador extends ConsumerWidget {
   const PanelJugador(
-      {super.key, required this.datos, required this.miembroId, required this.fantasy, this.esYo = false, this.compacto = false, this.masNumeros});
+      {super.key, required this.datos, required this.miembroId, required this.fantasy, this.esYo = false, this.compacto = false, this.masNumeros, this.ligaId});
   final DatosEstadisticas datos;
   final String miembroId;
   final bool fantasy, esYo;
@@ -121,6 +125,9 @@ class PanelJugador extends ConsumerWidget {
   /// En la ficha: solo los números principales; el resto (y estos) se abren con «Ver todos sus números».
   final List<(IconData, String, String)>? masNumeros;
 
+  /// Con ella sale la gráfica del valor Fantasy (la ficha del mercado ya tiene la suya).
+  final String? ligaId;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final n = ref.watch(periodoProvider);
@@ -128,11 +135,14 @@ class PanelJugador extends ConsumerWidget {
     final t = Theme.of(context).textTheme;
     final cs = Theme.of(context).colorScheme;
     if (r.jugados == 0) {
-      return Padding(
-        padding: const EdgeInsets.all(24),
-        child: Vacio(esYo ? 'No has jugado ningún partido en este periodo.' : 'No ha jugado ningún partido en este periodo.',
-            icono: Icons.event_busy_outlined),
-      );
+      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Padding(
+          padding: const EdgeInsets.all(24),
+          child: Vacio(esYo ? 'No has jugado ningún partido en este periodo.' : 'No ha jugado ningún partido en este periodo.',
+              icono: Icons.event_busy_outlined),
+        ),
+        if (fantasy && ligaId != null) _ValorFantasy(ligaId: ligaId!, miembroId: miembroId),
+      ]);
     }
     // 0101: palabras y jugadas de su deporte («Puntos» en vez de «Goles»)
     final futbol = datos.deporte == 'futbol';
@@ -171,6 +181,7 @@ class PanelJugador extends ConsumerWidget {
 
     // Para las gráficas, del más antiguo al más reciente (solo partidos de la app)
     final cronologico = r.filas.reversed.toList();
+    final fechas = {for (final p in datos.partidos) p.id: p.fecha};
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       // 4 números grandes
       Container(
@@ -235,24 +246,21 @@ class PanelJugador extends ConsumerWidget {
           child: Text(trf('Incluye {n} partidos de antes de usar la app.', {'n': r.importado!.partidos}),
               style: t.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
         ),
-      if (cronologico.length >= 2) ...[
+      if (cronologico.isNotEmpty) ...[
         _Titulo(futbol ? tr('Goles y asistencias por partido') : trf('{u} y asistencias por partido', {'u': uni})),
         Card(
           margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(12, 16, 12, 12),
+            padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
             child: Column(children: [
-              SizedBox(
-                height: 140,
-                child: CustomPaint(
-                  size: Size.infinite,
-                  painter: _Barras(
-                    [for (final f in cronologico) (f.goles.toDouble(), f.asistencias.toDouble())],
-                    cs.primary,
-                    cs.primary.withValues(alpha: 0.35),
-                    cs.outlineVariant,
-                  ),
-                ),
+              Grafica.barras(
+                [
+                  for (final f in cronologico)
+                    DatoGrafica(f.goles.toDouble(),
+                        segundo: f.asistencias.toDouble(), texto: '${f.goles}', texto2: '${f.asistencias}', pie: _diaMes(fechas[f.partidoId])),
+                ],
+                eje: (v) => '${v.round()}',
+                descripcion: '$uni, ${tr('Asistencias')}',
               ),
               const SizedBox(height: 8),
               Row(mainAxisAlignment: MainAxisAlignment.center, children: [
@@ -268,18 +276,21 @@ class PanelJugador extends ConsumerWidget {
           Card(
             margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(12, 16, 12, 12),
-              child: SizedBox(
-                height: 120,
-                child: CustomPaint(
-                  size: Size.infinite,
-                  painter: PintorLinea([for (final f in cronologico) f.puntos], cs.primary, cs.outlineVariant),
+              padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                Text(trf('media {n}', {'n': _num(r.mediaFantasy)}), style: t.labelMedium?.copyWith(color: cs.onSurfaceVariant)),
+                Grafica.barras(
+                  [for (final f in cronologico) DatoGrafica(f.puntos, texto: _puntos(f.puntos), pie: _diaMes(fechas[f.partidoId]))],
+                  media: r.mediaFantasy,
+                  eje: (v) => '${v.round()}',
+                  descripcion: tr('Puntos Fantasy por partido'),
                 ),
-              ),
+              ]),
             ),
           ),
         ],
       ],
+      if (fantasy && ligaId != null) _ValorFantasy(ligaId: ligaId!, miembroId: miembroId),
       if (!compacto) PartidosJugador(datos: datos, miembroId: miembroId, fantasy: fantasy, esYo: esYo),
     ]);
   }
@@ -382,73 +393,44 @@ class _Resultado extends StatelessWidget {
   }
 }
 
-/// Barras apiladas (goles abajo, asistencias encima), una por partido.
-class _Barras extends CustomPainter {
-  _Barras(this.valores, this.c1, this.c2, this.eje);
-  final List<(double, double)> valores;
-  final Color c1, c2, eje;
+String _diaMes(DateTime? d) => d == null ? '' : '${d.day}/${d.month}';
+
+/// 17 · 8,5 (sin «,0»).
+String _puntos(double v) => v == v.roundToDouble() ? '${v.round()}' : _num(v);
+
+/// Lo que ha valido en el Fantasy desde el inicio de la liga. Siempre entera: no depende del periodo elegido.
+class _ValorFantasy extends ConsumerWidget {
+  const _ValorFantasy({required this.ligaId, required this.miembroId});
+  final String ligaId, miembroId;
 
   @override
-  void paint(Canvas canvas, Size size) {
-    if (valores.isEmpty) return;
-    final maximo = valores.map((v) => v.$1 + v.$2).fold<double>(1, (a, b) => b > a ? b : a);
-    final ancho = size.width / valores.length;
-    final barra = (ancho * 0.6).clamp(3.0, 22.0);
-    canvas.drawLine(Offset(0, size.height), Offset(size.width, size.height), Paint()..color = eje);
-    for (var i = 0; i < valores.length; i++) {
-      final x = ancho * i + (ancho - barra) / 2;
-      final hG = size.height * valores[i].$1 / maximo;
-      final hA = size.height * valores[i].$2 / maximo;
-      final r = Radius.circular(barra / 3);
-      if (hG > 0) {
-        canvas.drawRRect(RRect.fromRectAndCorners(Rect.fromLTWH(x, size.height - hG, barra, hG),
-            topLeft: hA > 0 ? Radius.zero : r, topRight: hA > 0 ? Radius.zero : r), Paint()..color = c1);
-      }
-      if (hA > 0) {
-        canvas.drawRRect(RRect.fromRectAndCorners(Rect.fromLTWH(x, size.height - hG - hA, barra, hA), topLeft: r, topRight: r),
-            Paint()..color = c2);
-      }
-    }
+  Widget build(BuildContext context, WidgetRef ref) {
+    final h = ref.watch(historialPreciosProvider((ligaId: ligaId, miembroId: miembroId))).valueOrNull ?? const <PuntoPrecio>[];
+    if (h.isEmpty) return const SizedBox.shrink();
+    final t = Theme.of(context).textTheme;
+    final cs = Theme.of(context).colorScheme;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      _Titulo(tr('Valor Fantasy')),
+      Card(
+        margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
+              child: Wrap(spacing: 10, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                Text(millones(h.last.precio), style: t.titleLarge?.copyWith(fontWeight: FontWeight.w800, color: cs.primary)),
+                if (h.length > 1)
+                  Text(trf('{v} desde el inicio de la liga', {'v': variacionM(h.last.precio - h.first.precio)}),
+                      style: t.labelMedium?.copyWith(color: cs.onSurfaceVariant)),
+              ]),
+            ),
+            GraficoPrecios(puntos: h, alto: 130),
+          ]),
+        ),
+      ),
+    ]);
   }
-
-  @override
-  bool shouldRepaint(covariant _Barras old) => old.valores != valores;
-}
-
-/// Línea de puntos por partido, con la media en discontinuo.
-class PintorLinea extends CustomPainter {
-  PintorLinea(this.valores, this.color, this.eje);
-  final List<double> valores;
-  final Color color, eje;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    if (valores.length < 2) return;
-    final minimo = valores.fold<double>(0, (a, b) => b < a ? b : a);
-    final maximo = valores.fold<double>(1, (a, b) => b > a ? b : a);
-    final rango = (maximo - minimo) == 0 ? 1 : maximo - minimo;
-    Offset punto(int i) => Offset(size.width * i / (valores.length - 1), size.height - size.height * (valores[i] - minimo) / rango);
-    final media = valores.reduce((a, b) => a + b) / valores.length;
-    final ym = size.height - size.height * (media - minimo) / rango;
-    for (var x = 0.0; x < size.width; x += 8) {
-      canvas.drawLine(Offset(x, ym), Offset(x + 4, ym), Paint()..color = eje..strokeWidth = 1);
-    }
-    final camino = Path()..moveTo(punto(0).dx, punto(0).dy);
-    for (var i = 1; i < valores.length; i++) {
-      camino.lineTo(punto(i).dx, punto(i).dy);
-    }
-    canvas.drawPath(camino, Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.5
-      ..strokeJoin = StrokeJoin.round);
-    for (var i = 0; i < valores.length; i++) {
-      canvas.drawCircle(punto(i), 3, Paint()..color = color);
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant PintorLinea old) => old.valores != valores;
 }
 
 /// Toda la liga: tabla de la A a la Z, sin puestos. Se puede ordenar tocando una columna.

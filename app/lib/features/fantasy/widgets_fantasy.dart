@@ -1,10 +1,9 @@
 export '../../core/avatar.dart';
 
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 
 import '../../core/avatar.dart';
+import '../../core/graficas.dart';
 import '../../core/idioma.dart';
 import '../../core/theme.dart';
 import '../../data/models.dart';
@@ -101,7 +100,7 @@ class BarraAtributo extends StatelessWidget {
       );
 }
 
-/// Gráfico de línea sencillo del historial de precios (sin dependencias).
+/// Evolución del precio, en azul: el valor a la izquierda y, debajo de cada cambio, el precio y la fecha.
 class GraficoPrecios extends StatelessWidget {
   const GraficoPrecios({super.key, required this.puntos, this.alto = 160});
   final List<PuntoPrecio> puntos;
@@ -115,99 +114,16 @@ class GraficoPrecios extends StatelessWidget {
         child: Center(child: Text(puntos.isEmpty ? tr('Sin historial todavía') : trf('Precio inicial {a}', {'a': millones(puntos.first.precio)}))),
       );
     }
-    final cs = Theme.of(context).colorScheme;
-    return SizedBox(
-      height: alto,
-      child: CustomPaint(
-        painter: _LineaPainter(
-          valores: [for (final p in puntos) p.precio],
-          linea: cs.primary,
-          rejilla: cs.outlineVariant,
-          texto: cs.onSurfaceVariant,
-        ),
-        size: Size.infinite,
-      ),
+    return Grafica.linea(
+      [
+        for (final p in puntos)
+          DatoGrafica(p.precio, texto: decimal(p.precio, 1), pie: '${p.fecha.toLocal().day}/${p.fecha.toLocal().month}'),
+      ],
+      alto: alto,
+      eje: (v) => '${v.round()} M',
+      descripcion: tr('Evolución del valor'),
     );
   }
-}
-
-class _LineaPainter extends CustomPainter {
-  _LineaPainter({required this.valores, required this.linea, required this.rejilla, required this.texto});
-  final List<double> valores;
-  final Color linea, rejilla, texto;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    const izq = 48.0, abajo = 8.0, arriba = 8.0;
-    final w = size.width - izq - 8, h = size.height - abajo - arriba;
-    var lo = valores.reduce(math.min), hi = valores.reduce(math.max);
-    if (hi - lo < 0.5) {
-      lo -= 0.25;
-      hi += 0.25;
-    }
-    double y(double v) => arriba + h - (v - lo) / (hi - lo) * h;
-    double x(int i) => izq + w * i / (valores.length - 1);
-
-    final pRejilla = Paint()
-      ..color = rejilla
-      ..strokeWidth = 1;
-    for (final v in [lo, (lo + hi) / 2, hi]) {
-      canvas.drawLine(Offset(izq, y(v)), Offset(izq + w, y(v)), pRejilla);
-      final tp = TextPainter(
-        text: TextSpan(text: millones(v), style: TextStyle(fontSize: 10, color: texto)),
-        textDirection: TextDirection.ltr,
-      )..layout();
-      tp.paint(canvas, Offset(0, y(v) - tp.height / 2));
-    }
-
-    // Verde si ha subido desde el inicio, ámbar si ha bajado; con relleno degradado bajo la línea
-    final color = valores.last > valores.first
-        ? const Color(0xFF2E7D32)
-        : (valores.last < valores.first ? const Color(0xFFB7791F) : linea);
-    final path = Path()..moveTo(x(0), y(valores.first));
-    for (var i = 1; i < valores.length; i++) {
-      path.lineTo(x(i), y(valores[i]));
-    }
-    final area = Path.from(path)
-      ..lineTo(x(valores.length - 1), arriba + h)
-      ..lineTo(x(0), arriba + h)
-      ..close();
-    canvas.drawPath(
-      area,
-      Paint()
-        ..shader = LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [color.withValues(alpha: 0.28), color.withValues(alpha: 0.02)],
-        ).createShader(Rect.fromLTWH(izq, arriba, w, h)),
-    );
-    // Cada tramo en verde si sube y en ámbar si baja (gris si se queda igual)
-    Color tramo(int i) => valores[i] > valores[i - 1]
-        ? const Color(0xFF2E7D32)
-        : (valores[i] < valores[i - 1] ? const Color(0xFFB7791F) : rejilla);
-    for (var i = 1; i < valores.length; i++) {
-      canvas.drawLine(
-        Offset(x(i - 1), y(valores[i - 1])),
-        Offset(x(i), y(valores[i])),
-        Paint()
-          ..color = tramo(i)
-          ..strokeWidth = 2.5
-          ..strokeCap = StrokeCap.round,
-      );
-    }
-    for (var i = 0; i < valores.length; i++) {
-      canvas.drawCircle(Offset(x(i), y(valores[i])), i == valores.length - 1 ? 5 : 2.5,
-          Paint()..color = i == 0 ? color : tramo(i));
-    }
-    final tp = TextPainter(
-      text: TextSpan(text: millones(valores.last), style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: color)),
-      textDirection: TextDirection.ltr,
-    )..layout();
-    tp.paint(canvas, Offset(math.min(x(valores.length - 1) - tp.width / 2, size.width - tp.width), math.max(0, y(valores.last) - tp.height - 6)));
-  }
-
-  @override
-  bool shouldRepaint(covariant _LineaPainter old) => old.valores != valores || old.linea != linea;
 }
 
 /// Insignia del rol en la alineación (POR/DEF/MED/DEL).

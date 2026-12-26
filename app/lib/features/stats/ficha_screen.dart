@@ -160,6 +160,7 @@ class FichaScreen extends ConsumerWidget {
               esYo: esYo,
               compacto: true,
               masNumeros: _numerosExtra(extra, filaSel),
+              ligaId: ligaVer,
             ),
           ],
         ),

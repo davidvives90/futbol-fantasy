@@ -15,7 +15,7 @@ import 'tarjetas_jugador.dart';
 import '../../core/avatar.dart';
 import '../../data/repos/fantasy_repo.dart';
 import '../../core/supabase.dart';
-import '../stats/estadisticas_screen.dart' show PintorLinea;
+import '../../core/graficas.dart';
 import '../../core/info.dart';
 import '../../core/guias.dart';
 import '../../core/deportes.dart';
@@ -165,7 +165,7 @@ final _ultimaJornadaProvider = FutureProvider.autoDispose.family<PuntosManager?,
     (ref, k) => FantasyRepo.ultimaJornada(k.ligaId, k.miembroId));
 
 /// Mis puntos de mánager en cada jornada (las 15 últimas, de la más antigua a la más reciente).
-final _misJornadasProvider = FutureProvider.autoDispose.family<List<double>, LigaMiembro>((ref, k) async {
+final _misJornadasProvider = FutureProvider.autoDispose.family<List<({double puntos, DateTime fecha})>, LigaMiembro>((ref, k) async {
   final rows = await sb
       .from('v_jornada_managers')
       .select('puntos, fecha_hora')
@@ -173,7 +173,10 @@ final _misJornadasProvider = FutureProvider.autoDispose.family<List<double>, Lig
       .eq('manager_id', k.miembroId)
       .order('fecha_hora', ascending: false)
       .limit(15);
-  return [for (final r in (rows as List).reversed) toDouble((r as Map)['puntos']) ?? 0];
+  return [
+    for (final r in (rows as List).reversed)
+      (puntos: toDouble((r as Map)['puntos']) ?? 0, fecha: DateTime.parse(r['fecha_hora'] as String).toLocal()),
+  ];
 });
 
 class _Cabecera extends StatelessWidget {
@@ -231,10 +234,9 @@ class _MisJornadas extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final v = ref.watch(_misJornadasProvider(k)).valueOrNull ?? const <double>[];
+    final v = ref.watch(_misJornadasProvider(k)).valueOrNull ?? const <({double puntos, DateTime fecha})>[];
     if (v.length < 2) return const SizedBox(height: 8);
-    final cs = Theme.of(context).colorScheme;
-    final media = v.reduce((a, b) => a + b) / v.length;
+    final media = v.fold<double>(0, (a, b) => a + b.puntos) / v.length;
     return Card(
       margin: const EdgeInsets.only(top: 12),
       child: Padding(
@@ -245,9 +247,17 @@ class _MisJornadas extends ConsumerWidget {
             Text(trf('media {n}', {'n': decimal(media, 1)}), style: Theme.of(context).textTheme.labelMedium),
           ]),
           const SizedBox(height: 12),
-          SizedBox(
-            height: 90,
-            child: CustomPaint(size: Size.infinite, painter: PintorLinea(v, cs.primary, cs.outlineVariant)),
+          Grafica.barras(
+            [
+              for (final x in v)
+                DatoGrafica(x.puntos,
+                    texto: x.puntos == x.puntos.roundToDouble() ? '${x.puntos.round()}' : decimal(x.puntos, 1),
+                    pie: '${x.fecha.day}/${x.fecha.month}'),
+            ],
+            alto: 110,
+            media: media,
+            eje: (n) => '${n.round()}',
+            descripcion: tr('Mis puntos por jornada'),
           ),
         ]),
       ),
