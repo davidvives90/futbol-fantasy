@@ -93,14 +93,18 @@ class GrupoReglas extends ConsumerWidget {
                 ]),
               const SizedBox(height: 16),
               FilledButton(onPressed: () => Navigator.pop(ctx, 'guardar'), child: const Tx('Guardar cambio')),
-              if (r.tipo != 'numero')
+              if (r.tipo != 'numero') ...[
+                const SizedBox(height: 12),
                 OutlinedButton.icon(
                   onPressed: () => Navigator.pop(ctx, 'votar'),
                   icon: const Icon(Icons.how_to_vote_outlined),
                   label: const Tx('Mejor, que vote la liga'),
                 ),
-              if (r.personalizada)
+              ],
+              if (r.personalizada) ...[
+                const SizedBox(height: 8),
                 TextButton(onPressed: () => Navigator.pop(ctx, 'estandar'), child: const Tx('Volver al valor estándar')),
+              ],
             ]),
           ),
         ),

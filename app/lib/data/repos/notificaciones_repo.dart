@@ -26,7 +26,9 @@ class NotificacionesRepo {
     if (uid == null) return Stream.value(const []);
     return datoVivo(
       cargar: () async {
-        final rows = await sb.from('notificaciones').select().eq('perfil_id', uid).order('creado_en', ascending: false).limit(60);
+        final rows = await sb.from('notificaciones').select().eq('perfil_id', uid)
+            // El resumen del día repite avisos que ya están en la lista
+            .neq('tipo', 'resumen_diario').order('creado_en', ascending: false).limit(60);
         return [for (final r in rows) Notificacion.fromMap(r)];
       },
       tabla: 'notificaciones',

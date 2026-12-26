@@ -15,6 +15,7 @@ import '../../core/avatar.dart';
 import '../../data/models.dart';
 import '../../data/repos/fantasy_repo.dart';
 import '../../data/providers.dart';
+import 'agenda.dart' show TiempoCorto;
 import '../../data/repos/partidos_repo.dart';
 import '../equipos/equipos_tab.dart';
 import '../post_partido/post_partido_tab.dart';
@@ -36,7 +37,7 @@ class PartidoDetalleScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final mi = ref.watch(ligaActualProvider);
+    final mi = ref.watch(ligaDePartidoProvider(partidoId));
     final partido = ref.watch(partidoProvider(partidoId));
 
     // 0062: todo lo del partido se actualiza solo en todos los móviles
@@ -47,19 +48,10 @@ class PartidoDetalleScreen extends ConsumerWidget {
         if (p == null) {
           return Scaffold(appBar: AppBar(), body: const Vacio('Partido no encontrado'));
         }
-        // 0096: abierto desde un aviso, el partido puede ser de otra liga (o las ligas aún no han cargado al
-        // arrancar la app): se cambia a su liga antes de pintar; si no, los nombres de la convocatoria no salen.
-        if (mi == null || mi.liga.id != p.ligaId) {
+        // Al arrancar la app desde un aviso, las ligas pueden no haber cargado aún
+        if (mi == null) {
           final ligas = ref.watch(misLigasProvider);
-          final suya = ligas.valueOrNull?.any((l) => l.liga.id == p.ligaId) ?? false;
-          if (suya) {
-            WidgetsBinding.instance.addPostFrameCallback((_) {
-              if (!context.mounted) return;
-              final c = ProviderScope.containerOf(context, listen: false);
-              if (c.read(ligaActivaIdProvider) != p.ligaId) c.read(ligaActivaIdProvider.notifier).elegir(p.ligaId);
-            });
-          }
-          if (suya || (ligas.isLoading && !ligas.hasValue)) {
+          if (ligas.isLoading && !ligas.hasValue) {
             return Scaffold(appBar: AppBar(), body: const Cargando());
           }
           return Scaffold(appBar: AppBar(), body: const Vacio('Partido no encontrado'));
@@ -70,12 +62,14 @@ class PartidoDetalleScreen extends ConsumerWidget {
             const [EstadoPartido.equipos_hechos, EstadoPartido.jugado, EstadoPartido.post_partido,
                     EstadoPartido.en_revision, EstadoPartido.cerrado].contains(e);
 
-        return Scaffold(
+        return _ElegirLigaAlAbrir(ligaId: p.ligaId, child: Scaffold(
           appBar: AppBar(
             title: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               FittedBox(fit: BoxFit.scaleDown, child: Text(fechaCorta(p.fechaHora), maxLines: 1)),
               // La hora aquí y la fecha arriba: juntas se cortaban. El estado ya se ve en las fases.
-              Text(
+              Row(mainAxisSize: MainAxisSize.min, children: [
+                Flexible(
+                  child: Text(
                   [
                     fechaHora(p.fechaHora).split(' · ').last,
                     if (e == EstadoPartido.cancelado) p.estado.etiqueta,
@@ -85,6 +79,11 @@ class PartidoDetalleScreen extends ConsumerWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: Theme.of(context).textTheme.bodySmall),
+                ),
+                // El tiempo, resumido, junto a la hora
+                if (e.antesDeJugar || e == EstadoPartido.equipos_hechos)
+                  TiempoCorto(ligaId: p.ligaId, fecha: p.fechaHora.toLocal()),
+              ]),
             ]),
             actions: [
               // 3: la gestión del partido, en un único botón solo para el admin
@@ -104,6 +103,32 @@ class PartidoDetalleScreen extends ConsumerWidget {
       },
     ));
   }
+}
+
+/// Al abrir un partido (p. ej. desde un aviso), su liga pasa a ser la elegida en la app. Solo una vez: antes se
+/// repetía siempre y, con un partido abierto por detrás, deshacía cada cambio de liga en las demás pestañas.
+class _ElegirLigaAlAbrir extends ConsumerStatefulWidget {
+  const _ElegirLigaAlAbrir({required this.ligaId, required this.child});
+  final String ligaId;
+  final Widget child;
+
+  @override
+  ConsumerState<_ElegirLigaAlAbrir> createState() => _ElegirLigaAlAbrirState();
+}
+
+class _ElegirLigaAlAbrirState extends ConsumerState<_ElegirLigaAlAbrir> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && ref.read(ligaActivaIdProvider) != widget.ligaId) {
+        ref.read(ligaActivaIdProvider.notifier).elegir(widget.ligaId);
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }
 
 /// 1: el partido como una línea de tiempo: Convocatoria → Equipos → Partido → Resultado.
@@ -412,7 +437,7 @@ Future<void> mostrarGestionPartido(BuildContext context, Partido partido) async 
           case 'aviso':
             await enviarAvisoAdmin(context, ligaId: partido.ligaId, partidoId: partido.id);
           case 'coste':
-            final liga = container.read(ligaActualProvider)?.liga;
+            final liga = container.read(misLigasProvider).valueOrNull?.where((l) => l.liga.id == partido.ligaId).firstOrNull?.liga;
             if (liga != null) await editarCostePartido(context, partido, liga);
           case 'hora':
             await ejecutar(context, () => PartidosRepo.cambiarHora(partido.id, partido.fechaHora),
@@ -538,10 +563,8 @@ class _SiguientePaso extends ConsumerWidget {
     final (IconData icono, String texto, String boton, Future<void> Function() accion)? paso = switch (e) {
       EstadoPartido.abierto || EstadoPartido.completo => (
           Icons.groups_2_outlined,
-          e == EstadoPartido.completo
-              ? 'Lista completa: tienes una propuesta de equipos equilibrados lista para confirmar'
-              : 'Cuando esté la lista, haz los equipos',
-          e == EstadoPartido.completo ? 'Ver propuesta' : 'Equipos',
+          'Haz los equipos',
+          e == EstadoPartido.completo ? 'Ver propuesta' : 'Empezar',
           () async => irA(FasePartido.equipos),
         ),
       EstadoPartido.equipos_hechos when yaEmpezo => (

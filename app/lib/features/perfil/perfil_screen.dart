@@ -20,6 +20,7 @@ import '../../data/models.dart';
 import '../../data/providers.dart';
 import '../../data/repos/ligas_repo.dart';
 import '../master/master_screen.dart';
+import '../stats/ficha_screen.dart' show rendimientoPerfilProvider;
 import '../shell/home_shell.dart';
 import '../../core/cache.dart';
 import 'avisos_prefs_screen.dart';
@@ -64,7 +65,11 @@ class PerfilCuerpo extends ConsumerWidget {
 
     final t = Theme.of(context).textTheme;
     final cs = Theme.of(context).colorScheme;
-    final resumen = ref.watch(resumenFantasyProvider(mi.liga.id)).valueOrNull?[mi.yo.id];
+    // La carta es de todas mis ligas; dentro de la ficha se elige una
+    final total = Map<String, dynamic>.from((ref.watch(rendimientoPerfilProvider(mi.yo.id)).valueOrNull?['total'] as Map?) ?? const {});
+    final resumen = total.isEmpty
+        ? null
+        : ResumenFantasy.fromMap({...total, 'media': total['puntos_media'], 'nota': total['nota_media']});
     final ventajas = ref.watch(ventajasProvider).valueOrNull ?? const Ventajas();
     Widget seccion(String texto) => Padding(
           padding: const EdgeInsets.fromLTRB(16, 24, 16, 6),
@@ -73,7 +78,7 @@ class PerfilCuerpo extends ConsumerWidget {
         );
 
     return ListView(children: [
-        // Mi carta de jugador en la liga activa
+        // Mi carta de jugador, con la suma de todas mis ligas
         if (conEditar)
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
@@ -84,13 +89,13 @@ class PerfilCuerpo extends ConsumerWidget {
           ),
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-          child: CartaJugador(miembro: mi.yo, resumen: resumen),
+          child: CartaJugador(miembro: mi.yo, resumen: resumen, general: true),
         ),
         Center(
           child: TextButton.icon(
-            onPressed: () => context.push('/ficha/${mi.yo.id}'),
+            onPressed: () => context.push('/ficha/${mi.yo.id}?todas=1'),
             icon: const Icon(Icons.insights_outlined, size: 18),
-            label: Text(trf('Ver mi ficha completa en {liga}', {'liga': mi.liga.nombre})),
+            label: Tx(ligas.length > 1 ? 'Ver mis números, liga por liga' : 'Ver mi ficha completa'),
           ),
         ),
 

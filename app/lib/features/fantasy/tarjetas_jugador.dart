@@ -256,10 +256,13 @@ NivelCarta nivelCarta(ResumenFantasy? r) {
 /// Carta del jugador (cabecera de su ficha): foto, nombre, media en grande, rango, posición, valor y números clave.
 /// 0070: su color cambia con el nivel (bronce, plata, oro, MVP) y dice qué falta para el siguiente.
 class CartaJugador extends StatelessWidget {
-  const CartaJugador({super.key, required this.miembro, this.precio, this.variacion, this.resumen, this.valoracion});
+  const CartaJugador({super.key, required this.miembro, this.precio, this.variacion, this.resumen, this.valoracion, this.general = false});
   final Miembro? miembro;
   final double? precio, variacion;
   final ResumenFantasy? resumen;
+
+  /// Mi perfil: suma de todas las ligas, sin «Fijo / Reserva» (eso cambia de una liga a otra).
+  final bool general;
 
   /// Valoración 0–100 del mercado.
   final double? valoracion;
@@ -291,14 +294,14 @@ class CartaJugador extends StatelessWidget {
                 style: const TextStyle(color: blanco, fontSize: 44, fontWeight: FontWeight.w900, height: 1)),
             Text(tr('pts/partido'), style: TextStyle(color: blanco.withValues(alpha: 0.85), fontSize: 11)),
             const SizedBox(height: 8),
-            if (miembro != null)
+            if (miembro != null && !general)
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(color: blanco.withValues(alpha: 0.18), borderRadius: BorderRadius.circular(6)),
                 child: Text(tr(miembro!.rango.etiqueta).toUpperCase(),
                     style: const TextStyle(color: blanco, fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 0.6)),
               ),
-            const SizedBox(height: 6),
+            if (!general) const SizedBox(height: 6),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
               decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.25), borderRadius: BorderRadius.circular(6)),

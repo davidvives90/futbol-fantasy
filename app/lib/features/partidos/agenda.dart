@@ -836,46 +836,76 @@ class TiempoCita extends StatelessWidget {
   Widget build(BuildContext context) => TiempoPartido(ligaId: cita.ligaId, partidoId: cita.partidoId, fecha: cita.fecha);
 }
 
-/// El tiempo a la hora del partido. Usa la ubicación del campo y, si no la hay, el centro de la ciudad de la liga.
+/// La previsión a la hora del partido: con la ubicación del campo y, si no la hay, el centro de la ciudad de la liga.
+Tiempo? _tiempoDe(WidgetRef ref, String ligaId, DateTime fecha) {
+  final liga = ref.watch(misLigasProvider).valueOrNull?.where((l) => l.liga.id == ligaId).firstOrNull?.liga;
+  if (liga == null) return null;
+  var lat = liga.campoLat, lon = liga.campoLon;
+  if (lat == null || lon == null) {
+    final ciudad = liga.ciudad?.trim() ?? '';
+    if (ciudad.isEmpty) return null;
+    final c = ref.watch(coordsCiudadProvider(ciudad)).valueOrNull;
+    if (c == null) return null;
+    lat = c.lat;
+    lon = c.lon;
+  }
+  return ref.watch(tiempoProvider((lat: lat, lon: lon, fecha: fecha))).valueOrNull;
+}
+
+/// El tiempo en una línea junto a la hora del partido: icono, grados y, si puede llover, la probabilidad.
+class TiempoCorto extends ConsumerWidget {
+  const TiempoCorto({super.key, required this.ligaId, required this.fecha});
+  final String ligaId;
+  final DateTime fecha;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final x = _tiempoDe(ref, ligaId, fecha);
+    if (x == null) return const SizedBox.shrink();
+    final t = Theme.of(context).textTheme;
+    final color = x.puedeLlover ? AppColores.of(context).aviso : Theme.of(context).colorScheme.onSurfaceVariant;
+    return Semantics(
+      label: '${x.temperatura.round()}° · ${x.texto}',
+      excludeSemantics: true,
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        const SizedBox(width: 8),
+        Icon(x.icono, size: 16, color: color),
+        const SizedBox(width: 3),
+        Text('${x.temperatura.round()}°${x.probLluvia >= 20 ? ' · ${x.probLluvia} %' : ''}', style: t.bodySmall?.copyWith(color: color)),
+      ]),
+    );
+  }
+}
+
+/// El tiempo a la hora del partido y, si puede llover, la votación «¿Se juega?».
 class TiempoPartido extends ConsumerWidget {
-  const TiempoPartido({super.key, required this.ligaId, required this.partidoId, required this.fecha, this.grande = false});
+  const TiempoPartido({super.key, required this.ligaId, required this.partidoId, required this.fecha, this.soloVoto = false});
   final String ligaId, partidoId;
   final DateTime fecha;
 
-  /// En la convocatoria se ve más grande que en la tarjeta de la agenda
-  final bool grande;
+  /// En el partido el tiempo ya sale arriba: aquí, solo la votación.
+  final bool soloVoto;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final mi = ref.watch(misLigasProvider).valueOrNull?.where((l) => l.liga.id == ligaId).firstOrNull;
-    if (mi == null) return const SizedBox.shrink();
-    var lat = mi.liga.campoLat, lon = mi.liga.campoLon;
-    if (lat == null || lon == null) {
-      final ciudad = mi.liga.ciudad?.trim() ?? '';
-      if (ciudad.isEmpty) return const SizedBox.shrink();
-      final c = ref.watch(coordsCiudadProvider(ciudad)).valueOrNull;
-      if (c == null) return const SizedBox.shrink();
-      lat = c.lat;
-      lon = c.lon;
-    }
-    final tiempo = ref.watch(tiempoProvider((lat: lat, lon: lon, fecha: fecha))).valueOrNull;
-    if (tiempo == null) return const SizedBox.shrink();
+    final tiempo = _tiempoDe(ref, ligaId, fecha);
+    if (mi == null || tiempo == null || (soloVoto && !tiempo.puedeLlover)) return const SizedBox.shrink();
     final t = Theme.of(context).textTheme;
     final cs = Theme.of(context).colorScheme;
     final col = AppColores.of(context);
     final fila = Padding(
       padding: const EdgeInsets.only(top: 6),
       child: Row(children: [
-        Icon(tiempo.icono, size: grande ? 26 : 18, color: tiempo.puedeLlover ? col.aviso : cs.onSurfaceVariant),
-        SizedBox(width: grande ? 10 : 6),
+        Icon(tiempo.icono, size: 18, color: tiempo.puedeLlover ? col.aviso : cs.onSurfaceVariant),
+        const SizedBox(width: 6),
         Flexible(
-          child: Text('${tiempo.temperatura.round()}° · ${tiempo.texto}',
-              style: grande ? t.titleMedium : t.bodySmall, overflow: TextOverflow.ellipsis),
+          child: Text('${tiempo.temperatura.round()}° · ${tiempo.texto}', style: t.bodySmall, overflow: TextOverflow.ellipsis),
         ),
         if (tiempo.probLluvia > 0) ...[
           const SizedBox(width: 8),
-          Icon(Icons.water_drop_outlined, size: grande ? 18 : 14, color: tiempo.puedeLlover ? col.aviso : cs.onSurfaceVariant),
-          Text(' ${tiempo.probLluvia} %', style: grande ? t.bodyMedium : t.bodySmall),
+          Icon(Icons.water_drop_outlined, size: 14, color: tiempo.puedeLlover ? col.aviso : cs.onSurfaceVariant),
+          Text(' ${tiempo.probLluvia} %', style: t.bodySmall),
         ],
       ]),
     );
@@ -888,7 +918,7 @@ class TiempoPartido extends ConsumerWidget {
     }
 
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      fila,
+      if (!soloVoto) fila,
       Container(
         margin: const EdgeInsets.only(top: 6),
         padding: const EdgeInsets.fromLTRB(10, 8, 6, 8),

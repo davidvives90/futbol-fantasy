@@ -45,8 +45,11 @@ final fichaLigaProvider = StateProvider.autoDispose.family<String?, String>((ref
 /// La ficha de un jugador, una sola en toda la app: sus números y gráficas (como en Estadísticas),
 /// con quién juega, logros y partidos.
 class FichaScreen extends ConsumerWidget {
-  const FichaScreen({super.key, required this.miembroId});
+  const FichaScreen({super.key, required this.miembroId, this.todas = false});
   final String miembroId;
+
+  /// Empieza por la suma de todas sus ligas (desde Mi perfil).
+  final bool todas;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -58,7 +61,7 @@ class FichaScreen extends ConsumerWidget {
     // 0060: las ligas que comparto con él; por defecto, la que estoy viendo
     final perfil = ref.watch(rendimientoPerfilProvider(miembroId)).valueOrNull;
     final ligasJugador = [for (final x in (perfil?['ligas'] as List? ?? const [])) Map<String, dynamic>.from(x as Map)];
-    final ligaSel = ref.watch(fichaLigaProvider(miembroId));
+    final ligaSel = ref.watch(fichaLigaProvider(miembroId)) ?? (this.todas ? _todas : null);
     final todas = ligaSel == _todas && ligasJugador.length > 1;
     final filaSel = todas ? null : ligasJugador.where((x) => x['liga_id'] == (ligaSel ?? mi.liga.id)).firstOrNull;
     // Miembro de la liga elegida (el mismo jugador puede tener otra ficha en otra liga)
@@ -87,7 +90,7 @@ class FichaScreen extends ConsumerWidget {
               Text(
                   [
                     etiquetaPosicion(miembro?.posicion),
-                    if (miembro != null) miembro.rango.etiqueta,
+                    if (miembro != null && !todas) miembro.rango.etiqueta,
                     if (textoEdad(miembro) != null) textoEdad(miembro)!,
                   ].join(' · '),
                   style: t.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),
@@ -100,6 +103,11 @@ class FichaScreen extends ConsumerWidget {
           scrollDirection: Axis.horizontal,
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Row(children: [
+            Padding(
+              padding: const EdgeInsets.only(right: 6),
+              child: ChoiceChip(
+                  label: Tx(esYo ? 'Todas mis ligas' : 'Todas sus ligas'), selected: todas, onSelected: (_) => elegir(_todas)),
+            ),
             for (final l in ligasJugador)
               Padding(
                 padding: const EdgeInsets.only(right: 6),
@@ -109,12 +117,30 @@ class FichaScreen extends ConsumerWidget {
                   onSelected: (_) => elegir(l['liga_id'] as String),
                 ),
               ),
-            ChoiceChip(label: const Tx('Todas sus ligas'), selected: todas, onSelected: (_) => elegir(_todas)),
           ]),
         ),
-      if (todas)
-        _TotalLigas(Map<String, dynamic>.from((perfil?['total'] as Map?) ?? const {}))
-      else ...[
+      if (todas) ...[
+        _TotalLigas(Map<String, dynamic>.from((perfil?['total'] as Map?) ?? const {})),
+        Card(
+          margin: const EdgeInsets.symmetric(horizontal: 16),
+          clipBehavior: Clip.antiAlias,
+          child: Column(children: [
+            for (final (i, l) in ligasJugador.indexed) ...[
+              if (i > 0) const Divider(height: 1, indent: 16, endIndent: 16),
+              ListTile(
+                title: Text('${l['nombre']}', style: t.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+                subtitle: Text([
+                  plural((l['partidos'] as num?) ?? 0, '{n} partido', '{n} partidos'),
+                  plural((l['goles'] as num?) ?? 0, '{n} gol', '{n} goles'),
+                  plural((l['asistencias'] as num?) ?? 0, '{n} asistencia', '{n} asistencias'),
+                ].join(' · ')),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => elegir(l['liga_id'] as String),
+              ),
+            ],
+          ]),
+        ),
+      ] else ...[
         const SelectorPeriodo(),
         ...datos.when(
           loading: () => [const Cargando(filas: 5)],

@@ -405,6 +405,7 @@ class _EquiposTabState extends ConsumerState<EquiposTab> {
             onPressed: () =>
                 compartirTexto(context, textoEquipos(liga: liga, partido: widget.partido, lista: conv, nombre: nombre)),
           ),
+          const SizedBox(height: 8),
           TextButton.icon(
             icon: const Icon(Icons.copy, size: 18),
             label: const Tx('Copiar'),

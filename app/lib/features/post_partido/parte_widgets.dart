@@ -176,11 +176,11 @@ class ResumenJornadaScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: const Tx('Resumen de la jornada'), actions: [
         // 0070: la crónica (imagen o texto) lista para el grupo de WhatsApp
-        if (ref.watch(ligaActualProvider) != null)
+        if (ref.watch(ligaDePartidoProvider(partidoId)) != null)
           IconButton(
             tooltip: tr('Compartir crónica'),
             icon: const Icon(Icons.ios_share),
-            onPressed: () => compartirPartidoId(context, partidoId, ref.read(ligaActualProvider)!.liga),
+            onPressed: () => compartirPartidoId(context, partidoId, ref.read(ligaDePartidoProvider(partidoId))!.liga),
           ),
       ]),
       body: datos.when(
@@ -193,7 +193,7 @@ class ResumenJornadaScreen extends ConsumerWidget {
           final mvp = [for (final x in (d['mvp'] as List? ?? const [])) '$x'];
           final porra = d['porra'] == null ? null : Map<String, dynamic>.from(d['porra'] as Map);
           // 0070: ¡eres el MVP! (confeti, una vez por partido)
-          final yo = ref.read(ligaActualProvider)?.yo.id;
+          final yo = ref.watch(ligaDePartidoProvider(partidoId))?.yo.id;
           if (d['estado'] == 'cerrado' && jug.any((j) => j['es_mvp'] == true && j['miembro_id'] == yo)) {
             WidgetsBinding.instance.addPostFrameCallback((_) {
               if (context.mounted) Celebracion.unaVez(context, 'mvp_$partidoId');

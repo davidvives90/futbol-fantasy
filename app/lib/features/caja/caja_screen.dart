@@ -155,6 +155,7 @@ class _Pagar extends ConsumerWidget {
               icon: const Icon(Icons.check),
               label: Text(trf('Ya he pagado {x}', {'x': importe})),
             ),
+            const SizedBox(height: 8),
             TextButton(onPressed: () => Navigator.pop(c, 'otro'), child: const Tx('He pagado otro importe')),
           ]),
         ),

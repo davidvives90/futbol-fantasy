@@ -5,6 +5,7 @@ reset role;
 select m.perfil_id as yo, m.liga_id as lg from miembros m where m.perfil_id is not null and m.estado = 'activo' limit 1 \gset
 update perfiles set avisos_prefs = '{"fantasy":"resumen","porra":"no"}' where id = :'yo';
 select notificar(array[:'yo']::uuid[], :'lg', 'oferta', 'Nueva oferta', 'x', null);
+select notificar(array[:'yo']::uuid[], :'lg', 'mercado', 'Mercado', 'x', null);
 select notificar(array[:'yo']::uuid[], :'lg', 'porra', 'Porra', 'x', null);
 select notificar(array[:'yo']::uuid[], :'lg', 'recordatorio_convocatoria', 'Convocatoria', 'x', null);
 select t_check((select push_estado from notificaciones where perfil_id = :'yo' and tipo = 'oferta' order by creado_en desc limit 1) = 'resumen', 'Fantasy al resumen');

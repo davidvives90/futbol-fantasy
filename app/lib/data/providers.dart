@@ -36,6 +36,15 @@ final ligaActualProvider = Provider<MiLiga?>((ref) {
   return ligas.where((l) => l.liga.id == id).firstOrNull ?? ligas.first;
 });
 
+/// La liga de un partido, sea o no la elegida. Las pantallas de un partido usan esta: siguen vivas detrás de las
+/// demás pestañas y, si dependieran de la liga elegida, tendrían que cambiarla (y deslizar de liga no funcionaba).
+final ligaDePartidoProvider = Provider.autoDispose.family<MiLiga?, String>((ref, partidoId) {
+  final ligaId = ref.watch(partidoProvider(partidoId).select((p) => p.valueOrNull?.ligaId));
+  if (ligaId == null) return null;
+  final ligas = ref.watch(misLigasProvider).valueOrNull ?? const <MiLiga>[];
+  return ligas.where((l) => l.liga.id == ligaId).firstOrNull;
+});
+
 /// Miembros de una liga (todos los estados), para resolver nombres.
 final miembrosProvider = FutureProvider.autoDispose.family<List<Miembro>, String>(
   (ref, ligaId) => LigasRepo.miembros(ligaId),

@@ -87,7 +87,8 @@ class ConvocatoriaTab extends ConsumerWidget {
             ),
           Padding(
             padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
-            child: Row(children: [
+            // Los tres, igual de altos
+            child: IntrinsicHeight(child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               _Numero(trf('{n}/{p}', {'n': conf.length, 'p': partido.plazas}), tr('apuntados')),
               _Numero('${(partido.plazas - ocupadas).clamp(0, 999)}', tr('libres'),
                   sub: pend.isNotEmpty || duda.isNotEmpty
@@ -108,15 +109,13 @@ class ConvocatoriaTab extends ConsumerWidget {
                             if ((partido.costeNota ?? '').isNotEmpty) partido.costeNota!,
                           ].join(' · ')
                         : null),
-            ]),
+            ])),
           ),
-          // 0106: el admin puede abrir plazas de este partido a gente de fuera
-          PlazasPublicasAdmin(partido: partido, mi: mi),
-          // El tiempo previsto a la hora del partido (y «¿Se juega?» si puede llover)
+          // El tiempo va arriba, junto a la hora; aquí solo «¿Se juega?» si puede llover
           if (partido.estado.antesDeJugar)
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
-              child: TiempoPartido(ligaId: mi.liga.id, partidoId: partido.id, fecha: partido.fechaHora.toLocal(), grande: true),
+              child: TiempoPartido(ligaId: mi.liga.id, partidoId: partido.id, fecha: partido.fechaHora.toLocal(), soloVoto: true),
             ),
           if (!partido.horaConfirmada)
             ListTile(
@@ -146,14 +145,6 @@ class ConvocatoriaTab extends ConsumerWidget {
                 subtitle: decide.isAfter(DateTime.now())
                     ? Text(trf('Si el {f} no se llega, el partido se cancela solo.', {'f': fechaHora(decide)}))
                     : null,
-              ),
-            ),
-          if (puedoContestar && soyFijo && !mi.yo.espectador)
-            Align(
-              child: TextButton.icon(
-                icon: const Icon(Icons.healing, size: 18),
-                label: const Tx('¿Lesión o ausencia larga? Avisar de baja'),
-                onPressed: () => registrarBaja(context, ref, mi),
               ),
             ),
           // Pasar la convocatoria al grupo de WhatsApp (con negritas)
@@ -256,6 +247,17 @@ class ConvocatoriaTab extends ConsumerWidget {
               partido: partido,
               mi: mi,
               yaInscritos: lista.where((i) => i.estado != EstadoInscripcion.baja).map((i) => i.miembroId).toSet(),
+            ),
+          // Abajo del todo, lo que se usa de vez en cuando: buscar gente de fuera (admin) y avisar de una baja larga
+          PlazasPublicasAdmin(partido: partido, mi: mi),
+          if (puedoContestar && soyFijo && !mi.yo.espectador)
+            Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: Center(child: TextButton.icon(
+                icon: const Icon(Icons.healing, size: 18),
+                label: const Tx('¿Lesión o ausencia larga? Avisar de baja'),
+                onPressed: () => registrarBaja(context, ref, mi),
+              )),
             ),
         ]);
       },
@@ -491,7 +493,7 @@ class _Numero extends StatelessWidget {
         margin: const EdgeInsets.symmetric(horizontal: 4),
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 6),
-          child: Column(children: [
+          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
             FittedBox(child: Text(valor, style: t.headlineSmall?.copyWith(fontWeight: FontWeight.w800))),
             Text(tr(etiqueta), textAlign: TextAlign.center, style: t.labelMedium?.copyWith(color: cs.onSurfaceVariant)),
             if (sub != null)

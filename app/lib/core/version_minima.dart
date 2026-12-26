@@ -53,6 +53,7 @@ class PuertaVersion extends ConsumerWidget {
                 icon: const Icon(Icons.system_update),
                 label: const Tx('Descargar la nueva versión'),
               ),
+              const SizedBox(height: 8),
               TextButton(onPressed: () => ref.invalidate(configAppProvider), child: const Tx('Ya la he actualizado')),
             ]),
           ),

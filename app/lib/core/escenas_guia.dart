@@ -525,6 +525,7 @@ final Map<String, WidgetBuilder> _escenas = {
         Resaltar(radio: 20, etiqueta: 'Vender', child: FilledButton.icon(onPressed: () {}, icon: const Icon(Icons.sell), label: Text(tr('Vender')))),
         const SizedBox(height: 8),
         OutlinedButton.icon(onPressed: () {}, icon: const Icon(Icons.gavel), label: Text(tr('Subastar'))),
+        const SizedBox(height: 8),
         OutlinedButton.icon(onPressed: () {}, icon: const Icon(Icons.lock_outline), label: Text(tr('Cláusula'))),
       ])),
 
