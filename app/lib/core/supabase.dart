@@ -4,6 +4,9 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 /// Configuración inyectada al compilar con --dart-define.
 class Env {
   static const supabaseUrl = String.fromEnvironment('SUPABASE_URL');
+  /// Versión de Google Play: las actualizaciones llegan solo por la tienda.
+  static const googlePlay = String.fromEnvironment('TIENDA') == 'play';
+  static const fichaPlay = 'https://play.google.com/store/apps/details?id=com.futbolfantasy.futbol_fantasy';
   static const supabaseAnonKey = String.fromEnvironment('SUPABASE_ANON_KEY');
 
   /// Esquema propio de la app para deep links.

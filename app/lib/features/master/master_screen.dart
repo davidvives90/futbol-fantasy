@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/supabase.dart';
 import '../../core/theme.dart';
 import '../../core/utils.dart';
+import '../../core/ventajas.dart';
 import '../../core/version_minima.dart';
 import '../../data/models.dart';
 import '../../data/models_fantasy.dart';
@@ -54,7 +55,7 @@ class MasterScreen extends ConsumerWidget {
       return Scaffold(appBar: AppBar(), body: const Vacio('Solo para la cuenta máster.', icono: Icons.lock_outline));
     }
     return DefaultTabController(
-      length: 8,
+      length: hayAnuncios ? 8 : 7,
       child: Scaffold(
         appBar: AppBar(
           title: const Tx('Panel máster'),
@@ -66,10 +67,10 @@ class MasterScreen extends ConsumerWidget {
             Tab(text: 'Registro'),
             Tab(text: 'Errores'),
             Tab(text: 'Uso'),
-            Tab(text: 'Publicidad'),
+            if (hayAnuncios) Tab(text: 'Publicidad'),
           ]),
         ),
-        body: const TabBarView(children: [_Resumen(), _Ligas(), _Codigos(), _Usuarios(), _Registro(), _Errores(), _Uso(), _Publicidad()]),
+        body: const TabBarView(children: [_Resumen(), _Ligas(), _Codigos(), _Usuarios(), _Registro(), _Errores(), _Uso(), if (hayAnuncios) _Publicidad()]),
       ),
     );
   }

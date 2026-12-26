@@ -226,10 +226,10 @@ class _AjustesFantasyScreenState extends ConsumerState<AjustesFantasyScreen> {
         const SizedBox(height: 8),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
-          secondary: const Icon(Icons.storefront_outlined),
-          title: const Tx('Dinero extra con códigos y compras'),
+          secondary: const Icon(Icons.redeem_outlined),
+          title: const Tx('Dinero extra con códigos'),
           subtitle: Tx(mi.liga.comprasDinero
-              ? 'Los mánagers pueden sumar dinero desde la Tienda'
+              ? 'Los mánagers pueden canjear códigos de dinero Fantasy'
               : 'Desactivado: todos juegan solo con lo que ganan en los partidos'),
           value: mi.liga.comprasDinero,
           onChanged: (v) async {

@@ -93,7 +93,8 @@ class Perfil {
     this.telefono,
     this.fechaNacimiento,
     this.dorsal,
-  });
+    int? edad,
+  }) : _edad = edad;
   final String id;
   final String nombre;
   final String? apodo, avatarUrl, posicion, telefono;
@@ -102,10 +103,13 @@ class Perfil {
   /// 0053: número de camiseta (1-99).
   final int? dorsal;
 
+  /// 0121: de los demás solo llega la edad, no la fecha de nacimiento.
+  final int? _edad;
+
   /// Edad en años cumplidos (null si no la ha indicado).
   int? get edad {
     final f = fechaNacimiento;
-    if (f == null) return null;
+    if (f == null) return _edad;
     final hoy = DateTime.now();
     var e = hoy.year - f.year;
     if (hoy.month < f.month || (hoy.month == f.month && hoy.day < f.day)) e--;
@@ -121,6 +125,7 @@ class Perfil {
         telefono: m['telefono'] as String?,
         fechaNacimiento: m['fecha_nacimiento'] == null ? null : DateTime.parse(m['fecha_nacimiento'] as String),
         dorsal: m['dorsal'] == null ? null : toInt(m['dorsal']),
+        edad: m['edad'] == null ? null : toInt(m['edad']),
       );
 
   Map<String, dynamic> toMap() => {
@@ -699,7 +704,7 @@ class Miembro {
   /// Select con el perfil embebido (FK miembros.perfil_id → perfiles.id).
   /// Columnas explícitas: `token_invitacion` y `contacto` no son legibles (ver `enlaces_invitacion`).
   static const select = 'id, liga_id, perfil_id, nombre_provisional, posicion, rol, estado, rango, espectador, posiciones, invitado_por, unido_en, '
-      'perfil:perfiles!miembros_perfil_id_fkey(id, nombre, apodo, avatar_url, posicion, telefono, fecha_nacimiento, dorsal)';
+      'perfil:perfiles!miembros_perfil_id_fkey(id, nombre, apodo, avatar_url, posicion, edad, dorsal)';
 
   factory Miembro.fromMap(Map<String, dynamic> m) => Miembro(
         id: m['id'] as String,

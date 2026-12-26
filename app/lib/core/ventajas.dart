@@ -4,6 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../data/providers.dart';
 import 'supabase.dart';
 
+/// La app sale sin anuncios (decisión de dic 2026). Para volver a ponerlos: true aquí, `google_mobile_ads` en
+/// pubspec, `anuncios_movil.dart` del historial (v0.9.136), su ID en el manifiesto y la política de privacidad.
+const hayAnuncios = false;
+
 /// Estado «sin anuncios» del usuario (0046). Lo usan los anuncios del móvil y los banners de la web.
 class Publicidad {
   Publicidad._();
@@ -22,7 +26,7 @@ class Publicidad {
 
   static Listenable get cambios => Listenable.merge([sinAnuncios, pantallasLimpias, config, ligaSinPublicidad]);
 
-  static bool get activa => (config.value['activa'] ?? true) as bool;
+  static bool get activa => hayAnuncios && (config.value['activa'] ?? true) as bool;
 
   static Map<String, dynamic> get _movil => Map<String, dynamic>.from((config.value['movil'] as Map?) ?? const {});
   static Map<String, dynamic> get _web => Map<String, dynamic>.from((config.value['web'] as Map?) ?? const {});

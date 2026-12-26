@@ -44,7 +44,7 @@ class _AvisosPrefsScreenState extends State<AvisosPrefsScreen> {
     final uid = sb.auth.currentUser?.id;
     if (uid == null) return;
     try {
-      final r = await sb.from('perfiles').select('avisos_prefs').eq('id', uid).single();
+      final r = await sb.rpc('mi_perfil') as Map;
       setState(() => _prefs = Map<String, String>.from((r['avisos_prefs'] as Map?) ?? const {}));
     } catch (e) {
       if (mounted) mostrarError(context, e);

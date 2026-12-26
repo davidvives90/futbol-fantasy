@@ -10,7 +10,6 @@ import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/theme.dart';
-import '../../core/anuncios.dart';
 import '../../core/errores.dart';
 import '../../core/idioma.dart';
 import '../../core/supabase.dart';
@@ -165,9 +164,8 @@ class _PantallaConsentimientoState extends State<PantallaConsentimiento> {
                       'votaciones, pagos y el juego Fantasy.'),
               punto(Icons.groups_outlined, 'Quién lo ve',
                   'Los miembros de tus ligas ven tu perfil y tus datos deportivos de esa liga. No vendemos tus datos.'),
-              punto(Icons.campaign_outlined, 'Anuncios',
-                  'La versión gratuita muestra anuncios de Google. En Europa, Google te pregunta aparte si quieres '
-                      'anuncios personalizados; puedes cambiarlo cuando quieras.'),
+              punto(Icons.touch_app_outlined, 'Solo si tú quieres',
+                  'Tu teléfono, tu ciudad, el calendario y los contactos: solo si usas algo que los necesita.'),
               punto(Icons.delete_outline, 'Tus derechos',
                   'Puedes consultar, corregir o eliminar tu cuenta y tus datos desde Perfil → Privacidad y datos.'),
               const SizedBox(height: 8),
@@ -228,7 +226,7 @@ class _PantallaConsentimientoState extends State<PantallaConsentimiento> {
   }
 }
 
-/// Perfil → Privacidad y datos: lo aceptado, permisos opcionales, anuncios y eliminar la cuenta.
+/// Perfil → Privacidad y datos: lo aceptado, permisos opcionales y eliminar la cuenta.
 class PrivacidadScreen extends ConsumerWidget {
   const PrivacidadScreen({super.key, required this.onEliminarCuenta});
   final Future<void> Function(BuildContext, WidgetRef) onEliminarCuenta;
@@ -274,17 +272,6 @@ class PrivacidadScreen extends ConsumerWidget {
                 ref.invalidate(consentimientoProvider(uid));
               }),
             ),
-          FutureBuilder<bool>(
-            future: Anuncios.hayOpcionesPrivacidad(),
-            builder: (_, s) => s.data == true
-                ? ListTile(
-                    leading: const Icon(Icons.campaign_outlined),
-                    title: const Tx('Anuncios personalizados'),
-                    subtitle: const Tx('Cambia tu consentimiento de anuncios personalizados'),
-                    onTap: Anuncios.abrirOpcionesPrivacidad,
-                  )
-                : const SizedBox.shrink(),
-          ),
           ListTile(
             leading: const Icon(Icons.description_outlined),
             title: const Tx('Condiciones del servicio'),

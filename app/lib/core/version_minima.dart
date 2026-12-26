@@ -30,7 +30,7 @@ class PuertaVersion extends ConsumerWidget {
     final c = ref.watch(configAppProvider).valueOrNull ?? const {};
     final minima = (c['version_minima_android'] as num?)?.toInt() ?? 0;
     if (appBuild >= minima) return child;
-    final url = c['url_descarga'] as String?;
+    final url = Env.googlePlay ? Env.fichaPlay : c['url_descarga'] as String?;
     final t = Theme.of(context).textTheme;
     return Scaffold(
       body: SafeArea(

@@ -4,7 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 /// 0069: elegir un contacto de la agenda (solo Android) con el selector del sistema.
 /// La app no lee la agenda: Android solo le da el nombre y el teléfono del contacto que la persona toca.
-/// Si algún móvil no da ese acceso, Android pide el permiso de contactos en ese momento.
+/// Sin permiso de contactos (Google Play lo desaconseja para invitar).
 class Contactos {
   static const _canal = MethodChannel('ff/contactos');
 
@@ -19,7 +19,6 @@ class Contactos {
     } on PlatformException catch (e) {
       // Mensajes claros (mostrarError traduce los String)
       throw switch (e.code) {
-        'sin_permiso' => 'Sin permiso para ver ese contacto. Actívalo en Ajustes › Aplicaciones › Pachanga Fantasy › Permisos › Contactos.',
         'sin_agenda' => 'No hay una app de contactos en este móvil.',
         _ => 'No se ha podido leer ese contacto. Prueba con otro.',
       };

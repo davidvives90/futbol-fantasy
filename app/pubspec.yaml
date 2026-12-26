@@ -26,7 +26,6 @@ dependencies:
   uuid: ^4.5.1
   # Push (FCM). Se activa solo si la compilación recibe --dart-define=FIREBASE_APP_ID=…
   image_picker: any
-  google_mobile_ads: any
   firebase_core: any
   firebase_messaging: any
   # Web: banners de AdSense (HtmlElementView)

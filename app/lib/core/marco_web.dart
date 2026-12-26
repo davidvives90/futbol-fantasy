@@ -22,7 +22,7 @@ class MarcoWeb extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (!kIsWeb || !EspacioPublicitario.activo) return child;
+    if (!hayAnuncios || !kIsWeb || !EspacioPublicitario.activo) return child;
     return ListenableBuilder(
       listenable: Publicidad.cambios,
       builder: (context, _) => _marco(context, Publicidad.mostrar && Publicidad.webActiva),

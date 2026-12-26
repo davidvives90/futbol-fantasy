@@ -5,7 +5,6 @@ import '../../core/idioma.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../core/anuncios.dart';
 import '../../core/ventajas.dart';
 import '../fantasy/tarjetas_jugador.dart';
 import '../partidos/agenda.dart';
@@ -144,16 +143,6 @@ class PerfilCuerpo extends ConsumerWidget {
           onTap: () => context.push('/gala'),
         ),
 
-        seccion('Tienda'),
-        ListTile(
-          leading: Icon(ventajas.sinAnuncios ? Icons.verified_rounded : Icons.storefront_outlined,
-              color: ventajas.sinAnuncios ? const Color(0xFF2E7D32) : cs.tertiary),
-          title: const Tx('Tienda y códigos'),
-          subtitle: Tx(ventajas.sinAnuncios ? 'Sin anuncios' : 'Quitar anuncios, dinero Fantasy y canjear códigos'),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: () => context.push('/tienda'),
-        ),
-
         seccion('Ayuda'),
         if (ref.watch(esMasterProvider).valueOrNull == true)
           ListTile(
@@ -206,16 +195,11 @@ class PerfilCuerpo extends ConsumerWidget {
         ),
 
         seccion('Preferencias'),
-        FutureBuilder<bool>(
-          future: Anuncios.hayOpcionesPrivacidad(),
-          builder: (_, s) => s.data == true
-              ? Opcion(
-                  icono: Icons.privacy_tip_outlined,
-                  titulo: 'Privacidad y anuncios',
-                  texto: 'Cambia tu consentimiento de anuncios personalizados',
-                  onTap: Anuncios.abrirOpcionesPrivacidad,
-                )
-              : const SizedBox.shrink(),
+        Opcion(
+          icono: Icons.redeem_outlined,
+          titulo: 'Canjear un código',
+          texto: 'Si te han dado uno, aquí lo activas',
+          onTap: () => context.push('/tienda'),
         ),
         ListTile(
           leading: const Icon(Icons.translate),
@@ -411,7 +395,7 @@ Future<void> eliminarCuenta(BuildContext context, WidgetRef ref) async {
 final avisosHumorProvider = FutureProvider.autoDispose<bool>((ref) async {
   final uid = sb.auth.currentUser?.id;
   if (uid == null) return true;
-  final m = await sb.from('perfiles').select('avisos_humor').eq('id', uid).maybeSingle();
+  final m = await sb.rpc('mi_perfil') as Map?;
   return (m?['avisos_humor'] ?? true) as bool;
 });
 

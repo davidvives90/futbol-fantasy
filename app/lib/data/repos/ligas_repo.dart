@@ -10,12 +10,13 @@ class LigasRepo {
   static Future<Perfil?> miPerfil() async {
     final uid = uidActual;
     if (uid == null) return null;
-    final m = await sb.from('perfiles').select().eq('id', uid).maybeSingle();
-    return m == null ? null : Perfil.fromMap(m);
+    // 0121: el perfil propio, por función (el teléfono y la fecha no se leen de la tabla)
+    final m = await sb.rpc('mi_perfil');
+    return m == null ? null : Perfil.fromMap(Map<String, dynamic>.from(m as Map));
   }
 
   static Future<void> guardarPerfil(Perfil p) async {
-    await sb.from('perfiles').upsert(p.toMap());
+    await sb.rpc('guardar_mi_perfil', params: {'p': p.toMap()});
   }
 
   // ---- Mis ligas -------------------------------------------------------------
@@ -37,9 +38,7 @@ class LigasRepo {
   static Future<List<String>> misSolicitudesPendientes() async {
     final uid = uidActual;
     if (uid == null) return [];
-    final rows =
-        await sb.from('miembros').select('liga:ligas!miembros_liga_id_fkey(nombre)').eq('perfil_id', uid).eq('estado', 'solicitud');
-    return [for (final r in rows) (r['liga'] as Map)['nombre'] as String];
+    return List<String>.from(await sb.rpc('mis_solicitudes') as List);
   }
 
   // ---- Alta y búsqueda -----------------------------------------------------

@@ -85,15 +85,6 @@ class MiEquipoTab extends ConsumerWidget {
               ),
             ]),
           ),
-        if (mi.liga.comprasDinero)
-          Align(
-            alignment: Alignment.centerRight,
-            child: TextButton.icon(
-              onPressed: () => context.push('/tienda'),
-              icon: const Icon(Icons.add_card_outlined, size: 18),
-              label: const Tx('Conseguir dinero'),
-            ),
-          ),
         Padding(
           padding: const EdgeInsets.fromLTRB(4, 16, 4, 4),
           child: Row(children: [

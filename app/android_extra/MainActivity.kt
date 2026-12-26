@@ -15,7 +15,6 @@ import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
     private var pendienteContacto: MethodChannel.Result? = null
-    private var uriPendiente: Uri? = null
     private var accionCalendario: (() -> Unit)? = null
     private var resCalendario: MethodChannel.Result? = null
 
@@ -48,9 +47,8 @@ class MainActivity : FlutterActivity() {
                 else -> res.notImplemented()
             }
         }
-        // 0069: elegir un contacto de la agenda con el selector del sistema. Normalmente no hace falta el permiso
-        // READ_CONTACTS: Android da acceso solo al contacto que la persona elige. Si algún móvil no lo da,
-        // se pide el permiso en ese momento (con el aviso del sistema) y se vuelve a leer ese contacto.
+        // 0069: elegir un contacto de la agenda con el selector del sistema, sin permiso
+        // READ_CONTACTS: Android da acceso solo al contacto que la persona elige.
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "ff/contactos").setMethodCallHandler { call, res ->
             if (call.method == "elegir") {
                 pendienteContacto?.success(null)
@@ -180,15 +178,6 @@ class MainActivity : FlutterActivity() {
                 }
             }
             res.success(null)
-        } catch (e: SecurityException) {
-            if (Build.VERSION.SDK_INT >= 23 &&
-                checkSelfPermission(Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) {
-                pendienteContacto = res
-                uriPendiente = uri
-                requestPermissions(arrayOf(Manifest.permission.READ_CONTACTS), CODIGO_PERMISO)
-            } else {
-                res.error("sin_permiso", e.message, null)
-            }
         } catch (e: Throwable) {
             res.error("contacto", e.message, null)
         }
@@ -205,21 +194,10 @@ class MainActivity : FlutterActivity() {
             else res?.error("sin_permiso", "Permiso de calendario denegado", null)
             return
         }
-        if (requestCode != CODIGO_PERMISO) return
-        val res = pendienteContacto ?: return
-        val uri = uriPendiente
-        pendienteContacto = null
-        uriPendiente = null
-        if (uri != null && grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
-            leerContacto(uri, res)
-        } else {
-            res.error("sin_permiso", "Permiso de contactos denegado", null)
-        }
     }
 
     companion object {
         private const val CODIGO_CONTACTO = 4711
-        private const val CODIGO_PERMISO = 4712
         private const val CODIGO_CALENDARIO = 4713
     }
 }

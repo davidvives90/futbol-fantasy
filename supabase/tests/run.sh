@@ -64,6 +64,8 @@ for f in migrations/0*.sql; do
   n=$(basename "$f" | cut -c1-4)
   if [ "$n" -ge 41 ] 2>/dev/null; then aplicar "$f"; fi
 done
+# 0121 quita a «anon» las funciones que no son públicas: las auxiliares de las pruebas sí las necesita
+psql -d ff_test -qAt -c "select format('grant execute on function %s to anon;', oid::regprocedure) from pg_proc where proname like 't\_%' and pronamespace = 'public'::regnamespace" | psql -d ff_test -q
 aplicar tests/escenario_convocatoria_sencilla.sql
 aplicar tests/escenario_agenda.sql
 aplicar tests/escenario_fantasy_valor.sql
@@ -124,3 +126,4 @@ PGOPTIONS="" aplicar tests/escenario_0117.sql
 PGOPTIONS="" aplicar tests/escenario_0118.sql
 PGOPTIONS="" aplicar tests/escenario_0119.sql
 PGOPTIONS="" aplicar tests/escenario_0120.sql
+PGOPTIONS="" aplicar tests/escenario_0121.sql

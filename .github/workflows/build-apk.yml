@@ -69,16 +69,9 @@ jobs:
           m=android/app/src/main/AndroidManifest.xml
           grep -q POST_NOTIFICATIONS "$m" || sed -i 's|<application|<uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>\n    <application|' "$m"
           grep -n "POST_NOTIFICATIONS" "$m"
-          # Contactos: se usa el selector del sistema; el permiso solo se pide si el móvil no da acceso al contacto elegido
-          grep -q READ_CONTACTS "$m" || sed -i 's|<application|<uses-permission android:name="android.permission.READ_CONTACTS"/>\n    <application|' "$m"
-          grep -n "READ_CONTACTS" "$m"
           # Calendario: escribir los partidos en el calendario del móvil (Google Calendar incluido)
           grep -q WRITE_CALENDAR "$m" || sed -i 's|<application|<uses-permission android:name="android.permission.READ_CALENDAR"/>\n    <uses-permission android:name="android.permission.WRITE_CALENDAR"/>\n    <application|' "$m"
           grep -n "CALENDAR" "$m"
-          # AdMob: ID de la app (el de prueba de Google mientras no haya cuenta). Sin él la app se cierra al abrir.
-          ADMOB_APP_ID="${{ vars.ADMOB_APP_ID || 'ca-app-pub-3940256099942544~3347511713' }}"
-          grep -q "gms.ads.APPLICATION_ID" "$m" || sed -i "s|</application>|    <meta-data android:name=\"com.google.android.gms.ads.APPLICATION_ID\" android:value=\"$ADMOB_APP_ID\"/>\n    </application>|" "$m"
-          grep -n "APPLICATION_ID" "$m"
 
       - name: Capturador de cierres (muestra el error en pantalla si la app se cae al abrir)
         run: |
@@ -167,7 +160,6 @@ jobs:
           --dart-define=APP_VERSION=0.1.${{ github.run_number }}
           --dart-define=APP_BUILD=${{ github.run_number }}
           --dart-define=GOOGLE_LOGIN=true
-          --dart-define=ADMOB_INTERSTICIAL=${{ vars.ADMOB_INTERSTICIAL || 'ca-app-pub-3940256099942544/1033173712' }}
           --dart-define=SUPABASE_ANON_KEY=$SUPABASE_ANON_KEY
           --dart-define=FIREBASE_API_KEY=${{ vars.FIREBASE_API_KEY || 'AIzaSyCg5t9gSuzifQ4FbxSqj4s3GmBtTVRK8l8' }}
           --dart-define=FIREBASE_APP_ID=${{ vars.FIREBASE_APP_ID || '1:449293148719:android:07b08fd9645abc82f55cda' }}
@@ -184,7 +176,7 @@ jobs:
           --dart-define=APP_VERSION=0.1.${{ github.run_number }}
           --dart-define=APP_BUILD=${{ github.run_number }}
           --dart-define=GOOGLE_LOGIN=true
-          --dart-define=ADMOB_INTERSTICIAL=${{ vars.ADMOB_INTERSTICIAL || 'ca-app-pub-3940256099942544/1033173712' }}
+          --dart-define=TIENDA=play
           --dart-define=SUPABASE_ANON_KEY=$SUPABASE_ANON_KEY
           --dart-define=FIREBASE_API_KEY=${{ vars.FIREBASE_API_KEY || 'AIzaSyCg5t9gSuzifQ4FbxSqj4s3GmBtTVRK8l8' }}
           --dart-define=FIREBASE_APP_ID=${{ vars.FIREBASE_APP_ID || '1:449293148719:android:07b08fd9645abc82f55cda' }}
@@ -316,20 +308,13 @@ jobs:
             --dart-define=SUPABASE_ANON_KEY=$SUPABASE_ANON_KEY \
             --dart-define=APP_VERSION=0.1.${{ github.run_number }} \
             --dart-define=APP_BUILD=${{ github.run_number }} \
-            --dart-define=GOOGLE_LOGIN=true \
-            --dart-define=ADSENSE_CLIENT=${{ vars.ADSENSE_CLIENT }} \
-            --dart-define=ADSENSE_SLOT_SUPERIOR=${{ vars.ADSENSE_SLOT_SUPERIOR }} \
-            --dart-define=ADSENSE_SLOT_LATERAL=${{ vars.ADSENSE_SLOT_LATERAL }}
+            --dart-define=GOOGLE_LOGIN=true
 
       - name: Montar el sitio (portada, privacidad y condiciones + app web en /app/)
         run: |
           rm -rf ../sitio && mkdir -p ../sitio
           cp -r ../web_publica/. ../sitio/
           cp -r build/web ../sitio/app
-          # AdSense exige ads.txt en la raíz del dominio
-          if [ -n "${{ vars.ADSENSE_CLIENT }}" ]; then
-            echo "google.com, $(echo '${{ vars.ADSENSE_CLIENT }}' | sed 's/^ca-//'), DIRECT, f08c47fec0942fa0" > ../sitio/ads.txt
-          fi
           touch ../sitio/.nojekyll
           find ../sitio -maxdepth 2 | sort | head -40
 

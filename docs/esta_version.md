@@ -1,8 +1,12 @@
 # Novedades de esta versión
 
-## Ligas públicas
-- **Con su ciudad:** para abrir una liga hay que poner la ciudad. Si falta, la app la pide ahí mismo, y sin ella no sale en «Buscar».
-- Si tu liga ya estaba abierta sin ciudad, lo verás en la pestaña Liga: un toque y lista.
+## Sin anuncios ni compras
+- La app ya no lleva publicidad. La tienda ahora solo sirve para **canjear un código** (Perfil › Canjear un código).
 
-## Idiomas
-- **Más de 400 textos traducidos** a los otros 8 idiomas: ajustes del Fantasy, Cómo funciona, votaciones, temporadas, palmarés…
+## Más privacidad
+- **Contactos:** para invitar a alguien se abre la agenda de tu móvil y eliges a esa persona. La app ya no pide permiso para ver tus contactos.
+- **Tu fecha de nacimiento** no se comparte: tus compañeros solo reciben tu edad.
+- **Política de privacidad** más clara y al día. La app te pedirá que la aceptes.
+
+## Más seguridad
+- Repaso de los permisos de la base de datos.
