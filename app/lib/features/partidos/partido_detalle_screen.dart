@@ -99,7 +99,7 @@ class PartidoDetalleScreen extends ConsumerWidget {
             porra: porra,
             siguientePaso: admin ? (irA) => _SiguientePaso(partido: p, irA: irA) : null,
           ),
-        );
+        ));
       },
     ));
   }
