@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pachanga Fantasy</title>
+  <meta name="robots" content="noindex">
+  <link rel="icon" type="image/png" href="/favicon.png">
+  <link rel="stylesheet" href="/estilos.css">
+  <script src="/i18n.js"></script>
+  <script>
+    // /v/<código> → votación del partido en la web (eliges tu nombre y votas)
+    var c = decodeURIComponent((location.pathname.split('/')[2] || '').trim());
+    if (c) location.replace('/app/#/votar?c=' + encodeURIComponent(c.toUpperCase()));
+  </script>
+</head>
+<body>
+<section class="heroe simple"><div class="contenedor"><div>
+  <h1 data-t="votar_t">Votar el partido</h1>
+  <p data-t="votar_d">Abriendo la votación…</p>
+</div></div></section>
+</body>
+</html>

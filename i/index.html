@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pachanga Fantasy</title>
+  <meta name="robots" content="noindex">
+  <link rel="icon" type="image/png" href="/favicon.png">
+  <link rel="stylesheet" href="/estilos.css">
+  <script src="/i18n.js"></script>
+</head>
+<body>
+<header class="barra">
+  <div class="contenedor">
+    <a class="marca" href="/"><img src="/logo.png" alt="">Pachanga Fantasy</a>
+    <nav>
+      <a href="/#que-hace" data-t="nav_funciones">Qué hace</a>
+      <a href="/#como" data-t="nav_como">Cómo funciona</a>
+    </nav>
+    <label class="selector-idioma"><svg class="ic-peq" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></svg><select id="idioma" aria-label="Idioma / Language"></select></label>
+    <a class="boton rojo peq" href="/app/" data-t="entrar">Entrar</a>
+  </div>
+</header>
+<section class="heroe simple">
+  <div class="contenedor">
+    <div>
+      <h1 id="titulo" data-t="inv_t">¡Te han invitado a una liga!</h1>
+      <p data-t="inv_d">Únete a tu grupo en Pachanga Fantasy. Elige cómo quieres entrar:</p>
+      <div class="botones">
+        <a class="boton blanco" id="app" data-t="inv_app">Abrir en la app de Android</a>
+        <a class="boton oro" id="web" data-t="inv_web">Entrar desde el navegador</a>
+      </div>
+      <p style="margin-top:24px" data-th="inv_codigo">Si el enlace no funciona, abre la app y en <b>Unirme a una liga</b> pega este código:</p>
+      <p><code id="codigo" style="font-size:1.4rem;background:#fff;color:#7A0A1C;padding:6px 14px;border-radius:10px;letter-spacing:1px"></code>
+         <a class="boton blanco peq" id="copiar" style="margin-left:8px" data-t="copiar">Copiar</a></p>
+      <p style="margin-top:20px;font-size:.95rem" data-th="inv_sinapp">¿No tienes la app? <a style="color:#fff" href="https://github.com/davidvives90/futbol-fantasy/releases/latest">Descárgala para Android</a> y vuelve a abrir este enlace.</p>
+    </div>
+  </div>
+</section>
+<script>
+  // /i/<código> → app (io.futbolfantasy://invite/<código>) o web (/app/#/unirse?codigo=<código>)
+  var partes = location.pathname.split('/');
+  var token = decodeURIComponent((partes[2] || new URLSearchParams(location.search).get('c') || '').trim());
+  document.getElementById('codigo').textContent = token || '—';
+  document.getElementById('copiar').onclick = function () {
+    if (navigator.clipboard) navigator.clipboard.writeText(token).then(function () {
+      document.getElementById('copiar').textContent = pfT('copiado');
+    });
+  };
+  // 0084: el código corto de un jugador (7 caracteres) entra sin contraseña; el largo de antes pasa por «Unirse»
+  var corto = /^[A-Za-z0-9]{7}$/.test(token);
+  var web = corto ? '/app/#/entrar?c=' + encodeURIComponent(token.toUpperCase())
+                  : '/app/#/unirse?codigo=' + encodeURIComponent(token);
+  document.getElementById('app').href = 'io.futbolfantasy://invite/' + encodeURIComponent(token);
+  document.getElementById('web').href = web;
+  if (corto) {
+    document.getElementById('titulo').setAttribute('data-t', 'inv_t2');
+    document.getElementById('web').setAttribute('data-t', 'entrar');
+    document.getElementById('titulo').textContent = pfT('inv_t2');
+    document.getElementById('web').textContent = pfT('entrar');
+  }
+  if (token && (corto || !/Android/i.test(navigator.userAgent))) location.replace(web);
+</script>
+<footer>
+  <div class="contenedor">
+    <span>© 2026 Pachanga Fantasy</span>
+    <a href="/privacidad" data-t="pie_priv">Política de privacidad</a>
+    <a href="/condiciones" data-t="pie_cond">Condiciones del servicio</a>
+    <a href="/borrar-cuenta" data-t="pie_borrar">Borrar tu cuenta</a>
+    <a href="mailto:davidvives90@gmail.com" data-t="pie_contacto">Contacto</a>
+  </div>
+</footer>
+</body>
+</html>
