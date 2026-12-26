@@ -2,7 +2,7 @@
 
 **Decidido:** sale sin anuncios, sin compras, sin porra y sin la app del reloj.
 
-## Hecho (v0.9.137 y v0.9.138)
+## Hecho (v0.9.137 a v0.9.139)
 - Sin publicidad: fuera el SDK de AdMob y el permiso de identificador publicitario. Interruptor en `core/ventajas.dart` (`hayAnuncios`).
 - La tienda es solo «Canjear un código».
 - Sin permiso de contactos: se usa el selector de Android.
@@ -12,6 +12,7 @@
 - Apunta a Android 16 (API 36), lo que se exige a las apps nuevas.
 - Sin porra (v0.9.138). No se ha borrado nada: el historial sigue guardado. Para que vuelva: `hayPorra = true` en `data/models.dart`, `update config_app set porra_global = true;`, las condiciones de la web y el cuestionario de contenido de Google (apuestas simuladas: sí).
 - Porra apagada también en la base de datos (migración 0123) y acceso antiguo «admin1…admin5» cerrado (26-12).
+- Reportar y bloquear (v0.9.139, migración 0124): jugadores desde su ficha, ligas desde la pestaña Liga o «Buscar». Los reportes los ve el administrador en Ajustes de la liga › Reportes, y el equipo en Panel máster › Reportes.
 - Cuenta de prueba para los revisores: `davidvives90+revision@gmail.com` («Alex Prueba»), con la liga privada «Liga de ejemplo»: 13 jugadores inventados, 6 partidos jugados, uno con equipos hechos y uno abierto. Se creó con `herramientas/cuenta_revision.sql`.
 - Imágenes de la ficha: icono 512, portada 1024×500 y 7 capturas.
 
@@ -29,7 +30,6 @@
 5. Avisar a quien ya tenga la app: hay que desinstalarla una vez, porque cambia la firma. No se pierde nada.
 
 ## Falta por decidir o hacer
-- **Reportar y bloquear**: programado y probado (rama `wip/reportar`). Falta aplicar la migración 0124 en producción (pide permiso) y publicar la versión. Al reportar: máster › Reportes; administrador › Ajustes de la liga › Reportes.
 - Una cuenta solo puede estar abierta en un móvil y un navegador a la vez: si dos revisores entran con la de prueba, uno echa al otro. Valorar una excepción para esa cuenta.
 - Al pasar todos a la versión de Google Play: subir `config_app.version_minima_android` a 137 y aplicar `supabase/pendientes/perfil_privado_cierre.sql` (cierra del todo el teléfono y la fecha de nacimiento en la API; las versiones viejas dejarían de funcionar).
 - Tras subir a Play: con la firma de Google, comprobar «Continuar con Google» y los enlaces que abren la app.
