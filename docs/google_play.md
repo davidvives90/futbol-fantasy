@@ -29,7 +29,7 @@
 5. Avisar a quien ya tenga la app: hay que desinstalarla una vez, porque cambia la firma. No se pierde nada.
 
 ## Falta por decidir o hacer
-- **Reportar y bloquear a un jugador** dentro de una liga. Google lo pide a las apps donde la gente sube fotos y textos. Maqueta hecha (26-12), pendiente del visto bueno: https://claude.ai/artifact/B3prExTV11RVJvJ65wAxeo
+- **Reportar y bloquear**: programado y probado (rama `wip/reportar`). Falta aplicar la migración 0124 en producción (pide permiso) y publicar la versión. Al reportar: máster › Reportes; administrador › Ajustes de la liga › Reportes.
 - Una cuenta solo puede estar abierta en un móvil y un navegador a la vez: si dos revisores entran con la de prueba, uno echa al otro. Valorar una excepción para esa cuenta.
 - Al pasar todos a la versión de Google Play: subir `config_app.version_minima_android` a 137 y aplicar `supabase/pendientes/perfil_privado_cierre.sql` (cierra del todo el teléfono y la fecha de nacimiento en la API; las versiones viejas dejarían de funcionar).
 - Tras subir a Play: con la firma de Google, comprobar «Continuar con Google» y los enlaces que abren la app.
