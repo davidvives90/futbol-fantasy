@@ -11,6 +11,7 @@
 - La versión de Google Play (`TIENDA=play`) manda a Google Play para actualizar, no a GitHub (Google no deja actualizar por fuera).
 - Apunta a Android 16 (API 36), lo que se exige a las apps nuevas.
 - Sin porra (v0.9.138). No se ha borrado nada: el historial sigue guardado. Para que vuelva: `hayPorra = true` en `data/models.dart`, `update config_app set porra_global = true;`, las condiciones de la web y el cuestionario de contenido de Google (apuestas simuladas: sí).
+- Porra apagada también en la base de datos (migración 0123) y acceso antiguo «admin1…admin5» cerrado (26-12).
 - Cuenta de prueba para los revisores: `davidvives90+revision@gmail.com` («Alex Prueba»), con la liga privada «Liga de ejemplo»: 13 jugadores inventados, 6 partidos jugados, uno con equipos hechos y uno abierto. Se creó con `herramientas/cuenta_revision.sql`.
 - Imágenes de la ficha: icono 512, portada 1024×500 y 7 capturas.
 
@@ -29,8 +30,6 @@
 
 ## Falta por decidir o hacer
 - **Reportar y bloquear a un jugador** dentro de una liga. Google lo pide a las apps donde la gente sube fotos y textos. Maqueta hecha (26-12), pendiente del visto bueno: https://claude.ai/artifact/B3prExTV11RVJvJ65wAxeo
-- Base de datos: aplicar la migración 0123 y `porra_global = false` (esconde los logros de la porra y la apaga también en las versiones viejas).
-- Cerrar el acceso antiguo «admin1…admin5» (`config_pruebas.activo = false`) antes de publicar.
 - Una cuenta solo puede estar abierta en un móvil y un navegador a la vez: si dos revisores entran con la de prueba, uno echa al otro. Valorar una excepción para esa cuenta.
 - Al pasar todos a la versión de Google Play: subir `config_app.version_minima_android` a 137 y aplicar `supabase/pendientes/perfil_privado_cierre.sql` (cierra del todo el teléfono y la fecha de nacimiento en la API; las versiones viejas dejarían de funcionar).
 - Tras subir a Play: con la firma de Google, comprobar «Continuar con Google» y los enlaces que abren la app.
