@@ -61,6 +61,13 @@ class FichaScreen extends ConsumerWidget {
     // 0060: las ligas que comparto con él; por defecto, la que estoy viendo
     final perfil = ref.watch(rendimientoPerfilProvider(miembroId)).valueOrNull;
     final ligasJugador = [for (final x in (perfil?['ligas'] as List? ?? const [])) Map<String, dynamic>.from(x as Map)];
+    // En la mía salen todas mis ligas, aunque en alguna aún no haya jugado
+    if (miembroId == mi.yo.id && perfil != null) {
+      for (final l in ref.watch(misLigasProvider).valueOrNull ?? const <MiLiga>[]) {
+        if (l.yo.espectador || ligasJugador.any((x) => x['liga_id'] == l.liga.id)) continue;
+        ligasJugador.add({'liga_id': l.liga.id, 'miembro_id': l.yo.id, 'nombre': l.liga.nombre, 'partidos': 0, 'goles': 0, 'asistencias': 0});
+      }
+    }
     final ligaSel = ref.watch(fichaLigaProvider(miembroId)) ?? (this.todas ? _todas : null);
     final todas = ligaSel == _todas && ligasJugador.length > 1;
     final filaSel = todas ? null : ligasJugador.where((x) => x['liga_id'] == (ligaSel ?? mi.liga.id)).firstOrNull;

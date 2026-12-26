@@ -150,10 +150,13 @@ class BarraAccionesInicio extends ConsumerWidget {
 /// Fantasy, Estadísticas y Liga: tarjeta de la liga que se desliza para cambiar.
 /// Tocarla (o mantenerla) abre la hoja con todas las ligas y las acciones.
 class SelectorLigaDeslizable extends ConsumerStatefulWidget {
-  const SelectorLigaDeslizable({super.key, this.conTodas = false});
+  const SelectorLigaDeslizable({super.key, this.conTodas = false, this.soloFantasy = false});
 
   /// Estadísticas: la primera tarjeta es «Todas tus ligas».
   final bool conTodas;
+
+  /// Fantasy: solo las ligas que lo tienen (al pasar a una sin Fantasy, la pestaña desaparecía y volvía a Inicio).
+  final bool soloFantasy;
 
   static const alto = 92.0;
 
@@ -180,7 +183,10 @@ class _SelectorLigaDeslizableState extends ConsumerState<SelectorLigaDeslizable>
 
   @override
   Widget build(BuildContext context) {
-    final ligas = ref.watch(misLigasProvider).valueOrNull ?? const <MiLiga>[];
+    final ligas = [
+      for (final l in ref.watch(misLigasProvider).valueOrNull ?? const <MiLiga>[])
+        if (!widget.soloFantasy || (l.liga.fantasyActivo && !ref.watch(soloLoMioProvider(l.liga.id)))) l,
+    ];
     ref.watch(ligaActualProvider);
     ref.watch(estadisticasTodasProvider);
     final t = Theme.of(context).textTheme;

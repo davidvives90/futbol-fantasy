@@ -172,7 +172,7 @@ NavigationBarThemeData _barra(BuildContext context) {
 /// AppBar de las pestañas principales. Fuera de Inicio, debajo va la tarjeta de la liga que se desliza para
 /// cambiar de liga (tocarla abre todas las ligas y las acciones). En Inicio, solo el saludo.
 class LigaAppBar extends ConsumerWidget implements PreferredSizeWidget {
-  const LigaAppBar({super.key, this.actions, this.bottom, this.mostrarPerfil = true, this.titulo, this.conTodas = false});
+  const LigaAppBar({super.key, this.actions, this.bottom, this.mostrarPerfil = true, this.titulo, this.conTodas = false, this.soloFantasy = false});
   final List<Widget>? actions;
 
   /// Título fijo en lugar del selector de liga (Inicio, que ya muestra todas las ligas).
@@ -184,6 +184,9 @@ class LigaAppBar extends ConsumerWidget implements PreferredSizeWidget {
 
   /// Estadísticas: la primera tarjeta es «Todas tus ligas».
   final bool conTodas;
+
+  /// Fantasy: solo las ligas que lo tienen.
+  final bool soloFantasy;
 
   bool get _conSelector => titulo == null;
 
@@ -197,7 +200,7 @@ class LigaAppBar extends ConsumerWidget implements PreferredSizeWidget {
     final abajo = _conSelector
         ? PreferredSize(
             preferredSize: Size.fromHeight(SelectorLigaDeslizable.alto + (bottom?.preferredSize.height ?? 0)),
-            child: Column(children: [SelectorLigaDeslizable(conTodas: conTodas), if (bottom != null) bottom!]),
+            child: Column(children: [SelectorLigaDeslizable(conTodas: conTodas, soloFantasy: soloFantasy), if (bottom != null) bottom!]),
           )
         : bottom;
 

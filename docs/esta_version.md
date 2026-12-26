@@ -1,7 +1,7 @@
 # Novedades de esta versión
 
 ## Arreglado
-- **Cambiar de liga deslizando** vuelve a funcionar en todas las pantallas. Fallaba si tenías un partido abierto en Inicio.
+- **Cambiar de liga deslizando** vuelve a funcionar en todas las pantallas. Fallaba si tenías un partido abierto en Inicio. En Fantasy salen solo las ligas que lo tienen.
 - Los botones que se tocaban (en Reglas y otras cuatro pantallas) ya tienen espacio entre ellos.
 
 ## Menos avisos

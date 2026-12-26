@@ -37,6 +37,7 @@ class FantasyScreen extends ConsumerWidget {
       length: 4,
       child: Scaffold(
         appBar: LigaAppBar(
+          soloFantasy: true,
           actions: const [BotonGuia('fantasy')],
           bottom: TabBar(labelPadding: const EdgeInsets.symmetric(horizontal: 2), tabs: [
             Tab(icon: const GuiaObjetivo(id: 'fantasy.equipo', child: Icon(Icons.shield_outlined)), child: FittedBox(fit: BoxFit.scaleDown, child: Text(tr('Mi equipo')))),
