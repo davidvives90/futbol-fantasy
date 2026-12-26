@@ -15,7 +15,7 @@
 - Imágenes de la ficha: icono 512, portada 1024×500 y 7 capturas.
 
 ## Le toca a David
-0. Poner la contraseña de la cuenta de prueba: entrar con ese correo (el código llega al Gmail de siempre), Perfil › contraseña, y escribirla solo en Play Console › Acceso a la app.
+0. Poner la contraseña de la cuenta de prueba: en la pantalla de entrada (mejor en una ventana privada del navegador), escribir `davidvives90+revision@gmail.com` y pulsar «¿Has olvidado la contraseña?». El enlace llega al Gmail de siempre. La contraseña se escribe solo en Play Console › Acceso a la app.
 1. Cuenta de desarrollador (25 $, pago único) y verificar la identidad.
 2. Clave de firma, en un ordenador con Java:
    ```
