@@ -16,6 +16,7 @@ import '../../core/utils.dart';
 import '../../data/models.dart';
 import '../../data/providers.dart';
 import '../../data/repos/ligas_repo.dart';
+import '../../data/repos/reportes_repo.dart';
 
 /// Ajustes de la liga (solo admin): todo lo que se configura, agrupado, fuera de la vista de jugadores.
 class AjustesLigaScreen extends ConsumerStatefulWidget {
@@ -558,6 +559,16 @@ class _AjustesLigaScreenState extends ConsumerState<AjustesLigaScreen> {
           ]),
         ],
         grupo('Otros'),
+        Opcion(
+          icono: Icons.flag_outlined,
+          titulo: 'Reportes',
+          texto: switch (ref.watch(reportesLigaProvider(mi.liga.id)).valueOrNull?.length ?? 0) {
+            0 => 'Avisos de tus jugadores sobre fotos, textos o insultos',
+            1 => '1 reporte por revisar',
+            final n => trf('{n} reportes por revisar', {'n': n}),
+          },
+          onTap: () => context.push('/liga/reportes'),
+        ),
         if (ref.watch(miembrosPorIdProvider(mi.liga.id)).values.any((m) => m.estado == EstadoMiembro.expulsado))
           Opcion(
             icono: Icons.person_off_outlined,

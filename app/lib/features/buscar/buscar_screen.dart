@@ -12,6 +12,7 @@ import '../../core/utils.dart';
 import '../../data/providers.dart';
 import '../../data/repos/buscar_repo.dart';
 import '../../data/repos/ligas_repo.dart';
+import '../perfil/reportar.dart';
 
 /// Buscar, en una sola pantalla: partidos de tu ciudad que necesitan gente y ligas abiertas (por nombre o ciudad).
 /// Quien entra desde aquí entra siempre como reserva.
@@ -368,6 +369,11 @@ class _FichaLiga extends StatelessWidget {
           Icon(iconoDeporte(l['deporte'] as String? ?? 'futbol'), size: 32, color: cs.primary),
           const SizedBox(width: 12),
           Expanded(child: Text(l['nombre'] as String, style: t.titleLarge?.copyWith(fontWeight: FontWeight.w800))),
+          IconButton(
+            tooltip: tr('Reportar esta liga'),
+            icon: const Icon(Icons.flag_outlined),
+            onPressed: () => reportarLiga(context, ligaId: l['id'] as String, nombre: l['nombre'] as String),
+          ),
         ]),
         const SizedBox(height: 6),
         Text([if ((l['campo'] as String? ?? '').isNotEmpty) l['campo'] as String, if (l['ciudad'] != null) l['ciudad'] as String].join(' · '),

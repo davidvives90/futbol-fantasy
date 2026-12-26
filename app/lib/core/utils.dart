@@ -63,6 +63,7 @@ String mensajeError(Object e) {
   if (esErrorConexion(e)) return 'Sin conexión. Revisa tu internet y vuelve a intentarlo.';
   if (e is AuthException) {
     final m = e.message.toLowerCase();
+    if (m.contains('banned')) return 'Hemos cerrado esta cuenta por incumplir las normas. Si crees que es un error, escríbenos.';
     if (m.contains('expired') || m.contains('jwt')) return 'Tu sesión ha caducado. Cierra sesión y vuelve a entrar.';
     if (m.contains('invalid') && m.contains('otp')) return 'El código no es correcto o ha caducado. Pide uno nuevo.';
     return e.message;

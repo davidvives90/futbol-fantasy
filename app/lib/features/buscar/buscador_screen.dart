@@ -33,6 +33,7 @@ const _destinos = <(IconData, String, String, String, bool)>[
   (Icons.person_outline, 'Mi perfil', 'foto nombre apodo posición dorsal', '/liga?tab=perfil', false),
   (Icons.key_outlined, 'Contraseña', 'cuenta clave entrar', '/contrasena', false),
   (Icons.policy_outlined, 'Privacidad y datos', 'borrar cuenta permisos', '/privacidad', false),
+  (Icons.block, 'Personas bloqueadas', 'bloquear desbloquear reportar denunciar', '/bloqueados', false),
   (Icons.help_outline, 'Ayuda', 'soporte preguntas', '/ayuda', false),
   (Icons.groups_outlined, 'Invitar a la liga', 'código enlace amigos whatsapp contactos agenda', '/liga', false),
   (Icons.settings_outlined, 'Ajustes de la liga', 'configuración administrador modo', '/liga/ajustes', true),

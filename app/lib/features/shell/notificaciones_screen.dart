@@ -46,6 +46,7 @@ IconData _icono(String tipo) => switch (tipo) {
       'cancelado' => Icons.event_busy_outlined,
       'cambio_hora' => Icons.schedule,
       'disputas' => Icons.report_outlined,
+      'reporte' => Icons.flag_outlined,
       'solicitud' => Icons.person_add_alt_1_outlined,
       _ => Icons.sports_soccer,
     };

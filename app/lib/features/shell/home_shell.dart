@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/anuncios.dart';
+import '../../core/bloqueos.dart';
 import '../../core/cache.dart';
 import '../../core/liga_activa.dart';
 import '../../core/utils.dart';
@@ -29,6 +30,12 @@ class HomeShell extends ConsumerStatefulWidget {
 
 class _HomeShellState extends ConsumerState<HomeShell> {
   bool _revisandoInvitacion = false;
+
+  @override
+  void initState() {
+    super.initState();
+    Bloqueos.cargar();
+  }
 
   void _usarInvitacionPendiente() {
     final token = ref.read(invitacionPendienteProvider);

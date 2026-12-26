@@ -12,6 +12,7 @@ import '../../data/models.dart';
 import '../../data/models_fantasy.dart';
 import '../../data/repos/ligas_repo.dart';
 import '../../data/repos/master_repo.dart';
+import '../../data/repos/reportes_repo.dart' show motivosReporte;
 
 final esMasterProvider = FutureProvider.autoDispose<bool>((ref) async {
   try {
@@ -22,6 +23,7 @@ final esMasterProvider = FutureProvider.autoDispose<bool>((ref) async {
 });
 
 final _resumenProvider = FutureProvider.autoDispose((ref) => MasterRepo.resumen());
+final _reportesProvider = FutureProvider.autoDispose((ref) => MasterRepo.reportes());
 final _ligasProvider = FutureProvider.autoDispose((ref) => MasterRepo.ligas());
 final _codigosProvider = FutureProvider.autoDispose((ref) => MasterRepo.codigos());
 final _auditoriaProvider = FutureProvider.autoDispose((ref) => MasterRepo.auditoria());
@@ -55,12 +57,13 @@ class MasterScreen extends ConsumerWidget {
       return Scaffold(appBar: AppBar(), body: const Vacio('Solo para la cuenta máster.', icono: Icons.lock_outline));
     }
     return DefaultTabController(
-      length: hayAnuncios ? 8 : 7,
+      length: hayAnuncios ? 9 : 8,
       child: Scaffold(
         appBar: AppBar(
           title: const Tx('Panel máster'),
           bottom: const TabBar(isScrollable: true, tabAlignment: TabAlignment.start, tabs: [
             Tab(text: 'Resumen'),
+            Tab(text: 'Reportes'),
             Tab(text: 'Ligas'),
             Tab(text: 'Códigos'),
             Tab(text: 'Usuarios'),
@@ -70,7 +73,7 @@ class MasterScreen extends ConsumerWidget {
             if (hayAnuncios) Tab(text: 'Publicidad'),
           ]),
         ),
-        body: const TabBarView(children: [_Resumen(), _Ligas(), _Codigos(), _Usuarios(), _Registro(), _Errores(), _Uso(), if (hayAnuncios) _Publicidad()]),
+        body: const TabBarView(children: [_Resumen(), _Reportes(), _Ligas(), _Codigos(), _Usuarios(), _Registro(), _Errores(), _Uso(), if (hayAnuncios) _Publicidad()]),
       ),
     );
   }
@@ -124,6 +127,80 @@ class _Resumen extends ConsumerWidget {
             'herramientas de admin. Para cambios de datos que no estén aquí, usa el panel de Supabase.',
             style: Theme.of(context).textTheme.bodySmall,
           ),
+        ]),
+      );
+    });
+  }
+}
+
+/// 0124: todos los reportes sin revisar por el equipo (de jugadores y de ligas).
+class _Reportes extends ConsumerWidget {
+  const _Reportes();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final t = Theme.of(context).textTheme;
+    Future<void> resolver(Map<String, dynamic> r, String accion, String que) async {
+      if (accion != 'nada' && !await confirmar(context, que, '¿Seguro? Se avisa a quien lo reportó.', accion: que, tipo: TipoConfirmacion.peligro)) {
+        return;
+      }
+      if (!context.mounted) return;
+      if (await ejecutar(context, () => MasterRepo.resolverReporte(r['id'] as String, accion), ok: 'Hecho')) ref.invalidate(_reportesProvider);
+    }
+
+    return _async(ref, ref.watch(_reportesProvider), _reportesProvider, (lista) {
+      if (lista.isEmpty) return const Vacio('No hay reportes por revisar.', icono: Icons.verified_user_outlined);
+      return RefreshIndicator(
+        onRefresh: () async => ref.invalidate(_reportesProvider),
+        child: ListView(padding: const EdgeInsets.all(12), children: [
+          for (final r in lista)
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Row(children: [
+                    if (r['tipo'] == 'jugador' ? r['foto'] != null : r['escudo'] != null) ...[
+                      Image.network((r['tipo'] == 'jugador' ? r['foto'] : r['escudo']) as String,
+                          width: 72, height: 72, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const Icon(Icons.broken_image_outlined)),
+                      const SizedBox(width: 12),
+                    ],
+                    Expanded(
+                      child: Text(
+                          r['tipo'] == 'jugador'
+                              ? '${r['nombre'] ?? '—'}${r['apodo'] == null ? '' : ' («${r['apodo']}»)'}${r['es_admin'] == true ? ' · administrador' : ''}'
+                              : 'Liga «${r['liga']}»',
+                          style: t.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+                    ),
+                  ]),
+                  const SizedBox(height: 8),
+                  Text('${motivosReporte[r['motivo']] ?? r['motivo']}${r['texto'] == null ? '' : ': «${r['texto']}»'}', style: t.bodyLarge),
+                  if (r['tipo'] == 'liga')
+                    Text('Descripción: ${r['descripcion'] ?? '—'}\nNormas: ${r['normas'] ?? '—'}', maxLines: 8, overflow: TextOverflow.ellipsis),
+                  Text(
+                      '${_fecha(r['fecha'])} · ${r['liga'] ?? '—'} · lo envía ${r['reportador'] ?? '—'} · '
+                      'personas que lo han reportado: ${r['total']}'
+                      '${r['estado_liga'] == 'pendiente' ? '' : ' · la liga: ${r['estado_liga']}'}',
+                      style: t.bodySmall),
+                  const SizedBox(height: 8),
+                  Wrap(spacing: 8, runSpacing: 8, children: [
+                    if (r['tipo'] == 'jugador') ...[
+                      if (r['foto'] != null) OutlinedButton(onPressed: () => resolver(r, 'foto', 'Quitar la foto'), child: const Text('Quitar la foto')),
+                      OutlinedButton(
+                          style: AppButtons.peligro(context),
+                          onPressed: () => resolver(r, 'cuenta', 'Cerrar la cuenta'),
+                          child: const Text('Cerrar la cuenta')),
+                    ] else ...[
+                      if (r['escudo'] != null) OutlinedButton(onPressed: () => resolver(r, 'escudo', 'Quitar el escudo'), child: const Text('Quitar el escudo')),
+                      OutlinedButton(
+                          style: AppButtons.peligro(context),
+                          onPressed: () => resolver(r, 'oculta', 'Sacar de «Buscar»'),
+                          child: const Text('Sacar de «Buscar»')),
+                    ],
+                    TextButton(onPressed: () => resolver(r, 'nada', ''), child: const Text('No pasa nada')),
+                  ]),
+                ]),
+              ),
+            ),
         ]),
       );
     });

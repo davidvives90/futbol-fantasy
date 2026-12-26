@@ -102,7 +102,7 @@ class _LoginScreenState extends State<LoginScreen> {
         } else if (m.contains('not confirmed')) {
           mostrarError(context, 'Confirma tu email con el enlace que te enviamos al crear la cuenta.');
         } else {
-          mostrarError(context, e.message);
+          mostrarError(context, mensajeError(e));
         }
       } catch (e) {
         if (mounted) mostrarError(context, mensajeError(e));

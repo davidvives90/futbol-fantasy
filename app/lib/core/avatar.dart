@@ -3,6 +3,7 @@ import 'dart:ui' show FontFeature;
 import 'package:flutter/material.dart';
 
 import '../data/models.dart';
+import 'bloqueos.dart';
 import 'idioma.dart';
 import 'theme.dart';
 
@@ -51,25 +52,31 @@ class AvatarMiembro extends StatelessWidget {
   static const _roja = Color(0xFFD32F2F);
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ValueListenableBuilder<Set<String>>(
+      valueListenable: Bloqueos.ids, builder: (context, ids, _) => _avatar(context, ids.contains(miembro?.perfil?.id)));
+
+  /// 0124: de quien he bloqueado no se ve la foto, solo una silueta.
+  Widget _avatar(BuildContext context, bool bloqueado) {
     final url = miembro?.perfil?.avatarUrl;
-    final hayFoto = url != null && url.isNotEmpty;
+    final hayFoto = !bloqueado && url != null && url.isNotEmpty;
     final nombre = miembro?.nombre ?? '?';
     final oscuro = Theme.of(context).brightness == Brightness.dark;
     final (fondo, texto) = _tonos[nombre.codeUnits.fold<int>(0, (a, b) => a + b) % _tonos.length];
     final avatar = CircleAvatar(
       radius: radio,
-      backgroundColor: oscuro ? texto : fondo,
+      backgroundColor: bloqueado ? Theme.of(context).colorScheme.surfaceContainerHighest : (oscuro ? texto : fondo),
       foregroundImage: hayFoto ? NetworkImage(url) : null,
       onForegroundImageError: hayFoto ? (_, __) {} : null,
-      child: Text(
-        miembro?.inicial ?? '?',
-        style: TextStyle(
-          fontSize: radio * 0.85,
-          fontWeight: FontWeight.w700,
-          color: oscuro ? fondo : texto,
-        ),
-      ),
+      child: bloqueado
+          ? Icon(Icons.person, size: radio * 1.2, color: Theme.of(context).colorScheme.onSurfaceVariant)
+          : Text(
+              miembro?.inicial ?? '?',
+              style: TextStyle(
+                fontSize: radio * 0.85,
+                fontWeight: FontWeight.w700,
+                color: oscuro ? fondo : texto,
+              ),
+            ),
     );
     final Widget base = anillo == null
         ? avatar

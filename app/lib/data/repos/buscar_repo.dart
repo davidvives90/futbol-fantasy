@@ -51,9 +51,6 @@ class BuscarRepo {
   static Future<void> bloquear(String ligaId, String perfilId) =>
       sb.rpc('bloquear_en_liga', params: {'p_liga': ligaId, 'p_perfil': perfilId});
 
-  static Future<void> reportar(String perfilId, String ligaId, String motivo) =>
-      sb.rpc('reportar_jugador', params: {'p_perfil': perfilId, 'p_liga': ligaId, 'p_motivo': motivo});
-
   static Future<List<Map<String, dynamic>>> misSolicitudes() async => _l(await sb.rpc('mis_solicitudes_plaza'));
 }
 

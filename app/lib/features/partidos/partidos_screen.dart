@@ -5,6 +5,7 @@ import '../../core/apertura.dart';
 import '../liga/votaciones_screen.dart';
 import '../liga/asistencia_screen.dart';
 import '../../data/repos/reglamento_repo.dart';
+import '../../data/repos/reportes_repo.dart';
 import 'package:flutter/material.dart';
 import '../shell/selector_liga.dart';
 import '../../core/idioma.dart';
@@ -366,6 +367,7 @@ class _Pendientes extends ConsumerWidget {
             .where((m) => m.estado == EstadoMiembro.solicitud)
             .length
         : 0;
+    final reportes = mi.soyAdmin ? ref.watch(reportesLigaProvider(mi.liga.id)).valueOrNull?.length ?? 0 : 0;
     final cs = Theme.of(context).colorScheme;
     final abiertas = (ref.watch(votacionesProvider(mi.liga.id)).valueOrNull ?? const <Votacion>[]).where((v) => v.abierta);
     final sinVotar = abiertas.where((v) {
@@ -417,6 +419,16 @@ class _Pendientes extends ConsumerWidget {
           subtitulo: trf('Votación de la liga · cierra {f}', {'f': fechaHora(v.cierraEn)}),
           boton: 'Votar',
           onTap: ir(() => context.push('/votaciones')),
+        ),
+      if (reportes > 0)
+        t(
+          prioridad: 3,
+          icono: Icons.flag_outlined,
+          color: AppColores.of(context).aviso,
+          titulo: reportes == 1 ? tr('1 reporte por revisar') : trf('{n} reportes por revisar', {'n': reportes}),
+          subtitulo: 'Alguien de tu liga ha avisado de algo',
+          boton: 'Revisar',
+          onTap: ir(() => context.push('/liga/reportes')),
         ),
       if (solicitudes > 0)
         t(

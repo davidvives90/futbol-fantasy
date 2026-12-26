@@ -7,6 +7,7 @@ import '../../core/ui.dart';
 import '../../core/utils.dart';
 import '../../data/models.dart';
 import '../../data/repos/buscar_repo.dart';
+import '../perfil/reportar.dart';
 import 'liga_abierta_screen.dart';
 
 /// 0106 (admin): abrir plazas de este partido a gente de fuera de la liga y responder a quien las pide.
@@ -158,10 +159,8 @@ class _Solicitud extends ConsumerWidget {
                 if (!context.mounted) return;
                 if (await ejecutar(context, () => BuscarRepo.bloquear(mi.liga.id, s['perfil'] as String))) refrescar();
               } else if (v == 'reportar') {
-                final motivo = await pedirMotivo(context);
-                if (motivo == null || !context.mounted) return;
-                await ejecutar(context, () => BuscarRepo.reportar(s['perfil'] as String, mi.liga.id, motivo),
-                    ok: tr('Gracias: lo revisaremos'));
+                await reportarJugador(context,
+                    perfilId: s['perfil'] as String, nombre: s['nombre'] as String? ?? '', ligaId: mi.liga.id, soloEquipo: true);
               }
             },
             itemBuilder: (_) => [
@@ -175,26 +174,6 @@ class _Solicitud extends ConsumerWidget {
   }
 }
 
-/// Pide el motivo de un reporte.
-Future<String?> pedirMotivo(BuildContext context) {
-  final ctrl = TextEditingController();
-  return showDialog<String>(
-    context: context,
-    builder: (c) => AlertDialog(
-      title: const Tx('Reportar'),
-      content: TextField(
-        controller: ctrl,
-        maxLength: 300,
-        maxLines: 3,
-        decoration: InputDecoration(hintText: tr('¿Qué ha pasado?')),
-      ),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(c), child: const Tx('Cancelar')),
-        FilledButton(onPressed: () => Navigator.pop(c, ctrl.text.trim()), child: const Tx('Enviar')),
-      ],
-    ),
-  );
-}
 
 class _Publicar extends ConsumerStatefulWidget {
   const _Publicar({required this.partido, required this.mi});

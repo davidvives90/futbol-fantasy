@@ -301,6 +301,12 @@ class PerfilCuerpo extends ConsumerWidget {
           texto: 'Política, permisos opcionales y eliminar la cuenta',
           onTap: () => context.push('/privacidad'),
         ),
+        Opcion(
+          icono: Icons.block,
+          titulo: 'Personas bloqueadas',
+          texto: 'A quién has bloqueado y cómo desbloquearlo',
+          onTap: () => context.push('/bloqueados'),
+        ),
         const SizedBox(height: 24),
       ]);
   }

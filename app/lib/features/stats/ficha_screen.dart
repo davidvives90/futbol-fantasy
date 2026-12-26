@@ -13,6 +13,7 @@ import '../../data/repos/stats_repo.dart';
 import '../../core/avatar.dart';
 import '../../data/repos/reglamento_repo.dart';
 import '../liga/asistencia_screen.dart';
+import '../perfil/reportar.dart';
 import 'datos_estadisticas.dart';
 import 'estadisticas_screen.dart';
 import 'logros_screen.dart';
@@ -214,7 +215,14 @@ class FichaScreen extends ConsumerWidget {
         PartidosJugador(datos: datos.requireValue, miembroId: ver, fantasy: fantasy, esYo: esYo, resumen: true),
     ]);
 
-    return Scaffold(appBar: AppBar(title: Text(miembro?.nombre ?? tr('Jugador'))), body: cuerpo);
+    return Scaffold(
+      appBar: AppBar(title: Text(miembro?.nombre ?? tr('Jugador')), actions: [
+        // 0124: solo personas con cuenta
+        if (miembro?.perfil != null && !esYo)
+          MenuPersona(perfilId: miembro!.perfil!.id, nombre: miembro.nombre, ligaId: mi.liga.id, esAdmin: miembro.esAdmin),
+      ]),
+      body: cuerpo,
+    );
   }
 
   /// Lo que se abre con «Ver todos sus números»: las rachas y lo de la portería, de siempre.

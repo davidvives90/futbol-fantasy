@@ -16,6 +16,7 @@ import '../../core/utils.dart';
 import '../../data/models.dart';
 import '../../data/providers.dart';
 import '../../data/repos/ligas_repo.dart';
+import '../perfil/reportar.dart';
 import '../shell/home_shell.dart';
 import 'chip_rango.dart';
 import '../../core/avatar.dart';
@@ -198,6 +199,13 @@ class _MiLiga extends ConsumerWidget {
               onTap: () => registrarBaja(context, ref, mi),
             ),
           ),
+          if (!mi.soyAdmin)
+            ListTile(
+              contentPadding: const EdgeInsets.symmetric(horizontal: 32),
+              title: Tx('Reportar esta liga', style: t.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => reportarLiga(context, ligaId: liga.id, nombre: liga.nombre),
+            ),
           const SizedBox(height: 24),
           Center(
             child: TextButton.icon(

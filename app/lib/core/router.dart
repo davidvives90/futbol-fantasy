@@ -24,6 +24,7 @@ import 'errores.dart';
 import '../features/liga/equipaciones_screen.dart';
 import '../features/liga/guia_screen.dart';
 import '../features/master/master_screen.dart';
+import '../features/perfil/reportar.dart';
 import '../features/shell/notificaciones_screen.dart';
 import '../features/liga/liga_screen.dart';
 import '../features/liga/reglas_screen.dart';
@@ -127,6 +128,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/liga/espectadores', builder: (_, __) => const EspectadoresScreen()),
       GoRoute(path: '/liga/jugadores', builder: (_, __) => const JugadoresLigaScreen()),
       GoRoute(path: '/liga/normas', builder: (_, __) => const ReglasLigaScreen()),
+      GoRoute(path: '/liga/reportes', builder: (_, __) => const ReportesLigaScreen()),
+      GoRoute(path: '/bloqueados', builder: (_, __) => const BloqueadosScreen()),
       GoRoute(path: '/ver-torneo', builder: (_, s) => TorneoPublicoScreen(token: s.uri.queryParameters['c'] ?? '')),
       GoRoute(path: '/torneos', builder: (_, __) => const TorneosScreen()),
       GoRoute(path: '/buscar-juego', builder: (_, __) => const BuscarScreen()),
