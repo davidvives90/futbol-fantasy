@@ -72,7 +72,9 @@ class Grafica extends StatelessWidget {
             SizedBox(width: anchoEje, child: CustomPaint(painter: _PintorEje(escala, marcas, alto))),
             Expanded(
               child: LayoutBuilder(builder: (context, c) {
-                final ancho = math.max(c.maxWidth, datos.length * anchoMinimo * escalaTexto);
+                // Si casi caben, se aprietan un poco en vez de dejar media columna fuera
+                final justo = datos.length * anchoMinimo * escalaTexto;
+                final ancho = justo <= c.maxWidth * 1.15 ? c.maxWidth : justo;
                 return SingleChildScrollView(
                   scrollDirection: Axis.horizontal,
                   reverse: true, // se empieza viendo lo más reciente

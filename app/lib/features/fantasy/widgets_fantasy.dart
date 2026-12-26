@@ -2,7 +2,6 @@ export '../../core/avatar.dart';
 
 import 'package:flutter/material.dart';
 
-import '../../core/avatar.dart';
 import '../../core/graficas.dart';
 import '../../core/idioma.dart';
 import '../../core/theme.dart';
