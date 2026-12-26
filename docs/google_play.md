@@ -1,8 +1,8 @@
 # Publicar en Google Play (al día: 26-12-2026)
 
-**Decidido:** sale sin anuncios, sin compras y sin la app del reloj.
+**Decidido:** sale sin anuncios, sin compras, sin porra y sin la app del reloj.
 
-## Hecho (v0.9.137)
+## Hecho (v0.9.137 y v0.9.138)
 - Sin publicidad: fuera el SDK de AdMob y el permiso de identificador publicitario. Interruptor en `core/ventajas.dart` (`hayAnuncios`).
 - La tienda es solo «Canjear un código».
 - Sin permiso de contactos: se usa el selector de Android.
@@ -10,9 +10,12 @@
 - Seguridad (migración 0121): vistas de solo lectura, funciones cerradas sin sesión, fila de las ligas abiertas solo para sus miembros, y la edad en vez de la fecha de nacimiento.
 - La versión de Google Play (`TIENDA=play`) manda a Google Play para actualizar, no a GitHub (Google no deja actualizar por fuera).
 - Apunta a Android 16 (API 36), lo que se exige a las apps nuevas.
+- Sin porra (v0.9.138). No se ha borrado nada: el historial sigue guardado. Para que vuelva: `hayPorra = true` en `data/models.dart`, `update config_app set porra_global = true;`, las condiciones de la web y el cuestionario de contenido de Google (apuestas simuladas: sí).
+- Cuenta de prueba para los revisores: `davidvives90+revision@gmail.com` («Alex Prueba»), con la liga privada «Liga de ejemplo»: 13 jugadores inventados, 6 partidos jugados, uno con equipos hechos y uno abierto. Se creó con `herramientas/cuenta_revision.sql`.
 - Imágenes de la ficha: icono 512, portada 1024×500 y 7 capturas.
 
 ## Le toca a David
+0. Poner la contraseña de la cuenta de prueba: entrar con ese correo (el código llega al Gmail de siempre), Perfil › contraseña, y escribirla solo en Play Console › Acceso a la app.
 1. Cuenta de desarrollador (25 $, pago único) y verificar la identidad.
 2. Clave de firma, en un ordenador con Java:
    ```
@@ -25,8 +28,10 @@
 5. Avisar a quien ya tenga la app: hay que desinstalarla una vez, porque cambia la firma. No se pierde nada.
 
 ## Falta por decidir o hacer
-- **Reportar y bloquear a un jugador** dentro de una liga. Google lo pide a las apps donde la gente sube fotos y textos. Hoy solo existe para quien pide plaza desde fuera.
-- Cuenta de prueba para los revisores de Google (usuario y contraseña con una liga de ejemplo).
+- **Reportar y bloquear a un jugador** dentro de una liga. Google lo pide a las apps donde la gente sube fotos y textos. Maqueta hecha (26-12), pendiente del visto bueno: https://claude.ai/artifact/B3prExTV11RVJvJ65wAxeo
+- Base de datos: aplicar la migración 0123 y `porra_global = false` (esconde los logros de la porra y la apaga también en las versiones viejas).
+- Cerrar el acceso antiguo «admin1…admin5» (`config_pruebas.activo = false`) antes de publicar.
+- Una cuenta solo puede estar abierta en un móvil y un navegador a la vez: si dos revisores entran con la de prueba, uno echa al otro. Valorar una excepción para esa cuenta.
 - Al pasar todos a la versión de Google Play: subir `config_app.version_minima_android` a 137 y aplicar `supabase/pendientes/perfil_privado_cierre.sql` (cierra del todo el teléfono y la fecha de nacimiento en la API; las versiones viejas dejarían de funcionar).
 - Tras subir a Play: con la firma de Google, comprobar «Continuar con Google» y los enlaces que abren la app.
 
@@ -70,7 +75,7 @@ Sin anuncios.
 - **Anuncios:** no. **Compras:** no. **Identificador publicitario:** no.
 - **Acceso a la app:** necesita cuenta → dar la cuenta de prueba.
 - **Público objetivo:** 16-17 y 18 o más. No marcar menores de 13.
-- **Clasificación de contenido:** sin violencia, sexo ni drogas. **Los usuarios interactúan: sí. Comparten contenido: sí. Apuestas con dinero real: no. Apuestas simuladas: sí** (la porra, con dinero ficticio y cerrada si hay menores en la liga). Hay que contestar lo que es: puede subir la edad recomendada. Si no interesa, la porra se puede apagar en toda la app antes de enviarla.
+- **Clasificación de contenido:** sin violencia, sexo ni drogas. **Los usuarios interactúan: sí. Comparten contenido: sí. Apuestas con dinero real: no. Apuestas simuladas: no** (la porra no está en esta versión; si vuelve, hay que cambiar esta respuesta).
 - **Borrar la cuenta:** www.pachangafantasy.com/borrar-cuenta
 
 ### Seguridad de los datos
