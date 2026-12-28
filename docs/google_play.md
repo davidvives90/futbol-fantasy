@@ -68,7 +68,7 @@ Fútbol, baloncesto, voleibol, waterpolo y otros deportes de equipo. En español
 
 Sin anuncios.
 
-**Categoría:** Deportes · **Correo:** el de contacto · **Web:** www.pachangafantasy.com
+**Categoría:** Deportes · **Correo:** hola@pachangafantasy.com · **Web:** www.pachangafantasy.com
 
 ## Cuestionarios
 - **Anuncios:** no. **Compras:** no. **Identificador publicitario:** no.
