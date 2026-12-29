@@ -66,6 +66,9 @@ extension EstadoPartidoX on EstadoPartido {
 
   bool get antesDeJugar =>
       this == EstadoPartido.abierto || this == EstadoPartido.completo || this == EstadoPartido.equipos_hechos;
+
+  /// 0128: ya se jugó y aún no se ha cerrado: el administrador puede corregir quién jugó.
+  bool get sePuedeCorregir => this == EstadoPartido.post_partido || this == EstadoPartido.en_revision;
 }
 
 const posiciones = ['portero', 'defensa', 'medio', 'delantero'];

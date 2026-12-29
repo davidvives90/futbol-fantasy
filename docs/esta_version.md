@@ -1,3 +1,3 @@
 # Novedades de esta versión
 
-- Nuevo correo de contacto: **hola@pachangafantasy.com**. Está en la web, en la política de privacidad, en las condiciones y en la página para borrar la cuenta.
+- **Corregir quién jugó.** Después del partido y hasta que se cierra, los administradores pueden quitar a quien no vino, añadir a quien faltaba y cambiar a alguien de equipo. Está en la pestaña Convocatoria y en «Gestionar». Los cobros del partido se rehacen solos y se quitan los votos de quien no jugó.

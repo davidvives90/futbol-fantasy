@@ -132,6 +132,11 @@ class PartidosRepo {
     });
   }
 
+  /// 0128: quién jugó de verdad y en qué equipo, entre que se marca como jugado y se cierra (solo administradores).
+  static Future<void> corregirConvocatoria(String partidoId, Map<String, int> equipoPorMiembro) async {
+    await sb.rpc('corregir_convocatoria', params: {'p_partido': partidoId, 'p_asignacion': equipoPorMiembro});
+  }
+
   /// Guarda el equipo (1..4) de cada confirmado y pasa el partido a `equipos_hechos`.
   /// Con 2 equipos el backend crea el único encuentro; con 3-4 se crean aquí todos contra todos
   /// (el admin puede rehacerlos con [definirEncuentros]).

@@ -23,6 +23,7 @@ import '../post_partido/resultado_tab.dart';
 import '../post_partido/revision_tab.dart';
 import '../post_partido/votacion_admin.dart';
 import 'convocatoria_tab.dart';
+import 'corregir_jugadores_screen.dart';
 import 'coste_partido.dart';
 import '../liga/aviso_admin.dart';
 import '../porra/porra_tab.dart';
@@ -402,6 +403,7 @@ Future<void> mostrarGestionPartido(BuildContext context, Partido partido) async 
     if (e.antesDeJugar || e == EstadoPartido.equipos_hechos)
       ('coste', Icons.euro, partido.conLuz ? 'Coste del partido (con luz)' : 'Coste del partido (luz y extras)', false),
     if (e == EstadoPartido.equipos_hechos) ('jugado', Icons.sports_score, 'Partido jugado: cobrar y abrir la votación', false),
+    if (e.sePuedeCorregir) ('corregir', Icons.edit_outlined, 'Corregir quién jugó', false),
     if (e == EstadoPartido.post_partido) ('cerrar', Icons.lock_outline, 'Cerrar partido (calcula todo)', false),
     // 0097: quién rellena el acta de ESTE partido (p. ej. quien lleve el reloj)
     if (e != EstadoPartido.cancelado && e != EstadoPartido.cerrado)
@@ -466,6 +468,9 @@ Future<void> mostrarGestionPartido(BuildContext context, Partido partido) async 
                     ok: 'Votación abierta: ya pueden votar');
               }
             }
+          case 'corregir':
+            final mi = container.read(misLigasProvider).valueOrNull?.where((l) => l.liga.id == partido.ligaId).firstOrNull;
+            if (mi != null) await abrirCorregirJugadores(context, partido, mi);
           case 'cerrar':
             // 0063: un solo toque: cierra, calcula todo y enseña el resumen de la jornada
             if (context.mounted) {

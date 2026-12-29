@@ -15,6 +15,7 @@ import '../../data/repos/partidos_repo.dart';
 import '../liga/chip_rango.dart';
 import '../../core/avatar.dart';
 import 'selector_asistencia.dart';
+import 'corregir_jugadores_screen.dart';
 import 'agenda.dart' show TiempoPartido;
 import '../../core/compartir.dart';
 import '../../core/info.dart';
@@ -111,6 +112,15 @@ class ConvocatoriaTab extends ConsumerWidget {
                         : null),
             ])),
           ),
+          if (mi.soyAdmin && partido.estado.sePuedeCorregir)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+              child: OutlinedButton.icon(
+                icon: const Icon(Icons.edit_outlined),
+                label: const Tx('Corregir quién jugó'),
+                onPressed: () => abrirCorregirJugadores(context, partido, mi),
+              ),
+            ),
           // El tiempo va arriba, junto a la hora; aquí solo «¿Se juega?» si puede llover
           if (partido.estado.antesDeJugar)
             Padding(
