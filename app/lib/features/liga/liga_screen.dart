@@ -297,7 +297,7 @@ class _Datos extends StatelessWidget {
                   builder: (_, ref, __) => Text(
                       [
                         if (l.esFutbol)
-                          trf('Fútbol {n} · {p} plazas', {'n': l.jugadoresPorEquipo, 'p': l.plazas})
+                          trf(l.modalidad == 'sala' ? 'Fútbol sala {n} × {n} · {p} plazas' : 'Fútbol {n} · {p} plazas', {'n': l.jugadoresPorEquipo, 'p': l.plazas})
                         else ...[tr(nombreDeporte(ref, l.deporte)), trf('{p} plazas', {'p': l.plazas})],
                         if (precio.isNotEmpty) precio,
                       ].join(' · '),

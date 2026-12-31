@@ -3,9 +3,11 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/deportes.dart';
+import '../../core/formato_equipos.dart';
 import '../../core/idioma.dart';
 import '../../core/utils.dart';
 import '../../data/providers.dart';
+import '../../data/models.dart';
 import '../../data/repos/ligas_repo.dart';
 
 /// 0100: Reglas del deporte de la liga (dentro de Reglas, si no es fútbol). Todos las ven; el admin las cambia (formato, periodos,
@@ -76,8 +78,8 @@ class ReglasDelDeporte extends ConsumerWidget {
                   for (final f in r.deporte.formatos)
                     ChoiceChip(
                       label: Text(tr(f.nombre)),
-                      selected: r.formato?.id == f.id,
-                      onSelected: !admin || r.formato?.id == f.id
+                      selected: r.formato?.id == f.id && mi.liga.jugadoresPorEquipo == f.jugadores,
+                      onSelected: !admin || (r.formato?.id == f.id && mi.liga.jugadoresPorEquipo == f.jugadores)
                           ? null
                           : (_) => guardar({'formato': f.id}, extra: {'jugadores_por_equipo': f.jugadores}),
                     ),
@@ -101,7 +103,7 @@ class ReglasDelDeporte extends ConsumerWidget {
                     final e = await pedirNumero(tr('Entradas'), r.entradas!);
                     if (e != null && e > 0) await guardar({'entradas': e.toInt()});
                   }),
-                  fila('Jugadores por equipo', '${mi.liga.jugadoresPorEquipo}'),
+                  fila('Jugadores por equipo', '${mi.liga.jugadoresPorEquipo}', onTap: () => cambiarFormatoLiga(context, ref, mi)),
                   SwitchListTile(
                     title: Tx('Se puede empatar'),
                     subtitle: r.empate || r.desempate == null ? null : Text(tr(r.desempate!)),
@@ -163,5 +165,18 @@ class ReglasDelDeporte extends ConsumerWidget {
                 ),
       ]),
     );
+  }
+}
+
+/// 0129: jugadores por equipo y número de equipos de la liga, a mano.
+Future<void> cambiarFormatoLiga(BuildContext context, WidgetRef ref, MiLiga mi) async {
+  final f = await elegirFormato(context,
+      jugadores: mi.liga.jugadoresPorEquipo, equipos: mi.liga.numEquipos, nota: notaFormatoLiga);
+  if (f == null || !context.mounted) return;
+  if (await ejecutar(context,
+      () => LigasRepo.actualizarLiga(mi.liga.id, {'jugadores_por_equipo': f.jugadores, 'num_equipos': f.equipos}),
+      ok: 'Formato cambiado')) {
+    refrescarLigas(ref);
+    ref.invalidate(partidosProvider(mi.liga.id));
   }
 }

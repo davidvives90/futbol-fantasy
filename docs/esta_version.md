@@ -1,3 +1,5 @@
 # Novedades de esta versión
 
-- **Corregir quién jugó.** Después del partido y hasta que se cierra, los administradores pueden quitar a quien no vino, añadir a quien faltaba y cambiar a alguien de equipo. Está en la pestaña Convocatoria y en «Gestionar». Los cobros del partido se rehacen solos y se quitan los votos de quien no jugó.
+- **Formato libre.** El fútbol sala ya no es solo 5 × 5: elige 4, 5, 6, 7 u 8 con un toque, o pon a mano de 2 a 15 jugadores por equipo y de 2 a 4 equipos. Vale para todos los deportes.
+- **En una liga que ya existe:** Liga › Reglas › Jugadores por equipo, o Editar liga. Los próximos partidos pasan al formato nuevo.
+- **Un solo partido distinto:** Gestionar › Cambiar el formato, antes de hacer los equipos.

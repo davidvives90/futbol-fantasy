@@ -12,6 +12,7 @@ import '../../core/supabase.dart';
 import '../../data/repos/partidos_repo.dart';
 import '../../core/utils.dart';
 import '../../core/deportes.dart';
+import '../../core/formato_equipos.dart';
 import '../../data/models.dart';
 import '../../data/providers.dart';
 import '../../data/repos/ligas_repo.dart';
@@ -112,7 +113,6 @@ class _CrearLigaScreenState extends ConsumerState<CrearLigaScreen> {
   @override
   Widget build(BuildContext context) {
     if (!widget.editar) return const _NuevaLiga();
-    final plazas = _jugadoresPorEquipo * _numEquipos;
     return Scaffold(
       bottomNavigationBar: BarraGuardar(onGuardar: _guardando ? null : _guardar, guardando: _guardando, texto: 'Guardar cambios'),
       appBar: AppBar(title: Tx(widget.editar ? 'Editar liga' : 'Nueva liga')),
@@ -190,29 +190,17 @@ class _CrearLigaScreenState extends ConsumerState<CrearLigaScreen> {
           const SizedBox(height: 24),
           Tx('Formato', style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: 8),
-          Text(trf('Jugadores por equipo: {n}', {'n': _jugadoresPorEquipo})),
-          Wrap(spacing: 8, runSpacing: 8, children: [
-            for (var n = 3; n <= 11; n++)
-              ChoiceChip(
-                label: Text('F$n'),
-                selected: _jugadoresPorEquipo == n,
-                onSelected: (_) => setState(() => _jugadoresPorEquipo = n),
-              ),
-          ]),
-          const SizedBox(height: 16),
-          const Tx('Número de equipos'),
-          const SizedBox(height: 8),
-          SegmentedButton<int>(
-            segments: const [
-              ButtonSegment(value: 2, label: Text('2')),
-              ButtonSegment(value: 3, label: Text('3')),
-              ButtonSegment(value: 4, label: Text('4')),
-            ],
-            selected: {_numEquipos},
-            onSelectionChanged: (s) => setState(() => _numEquipos = s.first),
+          SelectorFormato(
+            jugadores: _jugadoresPorEquipo,
+            equipos: _numEquipos,
+            atajos: const [5, 6, 7, 8, 11],
+            onCambio: (j, e) => setState(() {
+              _jugadoresPorEquipo = j;
+              _numEquipos = e;
+            }),
           ),
-          const SizedBox(height: 8),
-          Text(trf('Plazas por partido: {n}', {'n': plazas}), style: Theme.of(context).textTheme.bodySmall),
+          const SizedBox(height: 4),
+          Tx(notaFormatoLiga, style: Theme.of(context).textTheme.bodySmall),
           const SizedBox(height: 24),
           Tx('Reglas', style: Theme.of(context).textTheme.titleMedium),
           SwitchListTile(
@@ -255,7 +243,7 @@ class _NuevaLigaState extends ConsumerState<_NuevaLiga> {
   final _campo = TextEditingController();
   final _ciudad = TextEditingController();
   final _precio = TextEditingController();
-  int _jugadores = 7;
+  int _jugadores = 7, _equipos = 2;
   final _dias = <int>{1};
   TimeOfDay _hora = const TimeOfDay(hour: 21, minute: 0);
   bool _programar = true;
@@ -271,13 +259,10 @@ class _NuevaLigaState extends ConsumerState<_NuevaLiga> {
   final _valorBase = TextEditingController(text: '50');
   final _comision = TextEditingController(text: '5');
 
-  static const _formatos = <(int, String, String, String)>[
-    (5, 'Fútbol sala', '5 contra 5', 'sala'),
-    (7, 'Fútbol 7', '7 contra 7', 'f7'),
-    (8, 'Fútbol 8', '8 contra 8', 'f8'),
-    (11, 'Fútbol 11', '11 contra 11', 'f11'),
-    (3, 'Fútbol 3', '3 contra 3', 'f3'),
-  ];
+  /// Reglas de fútbol que se proponen: las del formato elegido o, a mano, las del más parecido.
+  String get _modalidad => _claveDeporte == 'futbol_sala'
+      ? 'sala'
+      : switch (_jugadores) { <= 3 => 'f3', <= 7 => 'f7', 8 => 'f8', _ => 'f11' };
 
   List<String> get _pasos =>
       // Básico y medio: 3 pasos. El avanzado añade sus opciones y el tipo de mercado.
@@ -325,7 +310,7 @@ class _NuevaLigaState extends ConsumerState<_NuevaLiga> {
         'ciudad': _ciudad.text.trim().isEmpty ? null : _ciudad.text.trim(),
         'precio_estimado': precio,
         'jugadores_por_equipo': _jugadores,
-        'num_equipos': 2,
+        'num_equipos': _equipos,
         'visibilidad': avanzado && _publica ? 'publica' : 'privada',
         'requiere_aprobacion': true,
       });
@@ -341,7 +326,7 @@ class _NuevaLigaState extends ConsumerState<_NuevaLiga> {
                 'capitanes_por_equipo': _capitanes,
               }
             : {'fantasy_activo': _fantasy, 'cesiones_activas': false}),
-        if (_deporte == 'futbol') 'modalidad': _formatos.firstWhere((f) => f.$1 == _jugadores).$4,
+        if (_deporte == 'futbol') 'modalidad': _modalidad,
         if (_deporte != 'futbol') 'deporte': _deporte,
         if (_deporte != 'futbol' && _formatoDeporte != null) 'reglas_deporte': {'formato': _formatoDeporte},
         if (_fantasy) 'modo_inicio': _mercado,
@@ -374,7 +359,7 @@ class _NuevaLigaState extends ConsumerState<_NuevaLiga> {
           diasSemana: _dias.toList()..sort(),
           hora: _horaTexto,
           horaFija: true,
-          coste: precio == null ? 0 : precio * _jugadores * 2,
+          coste: precio == null ? 0 : precio * _jugadores * _equipos,
         );
       }
       final l = await sb.from('ligas').select('codigo_invitacion').eq('id', id).single();
@@ -423,22 +408,37 @@ class _NuevaLigaState extends ConsumerState<_NuevaLiga> {
             const SizedBox(height: 16),
             Builder(builder: (context) {
               final d = ref.watch(deportesProvider).valueOrNull?.where((x) => x.id == _deporte).firstOrNull;
-              if (d == null || d.formatos.length < 2) return const SizedBox.shrink();
+              final sala = _claveDeporte == 'futbol_sala';
+              final formatos = [
+                for (final f in d?.formatos ?? const <FormatoDeporte>[])
+                  if (!(_deporte == 'futbol' && f.id == 'sala')) f
+              ];
               return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Tx('Formato', style: t.titleSmall),
                 const SizedBox(height: 8),
-                Wrap(spacing: 8, runSpacing: 8, children: [
-                  for (final f in d.formatos)
-                    ChoiceChip(
-                      label: Text(tr(f.nombre)),
-                      selected: (_formatoDeporte ?? d.formatos.first.id) == f.id,
-                      onSelected: (_) => setState(() {
-                        _formatoDeporte = f.id;
-                        _jugadores = f.jugadores;
-                        _claveDeporte = _deporte == 'futbol' && f.id == 'sala' ? 'futbol_sala' : _deporte;
-                      }),
-                    ),
-                ]),
+                if (!sala && formatos.length > 1) ...[
+                  Wrap(spacing: 8, runSpacing: 8, children: [
+                    for (final f in formatos)
+                      ChoiceChip(
+                        label: Text(tr(f.nombre)),
+                        selected: _formatoDeporte == f.id && _jugadores == f.jugadores,
+                        onSelected: (_) => setState(() {
+                          _formatoDeporte = f.id;
+                          _jugadores = f.jugadores;
+                        }),
+                      ),
+                  ]),
+                  const SizedBox(height: 8),
+                ],
+                SelectorFormato(
+                  jugadores: _jugadores,
+                  equipos: _equipos,
+                  atajos: sala ? const [4, 5, 6, 7, 8] : const [],
+                  onCambio: (j, e) => setState(() {
+                    _jugadores = j;
+                    _equipos = e;
+                  }),
+                ),
               ]);
             }),
           ]),

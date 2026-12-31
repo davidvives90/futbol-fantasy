@@ -158,7 +158,7 @@ class _PasoModalidad extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final descripciones = {
       'f3': 'Jaula o pista pequeña, sin portero',
-      'sala': 'Pista cubierta, 5 contra 5',
+      'sala': 'Pista cubierta',
       'f7': 'Campo de fútbol 7',
       'f8': 'Campo de fútbol 8',
       'f11': 'Campo grande',

@@ -11,6 +11,7 @@ import '../../core/calendario.dart';
 import '../../core/compartir.dart';
 import '../../core/utils.dart';
 import '../../core/ui.dart';
+import '../../core/formato_equipos.dart';
 import '../../core/avatar.dart';
 import '../../data/models.dart';
 import '../../data/repos/fantasy_repo.dart';
@@ -400,6 +401,8 @@ Future<void> mostrarGestionPartido(BuildContext context, Partido partido) async 
     if (e != EstadoPartido.cancelado) ('aviso', Icons.campaign_outlined, 'Enviar un aviso a los jugadores', false),
     if (!partido.horaConfirmada && e.antesDeJugar) ('hora', Icons.check_circle_outline, 'Confirmar hora', false),
     if (e.antesDeJugar) ('cambiar_hora', Icons.schedule, 'Cambiar fecha u hora', false),
+    if (e == EstadoPartido.abierto || e == EstadoPartido.completo)
+      ('formato', Icons.groups_outlined, 'Cambiar el formato (5 × 5, 6 × 6…)', false),
     if (e.antesDeJugar || e == EstadoPartido.equipos_hechos)
       ('coste', Icons.euro, partido.conLuz ? 'Coste del partido (con luz)' : 'Coste del partido (luz y extras)', false),
     if (e == EstadoPartido.equipos_hechos) ('jugado', Icons.sports_score, 'Partido jugado: cobrar y abrir la votación', false),
@@ -467,6 +470,15 @@ Future<void> mostrarGestionPartido(BuildContext context, Partido partido) async 
                 await ejecutar(context, () => PartidosRepo.marcarJugado(partido.id),
                     ok: 'Votación abierta: ya pueden votar');
               }
+            }
+          case 'formato':
+            final f = await elegirFormato(context,
+                jugadores: partido.plazas ~/ partido.numEquipos,
+                equipos: partido.numEquipos,
+                nota: 'Solo cambia este partido. Si hay gente esperando y ahora cabe, entra sola.');
+            if (f != null && context.mounted) {
+              await ejecutar(context, () => PartidosRepo.cambiarFormato(partido.id, f.jugadores, f.equipos),
+                  ok: 'Formato cambiado');
             }
           case 'corregir':
             final mi = container.read(misLigasProvider).valueOrNull?.where((l) => l.liga.id == partido.ligaId).firstOrNull;

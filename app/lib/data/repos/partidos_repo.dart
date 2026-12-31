@@ -106,6 +106,11 @@ class PartidosRepo {
     await sb.from('partidos').update(datos).eq('id', partidoId);
   }
 
+  /// 0129: tamaño de un solo partido, antes de hacer los equipos.
+  static Future<void> cambiarFormato(String partidoId, int jugadores, int equipos) async {
+    await sb.rpc('cambiar_formato_partido', params: {'p_partido': partidoId, 'p_jugadores': jugadores, 'p_equipos': equipos});
+  }
+
   // ---- Convocatoria --------------------------------------------------------
 
   /// Convocatoria en vivo (ver [datoVivo]: carga normal + aviso de cambios en tiempo real, con reintentos).

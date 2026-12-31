@@ -121,6 +121,12 @@ class _ReglasLigaScreenState extends ConsumerState<ReglasLigaScreen> {
                         trailing: Text(tr(l.nombreModalidad), style: t.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
                         onTap: mi.soyAdmin ? () => elegirModalidad(context, ref, mi) : null,
                       ),
+                      ListTile(
+                        title: const Tx('Jugadores por equipo'),
+                        trailing: Text('${l.jugadoresPorEquipo} × ${l.jugadoresPorEquipo}',
+                            style: t.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
+                        onTap: mi.soyAdmin ? () => cambiarFormatoLiga(context, ref, mi) : null,
+                      ),
                     ])
                 else
                   const ReglasDelDeporte(),

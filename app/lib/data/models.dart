@@ -400,7 +400,7 @@ class Liga {
   final bool publica, requiereAprobacion, puntuarPorPosicion;
 
   String get formato =>
-      esFutbol ? trf('Fútbol {a} · {b} equipos', {'a': jugadoresPorEquipo, 'b': numEquipos}) : trf('{a} × {a} · {b} equipos', {'a': jugadoresPorEquipo, 'b': numEquipos});
+      esFutbol ? modalidad == 'sala' ? trf('Fútbol sala {a} × {a} · {b} equipos', {'a': jugadoresPorEquipo, 'b': numEquipos}) : trf('Fútbol {a} · {b} equipos', {'a': jugadoresPorEquipo, 'b': numEquipos}) : trf('{a} × {a} · {b} equipos', {'a': jugadoresPorEquipo, 'b': numEquipos});
 
   factory Liga.fromMap(Map<String, dynamic> m) {
     final jpe = toInt(m['jugadores_por_equipo'], 5);
