@@ -479,6 +479,9 @@ Future<void> mostrarGestionPartido(BuildContext context, Partido partido) async 
             if (f != null && context.mounted) {
               await ejecutar(context, () => PartidosRepo.cambiarFormato(partido.id, f.jugadores, f.equipos),
                   ok: 'Formato cambiado');
+              container.invalidate(partidoProvider(partido.id));
+              container.invalidate(partidosProvider(partido.ligaId));
+              container.invalidate(convocatoriaProvider(partido.id));
             }
           case 'corregir':
             final mi = container.read(misLigasProvider).valueOrNull?.where((l) => l.liga.id == partido.ligaId).firstOrNull;
