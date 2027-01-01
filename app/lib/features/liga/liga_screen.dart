@@ -28,10 +28,10 @@ import '../../core/guia_tactil.dart';
 import '../onboarding/guias_tactiles.dart';
 
 /// 0084: enlaces cortos, fáciles de leer en WhatsApp (pachangafantasy.com/i/K7M2QXA)
-String enlaceCorto(String ruta, String codigo) => 'pachangafantasy.com/$ruta/$codigo';
+String enlaceCorto(String ruta, String codigo) => 'https://pachangafantasy.com/$ruta/$codigo';
 
 /// Texto breve para WhatsApp. Con el código personal (7) se entra sin contraseña; con el de la liga, uniéndose.
-String _textoInvitacion(String liga, String? nombre, String codigo) => codigo.length == 7
+String textoInvitacion(String liga, String? nombre, String codigo) => codigo.length == 7
     ? trf('¡Hola, {n}! Te apunto a «{l}» ⚽\nEntra con tu enlace, sin contraseña:\n{e}',
         {'n': nombre ?? '', 'l': liga, 'e': enlaceCorto('i', codigo)}).replaceFirst(', !', '!')
     : trf('¡Únete a «{l}» en Pachanga Fantasy! ⚽\n{e}', {'l': liga, 'e': enlaceCorto('i', codigo)});
@@ -383,7 +383,7 @@ Future<void> precrearJugadores(BuildContext context, WidgetRef ref, MiLiga mi) a
                 trailing: IconButton(tooltip: tr('Compartir'), 
                   icon: const Icon(Icons.share),
                   onPressed: () => Share.share(
-                    _textoInvitacion(mi.liga.nombre, f['nombre'] as String, f['token'] as String),
+                    textoInvitacion(mi.liga.nombre, f['nombre'] as String, f['token'] as String),
                   ),
                 ),
               ),
@@ -471,7 +471,7 @@ Future<void> invitarDesdeAgenda(BuildContext context, WidgetRef ref, MiLiga mi) 
       for (final e in elegidos) {
         final f = filas.where((f) => f['nombre'] == e.nombre).firstOrNull;
         envios.add((nombre: e.nombre, telefono: e.telefono,
-            texto: _textoInvitacion(mi.liga.nombre, e.nombre.split(' ').first, (f?['token'] as String?) ?? mi.liga.codigoInvitacion)));
+            texto: textoInvitacion(mi.liga.nombre, e.nombre.split(' ').first, (f?['token'] as String?) ?? mi.liga.codigoInvitacion)));
       }
     } catch (e) {
       if (context.mounted) mostrarError(context, e);
@@ -480,7 +480,7 @@ Future<void> invitarDesdeAgenda(BuildContext context, WidgetRef ref, MiLiga mi) 
   } else {
     for (final e in elegidos) {
       envios.add((nombre: e.nombre, telefono: e.telefono,
-          texto: _textoInvitacion(mi.liga.nombre, e.nombre.split(' ').first, mi.liga.codigoInvitacion)));
+          texto: textoInvitacion(mi.liga.nombre, e.nombre.split(' ').first, mi.liga.codigoInvitacion)));
     }
   }
   if (!context.mounted) return;
@@ -552,7 +552,7 @@ class _Invitar extends ConsumerWidget {
             IconButton(
               tooltip: tr('Compartir'),
               icon: const Icon(Icons.share),
-              onPressed: () => Share.share(_textoInvitacion(mi.liga.nombre, null, codigo)),
+              onPressed: () => Share.share(textoInvitacion(mi.liga.nombre, null, codigo)),
             ),
           ]),
         ),
@@ -632,7 +632,7 @@ class _Miembros extends ConsumerWidget {
             if (context.mounted) mostrarError(context, tr('Ya tiene cuenta propia: entra con su correo o con Google'));
             return;
           }
-          await Share.share(_textoInvitacion(mi.liga.nombre, m.nombre, fila['token'] as String));
+          await Share.share(textoInvitacion(mi.liga.nombre, m.nombre, fila['token'] as String));
         } catch (e) {
           if (context.mounted) mostrarError(context, e);
         }

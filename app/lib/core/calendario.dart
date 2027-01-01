@@ -77,6 +77,38 @@ Future<void> _compartirIcs(BuildContext context, String ics, String nombre) asyn
   await Share.shareXFiles([XFile.fromData(datos, mimeType: 'text/calendar', name: nombre)], fileNameOverrides: [nombre]);
 }
 
+/// 0130: citas sueltas (los partidos de un equipo en un torneo) en un archivo .ics, con aviso 2 h antes.
+typedef CitaCalendario = ({String id, DateTime inicio, String titulo, String detalle, String? lugar});
+
+Future<void> exportarCitas(BuildContext context, List<CitaCalendario> citas, {Duration duracion = const Duration(hours: 1)}) async {
+  final b = StringBuffer()
+    ..writeln('BEGIN:VCALENDAR')
+    ..writeln('VERSION:2.0')
+    ..writeln('PRODID:-//Pachanga Fantasy//ES')
+    ..writeln('CALSCALE:GREGORIAN')
+    ..writeln('METHOD:PUBLISH');
+  for (final c in citas) {
+    b
+      ..writeln('BEGIN:VEVENT')
+      ..writeln('UID:${c.id}@futbolfantasy')
+      ..writeln('DTSTAMP:${_utc(DateTime.now())}')
+      ..writeln('DTSTART:${_utc(c.inicio)}')
+      ..writeln('DTEND:${_utc(c.inicio.add(duracion))}')
+      ..writeln('SUMMARY:${_esc(c.titulo)}')
+      ..writeln('DESCRIPTION:${_esc(c.detalle)}');
+    if (c.lugar != null) b.writeln('LOCATION:${_esc(c.lugar!)}');
+    b
+      ..writeln('BEGIN:VALARM')
+      ..writeln('TRIGGER:-PT2H')
+      ..writeln('ACTION:DISPLAY')
+      ..writeln('DESCRIPTION:${_esc(c.titulo)}')
+      ..writeln('END:VALARM')
+      ..writeln('END:VEVENT');
+  }
+  b.writeln('END:VCALENDAR');
+  await _compartirIcs(context, b.toString(), 'partidos.ics');
+}
+
 /// Añadir un partido al calendario del móvil: Google Calendar o archivo .ics (Samsung, Outlook, Apple…).
 Future<void> anadirAlCalendario(BuildContext context, Partido p, Liga l) async {
   await showModalBottomSheet<void>(

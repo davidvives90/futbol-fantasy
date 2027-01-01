@@ -96,9 +96,12 @@ class BotonPrincipal extends StatelessWidget {
         ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
         : Text(tr(texto));
     final estilo = FilledButton.styleFrom(minimumSize: const Size.fromHeight(48));
-    return icono == null || cargando
+    final boton = icono == null || cargando
         ? FilledButton(onPressed: cargando ? null : onPressed, style: estilo, child: hijo)
         : FilledButton.icon(onPressed: onPressed, style: estilo, icon: Icon(icono), label: hijo);
+    // 0130: en pantallas anchas no ocupa todo el ancho
+    if (MediaQuery.sizeOf(context).width < 600) return boton;
+    return Center(heightFactor: 1, child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 420), child: boton));
   }
 }
 
@@ -131,6 +134,26 @@ class BarraGuardar extends StatelessWidget {
             icono: Icons.check,
             cargando: guardando,
             onPressed: onGuardar,
+          ),
+        ),
+      );
+}
+
+/// Barra fija abajo con dos o tres acciones. En pantallas anchas, centrada y sin estirar los botones.
+class BarraInferior extends StatelessWidget {
+  const BarraInferior({super.key, required this.children});
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => Material(
+        color: Theme.of(context).colorScheme.surface,
+        child: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+            child: Center(
+              heightFactor: 1,
+              child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 460), child: Row(children: children)),
+            ),
           ),
         ),
       );

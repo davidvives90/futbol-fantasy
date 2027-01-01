@@ -9,7 +9,7 @@ select t_check(not exists (select 1 from information_schema.role_table_grants wh
   and grantee in ('anon', 'authenticated') and privilege_type in ('TRUNCATE', 'TRIGGER')), 'nadie puede vaciar tablas');
 select t_check((select string_agg(distinct p.proname, ',' order by p.proname) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
   where n.nspname = 'public' and p.prosecdef and p.proname not like 't\_%' and has_function_privilege('anon', p.oid, 'execute'))
-  = 'config_app_publica,invitacion_info,torneo_publico', 'sin sesión, solo lo público');
+  = 'config_app_publica,invitacion_info,invitacion_publica,liga_publica,torneo_publico', 'sin sesión, solo lo público');
 select m.liga_id as li, m.perfil_id as yo from miembros m where m.rol <> 'admin' and m.perfil_id is not null and m.estado = 'activo'
    and exists (select 1 from partidos p where p.liga_id = m.liga_id) order by m.id limit 1 \gset
 select id as pa from partidos where liga_id = :'li' limit 1 \gset

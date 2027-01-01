@@ -22,6 +22,7 @@ String euros(num? v) => v == null ? '—' : _euro.format(v);
 
 /// Un solo formato de fecha en toda la app: «dom 27 dic · 20:30» y, sin hora, «dom 27 dic».
 String fechaHora(DateTime d) => '${fechaCorta(d)} · ${_hora.format(d.toLocal())}';
+String horaCorta(DateTime d) => _hora.format(d.toLocal());
 String fechaCorta(DateTime d) => _dia(d.toLocal()).format(d.toLocal());
 
 double? toDouble(dynamic v) => v == null ? null : (v as num).toDouble();

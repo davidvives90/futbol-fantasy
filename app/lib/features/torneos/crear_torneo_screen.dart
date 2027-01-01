@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/deportes.dart';
+import '../../core/tabla_clasificacion.dart';
 import '../../core/idioma.dart';
 import '../../core/ui.dart';
 import '../../core/utils.dart';
@@ -37,7 +38,7 @@ class _CrearTorneoScreenState extends ConsumerState<CrearTorneoScreen> {
   final _desempates = ['directo', 'diferencia', 'goles_favor', 'juego_limpio'];
   final _divisiones = [_Division('Primera')];
   DateTime? _hasta;
-  bool _guardando = false;
+  bool _guardando = false, _ajustado = true;
 
   Future<void> _crear() async {
     if (_nombre.text.trim().length < 3) {
@@ -55,6 +56,7 @@ class _CrearTorneoScreenState extends ConsumerState<CrearTorneoScreen> {
         'pts_empate': _empate,
         'pts_derrota': _derrota,
         'desempates': _desempates,
+        'pts_ajustado': _deporte == 'voleibol' && _ajustado,
         'cuota_equipo': double.tryParse(_cuota.text.replaceAll(',', '.')) ?? 0,
         'jugadores_min': _min,
         'jugadores_max': _max,
@@ -106,7 +108,14 @@ class _CrearTorneoScreenState extends ConsumerState<CrearTorneoScreen> {
               ),
             if (deportes.isEmpty) DropdownMenuItem(value: 'futbol', child: Text(tr('Fútbol'))),
           ],
-          onChanged: (v) => setState(() => _deporte = v ?? 'futbol'),
+          onChanged: (v) => setState(() {
+            _deporte = v ?? 'futbol';
+            // 0130: los puntos habituales de cada deporte (se pueden cambiar abajo)
+            final d = TablaDeporte.de(_deporte);
+            _victoria = d.victoria;
+            _empate = d.puntosEmpate;
+            _derrota = d.derrota;
+          }),
         ),
         const Seccion('Formato'),
         for (final (f, titulo, texto, icono) in [
@@ -199,8 +208,22 @@ class _CrearTorneoScreenState extends ConsumerState<CrearTorneoScreen> {
           ),
         const Seccion('Puntos y desempates'),
         _Contador(texto: tr('Por ganar'), valor: _victoria, max: 10, onCambio: (v) => setState(() => _victoria = v)),
-        _Contador(texto: tr('Por empatar'), valor: _empate, max: 10, onCambio: (v) => setState(() => _empate = v)),
+        if (TablaDeporte.de(_deporte).empate) _Contador(texto: tr('Por empatar'), valor: _empate, max: 10, onCambio: (v) => setState(() => _empate = v)),
         _Contador(texto: tr('Por perder'), valor: _derrota, max: 10, onCambio: (v) => setState(() => _derrota = v)),
+        if (_deporte == 'voleibol')
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Tx('Partidos ajustados (3-2)'),
+            subtitle: const Tx('Un punto menos para quien gana y uno más para quien pierde'),
+            value: _ajustado,
+            onChanged: (v) => setState(() => _ajustado = v),
+          ),
+        if (TablaDeporte.de(_deporte).porcentaje)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(tr('En este deporte la tabla se ordena por porcentaje de victorias.'),
+                style: t.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),
+          ),
         const SizedBox(height: 8),
         Text(tr('Si empatan a puntos (arrastra para ordenar)'), style: t.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),
         ReorderableListView(

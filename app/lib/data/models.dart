@@ -206,6 +206,10 @@ class Liga {
     this.modalidad = 'f7',
     this.deporte = 'futbol',
     this.nivelJuego,
+    this.publico = false,
+    this.tokenPublico,
+    this.publicoNombres = 'inicial',
+    this.publicoSolicitudes = true,
     this.reglasDeporte = const {},
     this.recordatorioDeudas = 'mensual',
     this.bizumTelefono,
@@ -280,6 +284,11 @@ class Liga {
 
   /// 0106: nivel de juego que se anuncia en «Buscar» (tranquilo · medio · alto).
   final String? nivelJuego;
+
+  /// 0130: enlace público (/l/<token>): quién lo ve, cómo salen los nombres y si se puede pedir entrar.
+  final bool publico, publicoSolicitudes;
+  final String? tokenPublico;
+  final String publicoNombres;
   final Map<String, dynamic> reglasDeporte;
   bool get esFutbol => deporte == 'futbol';
   String get nombreModalidad => tr(nombresModalidad[modalidad] ?? modalidad);
@@ -465,6 +474,10 @@ class Liga {
       modalidad: (m['modalidad'] ?? 'f7') as String,
       deporte: (m['deporte'] ?? 'futbol') as String,
       nivelJuego: m['nivel_juego'] as String?,
+      publico: (m['publico'] ?? false) as bool,
+      tokenPublico: m['token_publico'] as String?,
+      publicoNombres: (m['publico_nombres'] ?? 'inicial') as String,
+      publicoSolicitudes: (m['publico_solicitudes'] ?? true) as bool,
       reglasDeporte: Map<String, dynamic>.from((m['reglas_deporte'] as Map?) ?? const {}),
       recordatorioDeudas: (m['recordatorio_deudas'] ?? 'mensual') as String,
       bizumTelefono: m['bizum_telefono'] as String?,

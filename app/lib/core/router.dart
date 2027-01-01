@@ -32,6 +32,8 @@ import '../features/onboarding/crear_liga_screen.dart';
 import '../features/onboarding/onboarding_screen.dart';
 import '../features/onboarding/entrar_enlace.dart';
 import '../features/onboarding/unirse_screen.dart';
+import '../features/publica/enlace_publico_screen.dart';
+import '../features/publica/liga_publica_screen.dart';
 import '../features/partidos/crear_partido_screen.dart';
 import '../features/partidos/partido_detalle_screen.dart';
 import '../features/partidos/partidos_screen.dart';
@@ -111,7 +113,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         ref.read(invitacionPendienteProvider.notifier).state = codigo;
       }
       // 0084: entrar o votar con un enlace no necesita sesión
-      if (state.matchedLocation == '/entrar' || state.matchedLocation == '/votar' || state.matchedLocation == '/ver-torneo') return null;
+      if (state.matchedLocation == '/entrar' || state.matchedLocation == '/votar' || state.matchedLocation == '/ver-torneo' || state.matchedLocation == '/ver-liga') return null;
       if (!logueado) return enLogin ? null : '/login';
       if (enLogin) return '/partidos';
       return null;
@@ -131,6 +133,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/liga/reportes', builder: (_, __) => const ReportesLigaScreen()),
       GoRoute(path: '/bloqueados', builder: (_, __) => const BloqueadosScreen()),
       GoRoute(path: '/ver-torneo', builder: (_, s) => TorneoPublicoScreen(token: s.uri.queryParameters['c'] ?? '')),
+      GoRoute(path: '/ver-liga', builder: (_, s) => LigaPublicaScreen(token: s.uri.queryParameters['c'] ?? '')),
+      GoRoute(path: '/liga/publica', builder: (_, __) => const EnlacePublicoScreen()),
       GoRoute(path: '/torneos', builder: (_, __) => const TorneosScreen()),
       GoRoute(path: '/buscar-juego', builder: (_, __) => const BuscarScreen()),
       GoRoute(path: '/disponible', builder: (_, __) => const DisponibleScreen()),

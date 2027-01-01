@@ -44,7 +44,9 @@ class _HomeShellState extends ConsumerState<HomeShell> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       ref.read(invitacionPendienteProvider.notifier).state = null;
       _revisandoInvitacion = false;
-      if (mounted) context.push('/unirse?codigo=${Uri.encodeComponent(token)}');
+      if (!mounted) return;
+      // «l:<nombre>»: venía de una liga pública a pedir entrar
+      context.push(token.startsWith('l:') ? '/ver-liga?c=${Uri.encodeComponent(token.substring(2))}' : '/unirse?codigo=${Uri.encodeComponent(token)}');
     });
   }
 

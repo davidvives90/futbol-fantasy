@@ -18,10 +18,11 @@ import '../shell/selector_liga.dart';
 import '../../core/liga_activa.dart';
 import '../../core/supabase.dart';
 import 'datos_estadisticas.dart';
+import 'tabla_liga_puestos.dart';
 import '../../core/deportes.dart';
 
-/// 0099: Estadísticas sin clasificación. «Yo»: mis números de los últimos 5/10/15/25 partidos o de siempre,
-/// con gráficas. «Toda la liga»: una tabla de la A a la Z (sin puestos). Tocar a alguien abre su ficha.
+/// 0099: Estadísticas. «Yo»: mis números de los últimos 5/10/15/25 partidos o de siempre,
+/// con gráficas. «Toda la liga»: la clasificación y los números de todos. Tocar a alguien abre su ficha.
 class EstadisticasScreen extends ConsumerStatefulWidget {
   const EstadisticasScreen({super.key});
 
@@ -433,7 +434,7 @@ class _ValorFantasy extends ConsumerWidget {
   }
 }
 
-/// Toda la liga: tabla de la A a la Z, sin puestos. Se puede ordenar tocando una columna.
+/// Toda la liga: la clasificación (0130) y la tabla de goles y asistencias, que se ordena tocando una columna.
 class TablaLiga extends ConsumerStatefulWidget {
   const TablaLiga({super.key, required this.datos, required this.mi});
   final DatosEstadisticas datos;
@@ -444,7 +445,7 @@ class TablaLiga extends ConsumerStatefulWidget {
 }
 
 class _TablaLigaState extends ConsumerState<TablaLiga> {
-  bool _porPartido = false;
+  bool _porPartido = false, _numeros = false;
   int _col = 0; // 0 = nombre (A–Z)
   bool _desc = true;
 
@@ -512,7 +513,33 @@ class _TablaLigaState extends ConsumerState<TablaLiga> {
           ),
         );
 
+    final selector = Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+      child: SegmentedButton<bool>(
+        showSelectedIcon: false,
+        segments: [
+          ButtonSegment(value: false, label: Text(tr('Clasificación'))),
+          ButtonSegment(value: true, label: Text(tituloUnidad(widget.datos.unidad))),
+        ],
+        selected: {_numeros},
+        onSelectionChanged: (s) => setState(() => _numeros = s.first),
+      ),
+    );
+    if (!_numeros) {
+      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        selector,
+        TablaLigaPuestos(
+          datos: widget.datos,
+          periodo: n,
+          nombre: (id) => miembros[id]?.nombre,
+          escudo: (id) => AvatarMiembro(miembros[id], radio: 15),
+          yo: widget.mi.yo.id,
+          onTap: (id) => context.push('/clasificacion/jugador/$id'),
+        ),
+      ]);
+    }
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      selector,
       SwitchListTile(
         dense: true,
         value: _porPartido,
@@ -569,7 +596,7 @@ class _TablaLigaState extends ConsumerState<TablaLiga> {
       ),
       Padding(
         padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
-        child: Text(tr('Sin puestos ni clasificación: toca una columna para ordenar y a un jugador para ver su ficha.'),
+        child: Text(tr('Toca una columna para ordenar y a un jugador para ver su ficha.'),
             style: t.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
       ),
     ]);

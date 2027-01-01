@@ -332,7 +332,7 @@ jobs:
             --commit-message "Versión ${{ github.run_number }}" --commit-dirty=true
           # Los enlaces que se comparten tienen que abrir de verdad (fallaron en silencio al pasar a Cloudflare)
           sleep 20; mal=0
-          for u in "i/ABC123|inv_web" "v/PRUEBA|votar_t" "t/prueba|ver-torneo" "app/|flutter" "privacidad|Privacidad\|privacidad"; do
+          for u in "i/ABC123|inv_entrar" "v/PRUEBA|votar_t" "t/prueba|ver-torneo" "l/prueba|ver-liga" "app/|flutter" "privacidad|Privacidad\|privacidad"; do
             ruta="${u%%|*}"; texto="${u#*|}"; ok=no
             for n in 1 2 3; do
               cod=$(curl -sL -o /tmp/pag -w '%{http_code}' "https://www.pachangafantasy.com/$ruta")

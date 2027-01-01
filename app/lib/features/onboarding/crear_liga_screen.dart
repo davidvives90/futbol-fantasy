@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../liga/liga_screen.dart' show textoInvitacion;
 import '../liga/ubicacion_campo.dart';
 import '../../core/ui.dart';
 import '../../core/idioma.dart';
@@ -373,9 +374,7 @@ class _NuevaLigaState extends ConsumerState<_NuevaLiga> {
     }
   }
 
-  void _compartir() => Share.share(trf(
-      '⚽ Únete a «{liga}» en Pachanga Fantasy.\nEntra en {web} (o en la app) y usa el código *{codigo}*.',
-      {'liga': _nombre.text.trim(), 'web': Env.webApp, 'codigo': _codigo ?? ''}));
+  void _compartir() => Share.share(textoInvitacion(_nombre.text.trim(), null, _codigo ?? ''));
 
   Widget _interruptor(String titulo, String sub, bool v, ValueChanged<bool> f) => SwitchListTile(
         contentPadding: EdgeInsets.zero,

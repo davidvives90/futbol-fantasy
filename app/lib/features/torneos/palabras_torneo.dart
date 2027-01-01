@@ -18,6 +18,39 @@ class PalabrasTorneo {
   String get marcador => deporte == 'voleibol' ? 'Sets' : tantos;
   String get ranking => _goles ? 'Goleadores' : 'Anotadores';
 
+  /// 0130: lo que apunta el árbitro y tiene ranking propio.
+  Map<String, String> get jugadasRanking => switch (deporte) {
+        'baloncesto' => const {'rebote': 'Rebotes', 'triple': 'Triples', 'robo': 'Robos', 'tapon': 'Tapones', 'falta': 'Faltas', 'perdida': 'Pérdidas'},
+        'voleibol' => const {'remate': 'Remates', 'ace': 'Aces', 'bloqueo': 'Bloqueos', 'defensa': 'Defensas'},
+        'waterpolo' => const {
+            'parada': 'Paradas',
+            'penalti_parado': 'Penaltis parados',
+            'exclusion_provocada': 'Exclusiones provocadas',
+            'exclusion': 'Exclusiones'
+          },
+        'balonmano' => const {'parada': 'Paradas', 'robo': 'Robos', 'exclusion': 'Exclusiones'},
+        'hockey' => const {'parada': 'Paradas'},
+        'rugby' => const {'ensayo': 'Ensayos', 'conversion': 'Conversiones', 'placaje': 'Placajes'},
+        'futbol_americano' => const {
+            'touchdown': 'Touchdowns',
+            'pase_td': 'Pases de touchdown',
+            'field_goal': 'Field goals',
+            'intercepcion': 'Intercepciones',
+            'sack': 'Sacks',
+            'placaje': 'Placajes'
+          },
+        'beisbol' => const {
+            'hit': 'Hits',
+            'home_run': 'Home runs',
+            'impulsada': 'Carreras impulsadas',
+            'base_bolas': 'Bases por bolas',
+            'ponche': 'Ponches',
+            'robo_base': 'Bases robadas'
+          },
+        'ultimate' => const {'defensa': 'Defensas', 'perdida': 'Pérdidas'},
+        _ => const {},
+      };
+
   bool get portero => _goles;
   bool get tarjetas => const {'futbol', 'balonmano', 'hockey', 'rugby', 'voleibol'}.contains(deporte);
   bool get empate => !const {'baloncesto', 'beisbol', 'ultimate', 'voleibol'}.contains(deporte);

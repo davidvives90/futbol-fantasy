@@ -59,6 +59,9 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="https" android:host="www.pachangafantasy.com" android:pathPrefix="/i/" />
                 <data android:scheme="https" android:host="pachangafantasy.com" android:pathPrefix="/i/" />
+                <data android:pathPrefix="/v/" />
+                <data android:pathPrefix="/l/" />
+                <data android:pathPrefix="/t/" />
             </intent-filter>
 
             <!-- Invitaciones: io.futbolfantasy://invite/<token> -->

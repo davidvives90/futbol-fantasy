@@ -13,6 +13,8 @@ class FilaPartido {
         victorias = toInt(m['v']),
         empates = toInt(m['e']),
         derrotas = toInt(m['d']),
+        golesFavor = toInt(m['gf']),
+        golesContra = toInt(m['gc']),
         puntos = toDouble(m['pts']) ?? 0,
         mvp = (m['mvp'] ?? false) as bool,
         nota = toDouble(m['nota']),
@@ -21,6 +23,8 @@ class FilaPartido {
         };
   final String partidoId, miembroId;
   final int goles, asistencias, victorias, empates, derrotas;
+  /// 0130: lo que marcó y encajó su equipo.
+  final int golesFavor, golesContra;
   final double puntos;
   final bool mvp;
   final double? nota;
@@ -114,6 +118,8 @@ class Resumen {
   int get ganados => filas.where((f) => f.resultado == 'G').length + (importado?.victorias ?? 0);
   int get empatados => filas.where((f) => f.resultado == 'E').length + (importado?.empates ?? 0);
   int get perdidos => filas.where((f) => f.resultado == 'P').length + (importado?.derrotas ?? 0);
+  int get golesFavor => filas.fold(0, (s, f) => s + f.golesFavor);
+  int get golesContra => filas.fold(0, (s, f) => s + f.golesContra);
   int get minutos => jugados * duracion;
 
   double? get golesPorPartido => jugados == 0 ? null : goles / jugados;

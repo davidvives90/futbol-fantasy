@@ -12,6 +12,7 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'core/ancho_maximo.dart';
 import 'core/actividad.dart';
 import 'core/cache.dart';
 import 'core/liga_activa.dart';
@@ -157,6 +158,12 @@ class _FutbolFantasyAppState extends ConsumerState<FutbolFantasyApp> {
       ref.read(routerProvider).go('/votar?c=${Uri.encodeComponent(uri.pathSegments[1])}');
       return;
     }
+    // 0130: liga y torneo públicos (…/l/<nombre>, …/t/<código>)
+    if (uri.scheme == 'https' && uri.pathSegments.length >= 2 && (uri.pathSegments.first == 'l' || uri.pathSegments.first == 't')) {
+      ref.read(routerProvider).go(
+          '/${uri.pathSegments.first == 'l' ? 'ver-liga' : 'ver-torneo'}?c=${Uri.encodeComponent(uri.pathSegments[1].toLowerCase())}');
+      return;
+    }
     if (token == null) return; // p. ej. la vuelta del login, que gestiona Supabase
     // 0084: el código corto de un jugador entra directamente, sin registrarse
     if (token.length == 7) {
@@ -206,7 +213,7 @@ class _FutbolFantasyAppState extends ConsumerState<FutbolFantasyApp> {
               onQuitarAnuncios: () => ref.read(routerProvider).push('/tienda'),
               // Android dibuja de borde a borde: sin esto, los botones de abajo quedan bajo la barra del sistema.
               // La app termina encima de la barra (el hueco se pinta con el color de fondo).
-              child: kIsWeb
+              child: AnchoMaximo(child: kIsWeb
                   ? KeyedSubtree(key: ValueKey(ref.watch(idiomaProvider)), child: child!)
                   : ColoredBox(
                       color: Theme.of(context).colorScheme.surface,
@@ -216,7 +223,7 @@ class _FutbolFantasyAppState extends ConsumerState<FutbolFantasyApp> {
                         right: false,
                         child: KeyedSubtree(key: ValueKey(ref.watch(idiomaProvider)), child: child!),
                       ),
-                    ),
+                    )),
               ),
             )),
           ),

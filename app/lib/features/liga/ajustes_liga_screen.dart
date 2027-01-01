@@ -429,6 +429,8 @@ class _AjustesLigaScreenState extends ConsumerState<AjustesLigaScreen> {
             texto: 'Elige en la agenda: se crea su ficha y le llega su enlace por WhatsApp',
             onTap: () => invitarDesdeAgenda(context, ref, mi),
           ),
+        // 0130: la liga, a la vista de cualquiera con el enlace
+        opcion(Icons.public, 'Enlace público', mi.liga.publico ? 'Activado · se ve sin cuenta' : 'Que cualquiera vea la clasificación y el calendario', '/liga/publica'),
         // 0106: gente de fuera (liga abierta en «Buscar»)
         opcion(Icons.travel_explore, 'Gente de fuera',
             mi.liga.publica ? ((mi.liga.ciudad ?? '').trim().isEmpty ? 'Abierta, pero falta la ciudad' : 'Liga abierta: sale en «Buscar»') : 'Cerrada · puedes abrir un solo partido', '/liga/abierta'),

@@ -64,7 +64,10 @@ class _EntrarEnlaceScreenState extends ConsumerState<EntrarEnlaceScreen> {
           final liga = await sb.rpc('unirse', params: {'p_codigo': widget.codigo}) as String?;
           if (liga != null) await ref.read(ligaActivaIdProvider.notifier).elegir(liga);
           ref.invalidate(misLigasProvider);
-        } catch (_) {}
+        } catch (_) {
+          // Puede ser mi propio enlace (ya dentro) o uno que ya no vale: el segundo se avisa
+          await _acceso({'codigo': widget.codigo});
+        }
         if (mounted) context.go('/partidos');
         return;
       }

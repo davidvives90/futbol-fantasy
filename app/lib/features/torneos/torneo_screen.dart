@@ -17,6 +17,9 @@ import 'palabras_torneo.dart';
 import 'torneo_fantasy.dart';
 import 'torneo_en_liga.dart' show AvisoSancionado, BotonesVoyTorneo;
 import 'torneo_personas.dart';
+import '../../core/tabla_clasificacion.dart';
+import 'calendario_torneo.dart';
+import 'ranking_torneo.dart';
 import 'torneos_screen.dart' show estadoTorneo;
 
 Map<String, dynamic> _m(Object? x) => Map<String, dynamic>.from(x as Map);
@@ -261,28 +264,6 @@ class _ClasificacionState extends ConsumerState<_Clasificacion> {
             return null;
           }
 
-          const ancho = 38.0;
-          Widget celda(String s, {bool negrita = false, double w = ancho, Color? color}) => SizedBox(
-                width: w,
-                child: Text(s,
-                    textAlign: TextAlign.center,
-                    style: (negrita ? t.titleSmall?.copyWith(fontWeight: FontWeight.w800) : t.bodyMedium)?.copyWith(color: color)),
-              );
-          Widget forma(String u) => Row(mainAxisSize: MainAxisSize.min, children: [
-                for (final c in u.split(''))
-                  Container(
-                    width: 20,
-                    height: 20,
-                    margin: const EdgeInsets.only(right: 3),
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: switch (c) { 'G' => colores.exito, 'E' => cs.outline, _ => colores.aviso },
-                      borderRadius: BorderRadius.circular(5),
-                    ),
-                    child: Text(tr(c), style: t.labelSmall?.copyWith(color: Colors.white, fontWeight: FontWeight.w800)),
-                  ),
-              ]);
-
           final jugados = fs.where((f) => (f['pj'] as num) > 0).toList();
           Map<String, dynamic>? mejor(num Function(Map<String, dynamic>) v, {bool menor = false}) {
             if (jugados.isEmpty) return null;
@@ -305,93 +286,32 @@ class _ClasificacionState extends ConsumerState<_Clasificacion> {
           final limpio = mejor((f) => (f['tarjetas'] as num) / (f['pj'] as num), menor: true);
 
           return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Card(
-              margin: const EdgeInsets.fromLTRB(12, 8, 12, 0),
-              clipBehavior: Clip.antiAlias,
-              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                // Columna fija: puesto y equipo (con sitio para nombres largos)
-                Column(children: [
-                  Container(
-                    height: 40,
-                    width: 170,
-                    alignment: Alignment.centerLeft,
-                    padding: const EdgeInsets.only(left: 12),
-                    color: cs.surfaceContainerHighest,
-                    child: Text(tr('Equipo'), style: t.labelMedium),
-                  ),
-                  for (final (pos, f) in fs.indexed)
-                    Container(
-                      height: 52,
-                      width: 170,
-                      decoration: BoxDecoration(
-                        border: Border(
-                          left: BorderSide(color: zona(pos) ?? Colors.transparent, width: 4),
-                          top: BorderSide(color: cs.outlineVariant.withValues(alpha: 0.5)),
-                        ),
-                      ),
-                      padding: const EdgeInsets.only(left: 8, right: 6),
-                      child: Row(children: [
-                        SizedBox(width: 22, child: Text('${pos + 1}', style: t.titleSmall?.copyWith(fontWeight: FontWeight.w800))),
-                        Expanded(
-                          child: Text(f['nombre'] as String,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: t.bodyMedium?.copyWith(
-                                  fontWeight: widget.equipos.any((e) => e['id'] == f['equipo'] && e['mio'] == true)
-                                      ? FontWeight.w800
-                                      : FontWeight.w600)),
-                        ),
-                      ]),
-                    ),
-                ]),
-                // Resto, deslizable
-                Expanded(
-                  child: SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Container(
-                        height: 40,
-                        color: cs.surfaceContainerHighest,
-                        child: Row(children: [
-                          celda(tr('Pts'), negrita: true),
-                          celda(tr('PJ')),
-                          celda(tr('G')),
-                          celda(tr('E')),
-                          celda(tr('P')),
-                          celda(tr('GF:GC'), w: 72),
-                          celda(tr('Dif')),
-                          celda(tr('Tarj.'), w: 44),
-                          SizedBox(width: 132, child: Text('  ${tr('Últimos 5')}', style: t.labelMedium)),
-                        ]),
-                      ),
-                      for (final f in fs)
-                        Container(
-                          height: 52,
-                          decoration: BoxDecoration(border: Border(top: BorderSide(color: cs.outlineVariant.withValues(alpha: 0.5)))),
-                          child: Row(children: [
-                            celda('${f['pts']}', negrita: true),
-                            celda('${f['pj']}'),
-                            celda('${f['g']}'),
-                            celda('${f['e']}'),
-                            celda('${f['p']}'),
-                            celda('${f['gf']}:${f['gc']}', w: 60),
-                            celda(((f['dif'] as num) > 0 ? '+' : '') + '${f['dif']}'),
-                            celda('${f['tarjetas']}', w: 44),
-                            SizedBox(width: 132, child: Padding(padding: const EdgeInsets.only(left: 8), child: forma(f['ultimos'] as String? ?? ''))),
-                          ]),
-                        ),
-                    ]),
-                  ),
-                ),
-              ]),
-            ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-              child: Wrap(spacing: 14, runSpacing: 4, children: [
-                if (i > 0 && suben > 0) _Leyenda(colores.exito, trf('Suben a {d}', {'d': divs[i - 1]['nombre']})),
-                if (i < divs.length - 1 && bajan > 0) _Leyenda(colores.aviso, trf('Bajan a {d}', {'d': divs[i + 1]['nombre']})),
-                Text(tr('Desliza la tabla → para ver más columnas'), style: t.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
-              ]),
+              padding: const EdgeInsets.fromLTRB(10, 8, 10, 0),
+              child: TablaClasificacion(
+                deporte: widget.torneo['deporte'] as String? ?? 'futbol',
+                filas: [
+                  for (final (pos, f) in fs.indexed)
+                    filaDeTorneo(f,
+                        deporte: widget.torneo['deporte'] as String? ?? 'futbol',
+                        mio: widget.equipos.any((e) => e['id'] == f['equipo'] && e['mio'] == true),
+                        zona: zona(pos)),
+                ],
+                onTap: (f) => abrirPartidosDeEquipo(context,
+                    torneo: widget.torneo['nombre'] as String? ?? '',
+                    equipo: f.id,
+                    partidos: widget.partidos,
+                    nombres: {for (final e in widget.equipos) e['id']: e['nombre'] as String}),
+              ),
+            ),
+            PieTabla(
+              antes: tr('Toca un equipo para ver sus partidos.'),
+              extra: (i > 0 && suben > 0) || (i < divs.length - 1 && bajan > 0)
+                  ? Wrap(spacing: 14, runSpacing: 4, children: [
+                      if (i > 0 && suben > 0) _Leyenda(colores.exito, trf('Suben a {d}', {'d': divs[i - 1]['nombre']})),
+                      if (i < divs.length - 1 && bajan > 0) _Leyenda(colores.aviso, trf('Bajan a {d}', {'d': divs[i + 1]['nombre']})),
+                    ])
+                  : null,
             ),
             if (jugados.isNotEmpty) ...[
               const Seccion('Destacados'),
@@ -485,24 +405,7 @@ class _Calendario extends ConsumerStatefulWidget {
   ConsumerState<_Calendario> createState() => _CalendarioState();
 }
 
-String nombreRonda(int r) => switch (r) {
-      0 => 'Partido por el 3.er puesto',
-      2 => 'Final',
-      4 => 'Semifinales',
-      8 => 'Cuartos de final',
-      16 => 'Octavos de final',
-      _ => 'Dieciseisavos de final',
-    };
-
-/// «2 · 1», con los penaltis si los hubo.
-String marcador(Map<String, dynamic> p) {
-  if (p['goles_local'] == null) return tr('vs');
-  final base = '${p['goles_local']} · ${p['goles_visitante']}';
-  return p['penaltis_local'] == null ? base : '$base\n(${p['penaltis_local']}-${p['penaltis_visitante']} ${tr('pen.')})';
-}
-
 class _CalendarioState extends ConsumerState<_Calendario> {
-  String? _div;
 
   void _refrescar() {
     ref.invalidate(torneoProvider(widget.torneoId));
@@ -510,56 +413,6 @@ class _CalendarioState extends ConsumerState<_Calendario> {
     for (final d in widget.divisiones) {
       ref.invalidate(clasificacionTorneoProvider(d['id'] as String));
     }
-  }
-
-  Widget _fila(Map<String, dynamic> p, Map<Object?, String> nombre, Set<Object?> mios) {
-    final t = Theme.of(context).textTheme;
-    final cs = Theme.of(context).colorScheme;
-    return InkWell(
-      onTap: () => _abrir(p, nombre),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
-        child: Column(children: [
-          Row(children: [
-            Expanded(
-              child: Text(nombre[p['local']] ?? '—',
-                  textAlign: TextAlign.right,
-                  maxLines: 2,
-                  style: t.bodyMedium?.copyWith(fontWeight: mios.contains(p['local']) ? FontWeight.w800 : FontWeight.w600)),
-            ),
-            Container(
-              width: 72,
-              margin: const EdgeInsets.symmetric(horizontal: 10),
-              padding: const EdgeInsets.symmetric(vertical: 4),
-              decoration: BoxDecoration(
-                color: p['goles_local'] == null ? cs.surfaceContainerHighest : cs.primary,
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Text(
-                marcador(p),
-                textAlign: TextAlign.center,
-                style: t.titleSmall
-                    ?.copyWith(fontWeight: FontWeight.w800, color: p['goles_local'] == null ? cs.onSurfaceVariant : cs.onPrimary),
-              ),
-            ),
-            Expanded(
-              child: Text(nombre[p['visitante']] ?? '—',
-                  maxLines: 2,
-                  style: t.bodyMedium?.copyWith(fontWeight: mios.contains(p['visitante']) ? FontWeight.w800 : FontWeight.w600)),
-            ),
-          ]),
-          const SizedBox(height: 4),
-          Text(
-            [
-              if (p['vuelta'] == true) tr('Vuelta') else if (p['fase'] == 'playoff' && widget.torneo['playoff_ida_vuelta'] == true && (p['ronda'] as num) > 2) tr('Ida'),
-              if (p['fecha_hora'] != null) fechaHora(DateTime.parse(p['fecha_hora'] as String)) else tr('Sin fecha'),
-              if (p['campo'] != null) p['campo'] as String,
-            ].join(' · '),
-            style: t.bodySmall?.copyWith(color: cs.onSurfaceVariant),
-          ),
-        ]),
-      ),
-    );
   }
 
   @override
@@ -582,18 +435,6 @@ class _CalendarioState extends ConsumerState<_Calendario> {
     final ligaAcabada = liga.isNotEmpty && liga.every((p) => p['goles_local'] != null);
     final playoffEmpezado = playoffs.any((p) => p['goles_local'] != null);
     final divs = widget.divisiones;
-    final div = divs.isEmpty ? null : divs.firstWhere((d) => d['id'] == _div, orElse: () => divs.first);
-    final ps = liga.where((p) => div == null || divs.length < 2 || p['division_id'] == div['id']).toList();
-    final jornadas = <int, List<Map<String, dynamic>>>{};
-    for (final p in ps) {
-      jornadas.putIfAbsent((p['jornada'] as num).toInt(), () => []).add(p);
-    }
-    final rondas = <int, List<Map<String, dynamic>>>{};
-    for (final p in playoffs) {
-      rondas.putIfAbsent((p['ronda'] as num).toInt(), () => []).add(p);
-    }
-    final ordenRondas = rondas.keys.toList()..sort((a, b) => (b == 0 ? 3 : b).compareTo(a == 0 ? 3 : a));
-
     // Mi próximo partido (si juego en una liga inscrita): Voy / No voy
     final ahora = DateTime.now();
     final proximo = widget.partidos
@@ -690,45 +531,6 @@ class _CalendarioState extends ConsumerState<_Calendario> {
             },
           ),
         ),
-      if (promo.isNotEmpty) ...[
-        Seccion(tr('Promoción')),
-        Card(
-          margin: const EdgeInsets.symmetric(horizontal: 16),
-          clipBehavior: Clip.antiAlias,
-          child: Column(children: [
-            for (final (k, p) in promo.indexed) ...[
-              if (k > 0) const Divider(height: 1),
-              _fila(p, nombre, mios),
-            ],
-          ]),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 6, 20, 0),
-          child: Text(tr('Quien gana juega en la división de arriba la temporada que viene.'),
-              style: t.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
-        ),
-      ],
-      if (playoffs.isNotEmpty) ...[
-        for (final r in ordenRondas) ...[
-          Seccion(nombreRonda(r)),
-          Card(
-            margin: const EdgeInsets.symmetric(horizontal: 16),
-            clipBehavior: Clip.antiAlias,
-            color: r == 2 ? colores.exitoClaro : null,
-            child: Column(children: [
-              for (final (k, p) in (rondas[r]!..sort((a, b) => ((a['llave'] as num) * 2 + (a['vuelta'] == true ? 1 : 0))
-                      .compareTo((b['llave'] as num) * 2 + (b['vuelta'] == true ? 1 : 0))))
-                  .indexed) ...[
-                if (k > 0) const Divider(height: 1),
-                _fila(p, nombre, mios),
-              ],
-            ]),
-          ),
-        ],
-        if (!eliminatoria && liga.isNotEmpty) Seccion(tr('Liga')),
-      ],
-      if (div != null && liga.isNotEmpty)
-        _SelectorDivision(divisiones: divs, elegida: div['id'] as String, onElegir: (v) => setState(() => _div = v)),
       if (widget.partidos.isEmpty)
         Padding(
           padding: const EdgeInsets.all(32),
@@ -739,19 +541,21 @@ class _CalendarioState extends ConsumerState<_Calendario> {
               textAlign: TextAlign.center,
               style: t.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),
         ),
-      for (final j in jornadas.keys.toList()..sort()) ...[
-        Seccion(trf('Jornada {n}', {'n': j})),
-        Card(
-          margin: const EdgeInsets.symmetric(horizontal: 16),
-          clipBehavior: Clip.antiAlias,
-          child: Column(children: [
-            for (final (k, p) in jornadas[j]!.indexed) ...[
-              if (k > 0) const Divider(height: 1),
-              _fila(p, nombre, mios),
-            ],
-          ]),
+      CalendarioTorneo(
+        torneo: widget.torneo['nombre'] as String? ?? '',
+        partidos: widget.partidos,
+        equipos: widget.equipos,
+        divisiones: eliminatoria ? const [] : divs,
+        mios: mios,
+        exentos: _l(widget.torneo['_exentos']),
+        onPartido: (p) => _abrir(p, nombre),
+      ),
+      if (promo.isNotEmpty)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
+          child: Text(tr('Promoción: quien gana juega en la división de arriba la temporada que viene.'),
+              style: t.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
         ),
-      ],
     ]);
   }
 
@@ -1280,138 +1084,16 @@ class _Cuadro extends StatelessWidget {
 }
 
 /// Goleadores y asistentes del torneo.
-class _Jugadores extends ConsumerStatefulWidget {
+class _Jugadores extends ConsumerWidget {
   const _Jugadores({required this.torneoId, required this.deporte});
   final String torneoId, deporte;
 
   @override
-  ConsumerState<_Jugadores> createState() => _JugadoresState();
-}
-
-class _JugadoresState extends ConsumerState<_Jugadores> {
-  String _vista = 'goles';
-  bool _todos = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final datos = ref.watch(jugadoresTorneoProvider(widget.torneoId));
-    final t = Theme.of(context).textTheme;
-    final cs = Theme.of(context).colorScheme;
-    return datos.when(
-      loading: () => const Cargando(),
-      error: (e, _) => ErrorVista(e, onRetry: () => ref.invalidate(jugadoresTorneoProvider(widget.torneoId))),
-      data: (js) {
-        if (js.isEmpty) {
-          return ListView(children: [
-            Padding(
-              padding: const EdgeInsets.all(32),
-              child: Text(
-                  tr('Aún no hay actas. Las apuntan el árbitro, la organización o el delegado de cada equipo desde cada partido del calendario.'),
-                  textAlign: TextAlign.center,
-                  style: t.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),
-            ),
-          ]);
-        }
-        final pal = PalabrasTorneo(widget.deporte);
-        num n(Map<String, dynamic> j, String k) => (j[k] as num?) ?? 0;
-        double media(Map<String, dynamic> j) => n(j, 'porteria_gc') / n(j, 'porteria_pj');
-        final vistas = <String, (String, List<Map<String, dynamic>>, String Function(Map<String, dynamic>))>{
-          'goles': (pal.tantos, [...js.where((j) => n(j, 'goles') > 0)], (j) => '${j['goles']}'),
-          'asistencias': (
-            'Asist.',
-            [...js.where((j) => n(j, 'asistencias') > 0)]..sort((a, b) => n(b, 'asistencias').compareTo(n(a, 'asistencias'))),
-            (j) => '${j['asistencias']}'
-          ),
-          'mvp': ('MVP', [...js.where((j) => n(j, 'mvp') > 0)]..sort((a, b) => n(b, 'mvp').compareTo(n(a, 'mvp'))), (j) => '${j['mvp']}'),
-          if (pal.portero) 'porteria': (
-            'Portería',
-            [...js.where((j) => n(j, 'porteria_pj') > 0)]
-              ..sort((a, b) {
-                final c = media(a).compareTo(media(b));
-                return c != 0 ? c : n(b, 'porteria_pj').compareTo(n(a, 'porteria_pj'));
-              }),
-            (j) => trf('{n} / partido', {'n': media(j).toStringAsFixed(1).replaceAll('.', ',')})
-          ),
-          'tarjetas': (
-            pal.tarjetas ? 'Tarjetas' : 'Expulsiones',
-            [...js.where((j) => n(j, 'amarillas') + n(j, 'rojas') > 0)]
-              ..sort((a, b) => (n(b, 'rojas') * 3 + n(b, 'amarillas')).compareTo(n(a, 'rojas') * 3 + n(a, 'amarillas'))),
-            (j) => pal.tarjetas ? '🟨 ${j['amarillas']}${n(j, 'rojas') > 0 ? '  🟥 ${j['rojas']}' : ''}' : '${j['rojas']}'
-          ),
-          'sancion': (
-            'Sancionados',
-            [...js.where((j) => n(j, 'sancion') > 0)],
-            (j) => nPartidos(j['sancion'])
-          ),
-        };
-        final (_, lista, valor) = vistas[_vista]!;
-        return ListView(padding: const EdgeInsets.only(bottom: 48), children: [
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-            child: Row(children: [
-              for (final e in vistas.entries)
-                Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: ChoiceChip(
-                    label: Text(tr(e.value.$1)),
-                    selected: _vista == e.key,
-                    onSelected: (_) => setState(() {
-                      _vista = e.key;
-                      _todos = false;
-                    }),
-                  ),
-                ),
-            ]),
-          ),
-          if (_vista == 'porteria')
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
-              child: Text(tr('Goles en contra por partido de quien estuvo de portero en el acta.'),
-                  style: t.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
-            ),
-          if (_vista == 'sancion')
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
-              child: Text(tr('Partidos que les quedan por cumplir. Se cuentan solos con las tarjetas de las actas.'),
-                  style: t.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
-            ),
-          if (lista.isEmpty)
-            Padding(
-              padding: const EdgeInsets.all(32),
-              child: Text(tr(_vista == 'sancion' ? 'Nadie tiene sanciones pendientes' : 'Aún no hay datos'),
-                  textAlign: TextAlign.center, style: t.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),
-            )
-          else
-            Card(
-              margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-              child: Column(children: [
-                for (final (i, j) in lista.take(_todos ? lista.length : 10).indexed)
-                  ListTile(
-                    leading: CircleAvatar(
-                      radius: 16,
-                      backgroundColor: i == 0 && _vista != 'sancion' && _vista != 'tarjetas' ? AppTheme.oro : cs.surfaceContainerHighest,
-                      child: Text('${i + 1}',
-                          style: t.labelLarge?.copyWith(
-                              fontWeight: FontWeight.w800,
-                              color: i == 0 && _vista != 'sancion' && _vista != 'tarjetas' ? AppTheme.sobreOro : null)),
-                    ),
-                    title: Text(j['nombre'] as String, style: t.bodyLarge?.copyWith(fontWeight: FontWeight.w700)),
-                    subtitle: Text([
-                      j['equipo'] as String,
-                      if (_vista == 'sancion') tr(motivoSancion(j['sancion_motivo'] as String?))
-                      else if (_vista == 'porteria') nPartidos(j['porteria_pj'])
-                      else nPartidos(j['partidos']),
-                    ].join(' · ')),
-                    trailing: Text(valor(j), style: t.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
-                  ),
-                if (lista.length > 10) TextButton(onPressed: () => setState(() => _todos = !_todos), child: Tx(_todos ? 'Ver menos' : 'Ver todos')),
-              ]),
-            ),
-        ]);
-      },
-    );
-  }
+  Widget build(BuildContext context, WidgetRef ref) => ref.watch(jugadoresTorneoProvider(torneoId)).when(
+        loading: () => const Cargando(),
+        error: (e, _) => ErrorVista(e, onRetry: () => ref.invalidate(jugadoresTorneoProvider(torneoId))),
+        data: (js) => RankingTorneo(jugadores: js, deporte: deporte),
+      );
 }
 
 class _GenerarCalendario extends StatefulWidget {

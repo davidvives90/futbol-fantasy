@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../core/idioma.dart';
+import '../liga/liga_screen.dart' show textoInvitacion;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:share_plus/share_plus.dart';
@@ -98,7 +99,7 @@ class _AsistenteLigaScreenState extends ConsumerState<AsistenteLigaScreen> {
           Text(trf('Código de la liga: {c}', {'c': mi.liga.codigoInvitacion}), style: t.titleMedium, textAlign: TextAlign.center),
           const SizedBox(height: 16),
           FilledButton.icon(
-            onPressed: () => Share.share(trf('⚽ Únete a «{a}» en Pachanga Fantasy.\nEntra en {b} (o en la app) y usa el código *{c}*.\nSi te he creado ficha, en la pestaña Liga tienes tu enlace personal.', {'a': mi.liga.nombre, 'b': Env.webApp, 'c': mi.liga.codigoInvitacion})),
+            onPressed: () => Share.share(textoInvitacion(mi.liga.nombre, null, mi.liga.codigoInvitacion)),
             icon: const Icon(Icons.share),
             label: const Tx('Compartir invitación'),
           ),

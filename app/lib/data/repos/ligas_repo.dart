@@ -5,6 +5,13 @@ import '../models.dart';
 
 /// Perfil, ligas, membresías, invitaciones y ajustes de liga.
 class LigasRepo {
+  // ---- Enlace público (0130) -----------------------------------------------
+
+  static Future<void> enlacePublico(String ligaId, {bool? publico, String? nombres, bool? solicitudes}) => sb.rpc('liga_enlace_publico',
+      params: {'p_liga': ligaId, 'p_publico': publico, 'p_nombres': nombres, 'p_solicitudes': solicitudes});
+
+  static Future<void> solicitarPublica(String token) => sb.rpc('solicitar_unirse_publica', params: {'p_token': token});
+
   // ---- Perfil --------------------------------------------------------------
 
   static Future<Perfil?> miPerfil() async {
