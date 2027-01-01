@@ -7,7 +7,6 @@ import '../../core/idioma.dart';
 import '../../core/utils.dart';
 import '../../data/providers.dart';
 import '../../data/repos/ligas_repo.dart';
-import '../shell/home_shell.dart';
 import 'liga_publica_screen.dart';
 
 /// 0130 (admin): el enlace público de la liga: se enciende, se comparte y se decide cómo salen los nombres.

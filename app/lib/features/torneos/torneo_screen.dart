@@ -242,8 +242,6 @@ class _ClasificacionState extends ConsumerState<_Clasificacion> {
     final suben = (div['suben'] as num?)?.toInt() ?? 0; // suben a la de arriba
     final bajan = (div['bajan'] as num?)?.toInt() ?? 0;
     final filas = ref.watch(clasificacionTorneoProvider(div['id'] as String));
-    final t = Theme.of(context).textTheme;
-    final cs = Theme.of(context).colorScheme;
     final colores = AppColores.of(context);
     return ListView(padding: const EdgeInsets.only(bottom: 48), children: [
       _SelectorDivision(
@@ -421,7 +419,6 @@ class _CalendarioState extends ConsumerState<_Calendario> {
     final eliminatoria = widget.torneo['formato'] == 'eliminatoria';
     final t = Theme.of(context).textTheme;
     final cs = Theme.of(context).colorScheme;
-    final colores = AppColores.of(context);
     final nombre = {for (final e in widget.equipos) e['id']: e['nombre'] as String};
     final mios = {for (final e in widget.equipos) if (e['mio'] == true) e['id']};
     final juego = {for (final e in widget.equipos) if (e['juego'] == true) e['id']};

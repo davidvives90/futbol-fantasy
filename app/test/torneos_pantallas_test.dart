@@ -432,9 +432,20 @@ void main() {
     testWidgets('enlace público de $deporte', (t) async {
       await _abrir(t, deporte, const TorneoPublicoScreen(token: 'x'));
       await _foto(t, '${deporte}_a_publico');
-      await _pestana(t, 'Partidos');
-      expect(find.textContaining('Pasa directo'), findsWidgets);
+      await _pestana(t, 'Calendario');
       await _foto(t, '${deporte}_b_publico');
+      // 0130: los exentos salen en su ronda
+      final ronda = find.text('Cuartos de final').last;
+      await t.ensureVisible(ronda);
+      await t.tap(ronda);
+      await t.pumpAndSettle();
+      expect(find.textContaining('Pasa directo'), findsWidgets);
+      // y el calendario de un solo equipo
+      await t.ensureVisible(find.text('Un equipo'));
+      await t.tap(find.text('Un equipo'));
+      await t.pumpAndSettle();
+      expect(find.text('Próximos partidos'), findsOneWidget);
+      await _foto(t, '${deporte}_c_publico_equipo');
     });
   }
 
