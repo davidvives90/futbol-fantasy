@@ -293,7 +293,7 @@ class _TarjetaPodio extends StatelessWidget {
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(
                         [
-                          '${ordinal(p.puesto)} ${miembros[p.miembroId]?.nombre ?? '…'}',
+                          '${ordinal(p.puesto ?? 0)} ${miembros[p.miembroId]?.nombre ?? '…'}',
                           if (p.puesto == 1) 'MVP',
                         ].join(' · '),
                         style: t.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
