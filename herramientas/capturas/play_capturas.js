@@ -8,7 +8,7 @@ await f('fantasy','/fantasy');await t('Mercado','Market',{ms:2500});await x.foto
 await x.ir('/torneos/'+D.T,4200);await x.foto(L+'_torneo',{mas:0});await t('Calendario','Fixtures',{ms:2200});await x.foto(L+'_cal',{mas:0});
 await f('caja','/caja');await f('buscar','/buscar-juego');
 await x.br.close();
-// Inicio: falto yo
+// Inicio: falto yo (borra datos de la demo)
 sql(`delete from torneos; update partidos set fecha_hora=fecha_hora+interval '40 days' where id='${D.pe}'; 
 update convocatorias set estado='confirmado' where partido_id='${D.pa}'; update convocatorias set estado='pendiente' where partido_id='${D.pa}' and miembro_id='${D.m[2]}'; update convocatorias set estado='baja' where partido_id='${D.pa}' and miembro_id='${D.m[13]}';
 update partidos set fecha_hora=fecha_hora-interval '6 days', estado='completo' where id='${D.pa}'; delete from votaciones; delete from notificaciones;`);
