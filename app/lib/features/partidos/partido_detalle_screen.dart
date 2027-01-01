@@ -639,6 +639,7 @@ class _SiguientePaso extends ConsumerWidget {
           Icon(paso.$1, color: cs.onPrimaryContainer),
           const SizedBox(width: 12),
           Expanded(child: Text(tr(paso.$2), style: TextStyle(color: cs.onPrimaryContainer, fontWeight: FontWeight.w600))),
+          const SizedBox(width: 8),
           FilledButton.tonal(
             style: FilledButton.styleFrom(minimumSize: const Size(0, 40), backgroundColor: cs.surface),
             onPressed: () async {

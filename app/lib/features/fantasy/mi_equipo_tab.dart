@@ -141,6 +141,11 @@ class _Cabecera extends StatelessWidget {
             Text(trf('Jornada {a} de {b}', {'a': jornadas.jugadas, 'b': jornadas.jugadas + jornadas.quedan}),
                 style: t.labelLarge?.copyWith(color: Colors.white, fontWeight: FontWeight.w700)),
         ]),
+        if (jornadas.quedan > 0)
+          Align(
+            alignment: Alignment.centerRight,
+            child: Text(plural(jornadas.quedan, 'queda {n}', 'quedan {n}'), style: t.labelMedium?.copyWith(color: suave)),
+          ),
         Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
           Text(pts(m.puntosTotales),
               style: t.displayMedium?.copyWith(color: Colors.white, fontWeight: FontWeight.w800, height: 1.1)),
@@ -160,7 +165,6 @@ class _Cabecera extends StatelessWidget {
         Row(children: [
           cifra(tr('Saldo'), millones(m.saldo)),
           cifra(tr('Valor plantilla'), millones(valor)),
-          cifra(tr(jornadas.quedan > 0 ? 'Jornadas por jugar' : 'Jornadas jugadas'), '${jornadas.quedan > 0 ? jornadas.quedan : jornadas.jugadas}'),
         ]),
       ]),
     );

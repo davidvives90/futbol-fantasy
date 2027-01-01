@@ -150,8 +150,16 @@ class _MiAlineacionVistaState extends ConsumerState<MiAlineacionVista> {
         padding: const EdgeInsets.fromLTRB(4, 20, 4, 8),
         child: Row(children: [
           Expanded(
-            child: Text(trf('Mis jugadores {a}/{b}', {'a': propias, 'b': p.maxPlantilla}),
-                style: t.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(trf('Mis jugadores {a}/{b}', {'a': propias, 'b': p.maxPlantilla}),
+                  style: t.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+              if (!abierto)
+                Row(children: [
+                  Icon(Icons.lock_clock, size: 16, color: cs.onSurfaceVariant),
+                  const SizedBox(width: 4),
+                  Flexible(child: Tx('Mercado cerrado hasta que se calculen los puntos', style: t.bodySmall?.copyWith(color: cs.onSurfaceVariant))),
+                ]),
+            ]),
           ),
           PopupMenuButton<(String, String)>(
             tooltip: tr('Ayuda del Fantasy'),
@@ -166,7 +174,6 @@ class _MiAlineacionVistaState extends ConsumerState<MiAlineacionVista> {
               PopupMenuItem(value: Ayuda.multiplicadorInvitado, child: const Tx('Invitados')),
             ],
           ),
-          if (!abierto) Chip(avatar: const Icon(Icons.lock_clock, size: 16), label: const Tx('Mercado cerrado'), visualDensity: VisualDensity.compact),
         ]),
       ),
       if (widget.plantilla.isEmpty)
@@ -292,7 +299,6 @@ class _Fila extends StatelessWidget {
                   if (aviso != null) TextSpan(text: ' · $aviso', style: TextStyle(color: ambar, fontWeight: FontWeight.w700)),
                   if (j.cedidaAMi) TextSpan(text: ' · ${tr('cedido a ti')}'),
                   if (j.cedidaAOtro) TextSpan(text: ' · ${tr('cedida')}'),
-                  if (j.protegida) TextSpan(text: ' · ${tr('protegida')}'),
                   if (j.noHabitual) TextSpan(text: ' · ${tr('invitado')}'),
                 ]),
                 maxLines: 2,
@@ -408,6 +414,7 @@ class _HojaJugador extends ConsumerWidget {
                         style: TextStyle(color: AppColores.of(context).aviso, fontWeight: FontWeight.w700))
                   else if (estado == EstadoInscripcion.confirmado)
                     TextSpan(text: '${posicion.isEmpty ? '' : ' · '}${tr('va al próximo partido')}'),
+                  if (j.protegida) TextSpan(text: ' · ${tr('protegida')}'),
                 ]),
                 style: t.bodyMedium?.copyWith(color: cs.onSurfaceVariant),
               ),
