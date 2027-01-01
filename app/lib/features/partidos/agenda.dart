@@ -346,7 +346,7 @@ class TarjetaProximo extends ConsumerWidget {
             ),
             onPressed: () => cambiar(EstadoInscripcion.baja),
             icon: const Icon(Icons.close),
-            label: Text(tr('No voy')),
+            label: FittedBox(fit: BoxFit.scaleDown, child: Text(tr('No voy'), maxLines: 1)),
           ),
         ),
       ]);

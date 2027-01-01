@@ -166,9 +166,11 @@ class CuadriculaDeportes extends ConsumerWidget {
                     child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                       Icon(iconoDeporte(o.clave), size: 32, color: sel ? cs.onPrimary : cs.primary),
                       const SizedBox(height: 8),
+                      // Una palabra larga («Baloncesto») se encoge en vez de partirse
                       Text(tr(o.nombre),
                           textAlign: TextAlign.center,
                           maxLines: 2,
+                          textScaler: MediaQuery.sizeOf(context).width < 360 ? const TextScaler.linear(0.84) : null,
                           style: t.labelLarge?.copyWith(
                               fontWeight: FontWeight.w800, color: sel ? cs.onPrimary : null, height: 1.15)),
                     ]),
