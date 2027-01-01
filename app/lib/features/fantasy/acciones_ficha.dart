@@ -222,7 +222,7 @@ class AccionesMiJugador extends ConsumerWidget {
             accion(
               icono: Icons.gavel,
               titulo: tr('Subasta'),
-              valor: tr('No está en subasta'),
+              valor: tr('Sin subastar'),
               boton: tr('Subastar'),
               onPressed: !abierto || ocupada ? null : subastar,
             )

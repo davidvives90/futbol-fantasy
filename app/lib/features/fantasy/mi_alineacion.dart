@@ -221,12 +221,13 @@ String? _avisoConvocatoria(EstadoInscripcion? e, bool hayLista) => switch (e) {
     };
 
 /// Ordena la alineación (roles, suplentes) y la guarda. Devuelve true si ha ido bien.
-Future<bool> guardarAlineacion(BuildContext context, WidgetRef ref, MiLiga mi, Partido partido, MiAlineacion nueva) async {
+/// [evitar]: el que se acaba de quitar no vuelve como suplente si hay otro.
+Future<bool> guardarAlineacion(BuildContext context, WidgetRef ref, MiLiga mi, Partido partido, MiAlineacion nueva, {String? evitar}) async {
   final k = (ligaId: mi.liga.id, miembroId: mi.yo.id);
   final plantilla = ref.read(miPlantillaProvider(k)).valueOrNull ?? const <JugadorPlantilla>[];
   final resumen = ref.read(resumenFantasyProvider(mi.liga.id)).valueOrNull ?? const <String, ResumenFantasy>{};
   final ids = [for (final j in plantilla) if (j.alineable) j.jugadorId]
-    ..sort((a, b) => (resumen[b]?.total ?? -1).compareTo(resumen[a]?.total ?? -1));
+    ..sort((a, b) => a == evitar ? 1 : (b == evitar ? -1 : (resumen[b]?.total ?? -1).compareTo(resumen[a]?.total ?? -1)));
   final lista = nueva.ordenada(
       alineables: ids.toSet(), porPuntos: ids, numSuplentes: mi.liga.fantasy.suplentes, tactica: mi.liga.fantasy.tactica);
   HapticFeedback.selectionClick();
@@ -380,7 +381,7 @@ class _HojaJugador extends ConsumerWidget {
         ? etiquetaPosicion(miembro?.posicion)
         : (reglas != null && (miembro?.posiciones.isNotEmpty ?? false) ? tr(reglas.nombrePosicion(miembro!.posiciones.first)) : '');
 
-    Future<void> guardar(MiAlineacion nueva) => guardarAlineacion(context, ref, mi, partido!, nueva);
+    Future<void> guardar(MiAlineacion nueva, {String? evitar}) => guardarAlineacion(context, ref, mi, partido!, nueva, evitar: evitar);
 
     Future<void> alinear() async {
       if (a!.titulares.length < tam) return guardar(a.alinear(jugadorId));
@@ -454,7 +455,7 @@ class _HojaJugador extends ConsumerWidget {
             BotonAncho(
               child: titular
                   ? OutlinedButton.icon(
-                      onPressed: () => guardar(a.quitar(jugadorId)),
+                      onPressed: () => guardar(a.quitar(jugadorId), evitar: jugadorId),
                       icon: const Icon(Icons.person_remove_outlined),
                       label: const Tx('Quitar de la alineación'))
                   : FilledButton.icon(onPressed: alinear, icon: const Icon(Icons.person_add_alt), label: const Tx('Alinear')),

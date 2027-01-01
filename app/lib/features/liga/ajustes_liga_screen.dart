@@ -283,7 +283,7 @@ class _AjustesLigaScreenState extends ConsumerState<AjustesLigaScreen> {
     final nombre = tr(modosActa.firstWhere((m) => m.$1 == l.quienRellena, orElse: () => modosActa.first).$2);
     if (l.quienRellena != 'arbitro') return nombre;
     final arbitro = l.arbitroId == null ? null : porId[l.arbitroId];
-    return '$nombre · ${arbitro?.nombre ?? tr('el administrador')}';
+    return arbitro?.nombre ?? tr('El administrador');
   }
 
   /// 0050: jugadores, árbitro o capitanes. Con árbitro, se elige quién (o el administrador).
