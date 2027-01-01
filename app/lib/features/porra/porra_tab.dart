@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/ui.dart';
 import '../../core/celebracion.dart';
 import '../../core/avatar.dart';
 import '../../core/equipaciones.dart';
@@ -356,8 +357,7 @@ class _PorraTabState extends ConsumerState<PorraTab> {
             ),
           ),
           const SizedBox(height: 8),
-          SizedBox(
-            width: double.infinity,
+          BotonAncho(
             child: FilledButton.icon(
               onPressed: _enviando || importe <= 0 || importe > e.disponible + 0.001 ? null : () => _apostar(e),
               icon: const Icon(Icons.check),

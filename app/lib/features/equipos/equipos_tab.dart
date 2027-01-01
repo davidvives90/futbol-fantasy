@@ -565,8 +565,7 @@ extension _Capitanes on _EquiposTabState {
             ),
             Padding(
               padding: const EdgeInsets.all(16),
-              child: SizedBox(
-                width: double.infinity,
+              child: BotonAncho(
                 child: FilledButton(
                   onPressed: elegidos.isEmpty ? null : () => Navigator.pop(c, true),
                   child: const Tx('Guardar capitanes'),

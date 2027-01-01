@@ -187,9 +187,7 @@ class _Pagar extends ConsumerWidget {
                 subtitle: const Tx('Pendiente de que lo confirme el administrador'),
               ),
             )
-          : SizedBox(
-              width: double.infinity,
-              height: 52,
+          : BotonAncho(alto: 52,
               child: FilledButton.icon(
                 onPressed: () => _hojaPagar(context, ref),
                 icon: const Icon(Icons.payments_outlined),

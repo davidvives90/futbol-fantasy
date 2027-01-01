@@ -630,7 +630,7 @@ class _PostPartidoTabState extends ConsumerState<PostPartidoTab> {
                 style: t.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
             const SizedBox(height: 12),
             GridView.count(
-              crossAxisCount: 3,
+              crossAxisCount: MediaQuery.sizeOf(context).width < 600 ? 3 : 5,
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
               mainAxisSpacing: 10,

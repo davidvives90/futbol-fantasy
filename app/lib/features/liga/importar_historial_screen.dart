@@ -455,8 +455,7 @@ class _TablaHistorialState extends ConsumerState<_TablaHistorial> {
             top: false,
             child: Padding(
               padding: const EdgeInsets.all(16),
-              child: SizedBox(
-                width: double.infinity,
+              child: BotonAncho(
                 child: FilledButton.icon(
                   onPressed: _guardando ? null : () => _guardar(mi.liga.id, miembros),
                   icon: const Icon(Icons.save_outlined),

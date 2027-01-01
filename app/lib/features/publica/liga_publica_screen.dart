@@ -240,7 +240,7 @@ class _CalendarioState extends State<_Calendario> {
         padding: const EdgeInsets.fromLTRB(8, 12, 8, 8), child: Tx(s, style: t.titleMedium?.copyWith(fontWeight: FontWeight.w800)));
     Widget mas(bool abierto, VoidCallback f) => Column(children: [
           const Divider(height: 1),
-          SizedBox(width: double.infinity, child: TextButton(onPressed: f, child: Tx(abierto ? 'Ver menos' : 'Ver todo'))),
+          BotonAncho( child: TextButton(onPressed: f, child: Tx(abierto ? 'Ver menos' : 'Ver todo'))),
         ]);
     return ListView(padding: const EdgeInsets.fromLTRB(12, 0, 12, 24), children: [
       titulo('Próximos'),

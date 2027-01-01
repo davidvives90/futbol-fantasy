@@ -137,11 +137,11 @@ class BarraAccionesInicio extends ConsumerWidget {
       top: false,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 6, 16, 8),
-        child: BotonSecundario(
+        child: BotonAncho(child: BotonSecundario(
           texto: admin ? 'Crear partido, buscar o unirme' : 'Buscar, crear o unirme',
           icono: Icons.add,
           onPressed: () => abrirMisLigas(context, ref, conLigas: false),
-        ),
+        )),
       ),
     );
   }

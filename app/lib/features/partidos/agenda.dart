@@ -598,9 +598,7 @@ class _TarjetaCita extends ConsumerWidget {
     } else if (sit == _Situacion.cerrada) {
       acciones = Text(textoApertura(abre!, aleatoria), style: t.bodySmall);
     } else if (llenoSinMi) {
-      acciones = SizedBox(
-        width: double.infinity,
-        height: 44,
+      acciones = BotonAncho(alto: 44,
         child: FilledButton.icon(
           onPressed: () => cambiar(EstadoInscripcion.confirmado),
           icon: const Icon(Icons.person_add_alt_1, size: 18),
@@ -618,9 +616,7 @@ class _TarjetaCita extends ConsumerWidget {
         child: TextButton(onPressed: () => cambiar(EstadoInscripcion.baja), child: Text(tr('Quitarme'))),
       );
     } else {
-      acciones = SizedBox(
-        width: double.infinity,
-        height: 44,
+      acciones = BotonAncho(alto: 44,
         child: FilledButton.icon(
           onPressed: () => cambiar(EstadoInscripcion.confirmado),
           icon: const Icon(Icons.person_add_alt_1, size: 18),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/ui.dart';
 import '../buscar/plazas_admin.dart';
 import '../../core/apertura.dart';
 import '../../core/idioma.dart';
@@ -184,8 +185,7 @@ class ConvocatoriaTab extends ConsumerWidget {
                   if (mi.soyAdmin && !todosContestaron && partido.estado.antesDeJugar &&
                       partido.fechaHora.isAfter(DateTime.now())) ...[
                     const SizedBox(height: 8),
-                    SizedBox(
-                      width: double.infinity,
+                    BotonAncho(
                       child: FilledButton.tonalIcon(
                         icon: const Icon(Icons.notifications_active_outlined),
                         label: Text(trf('Enviar aviso a {n}', {'n': pend.length + duda.length})),

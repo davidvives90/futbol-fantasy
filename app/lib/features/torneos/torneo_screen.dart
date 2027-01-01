@@ -316,10 +316,10 @@ class _ClasificacionState extends ConsumerState<_Clasificacion> {
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 12),
                 child: GridView.count(
-                  crossAxisCount: 2,
+                  crossAxisCount: MediaQuery.sizeOf(context).width < 600 ? 2 : 4,
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
-                  childAspectRatio: 1.45,
+                  childAspectRatio: MediaQuery.sizeOf(context).width < 600 ? 1.45 : 1.3,
                   children: [
                     if (ataque != null)
                       _Destacado(PalabrasTorneo(widget.torneo['deporte'] as String? ?? 'futbol').icono, tr('Mejor ataque'), ataque['nombre'] as String,

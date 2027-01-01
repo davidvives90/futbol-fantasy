@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/ui.dart';
 import '../../core/avatar.dart';
 import '../../core/idioma.dart';
 import '../../core/theme.dart';
@@ -347,8 +348,7 @@ class _AlineacionListaState extends ConsumerState<AlineacionLista> {
             LeyendaBonusRoles(bonus: bonus),
           ],
           const SizedBox(height: 10),
-          SizedBox(
-            width: double.infinity,
+          BotonAncho(
             child: FilledButton.icon(
               onPressed: bloqueada || !_cambiada(resumen) || _guardando || errorRoles != null ? null : () => _guardar(resumen),
               icon: _guardando

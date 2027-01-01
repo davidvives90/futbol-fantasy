@@ -105,6 +105,22 @@ class BotonPrincipal extends StatelessWidget {
   }
 }
 
+/// 0130: un botón de lado a lado en el móvil que, en pantallas anchas, se queda en un tamaño normal y centrado.
+class BotonAncho extends StatelessWidget {
+  const BotonAncho({super.key, required this.child, this.alto});
+  final Widget child;
+  final double? alto;
+
+  @override
+  Widget build(BuildContext context) => Center(
+        heightFactor: 1,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width < 600 ? double.infinity : 420),
+          child: SizedBox(width: double.infinity, height: alto, child: child),
+        ),
+      );
+}
+
 /// Botón secundario con borde.
 class BotonSecundario extends StatelessWidget {
   const BotonSecundario({super.key, required this.texto, required this.onPressed, this.icono});

@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../core/ui.dart';
 import '../../core/idioma.dart';
 import '../../core/liga_activa.dart';
 import '../../core/supabase.dart';
@@ -29,8 +30,7 @@ class BotonArbitro extends ConsumerWidget {
     if (ref.watch(arbitroPuedoProvider(partidoId)).valueOrNull != true) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-      child: SizedBox(
-        width: double.infinity,
+      child: BotonAncho(
         child: FilledButton.tonalIcon(
           onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => ArbitroScreen(partidoId: partidoId))),
           icon: const Icon(Icons.sports),

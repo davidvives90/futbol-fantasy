@@ -141,12 +141,13 @@ class CuadriculaDeportes extends ConsumerWidget {
       loading: () => const SizedBox(height: 200, child: Center(child: CircularProgressIndicator())),
       error: (e, _) => Text(mensajeError(e)),
       data: (ds) => GridView.count(
-        crossAxisCount: 3,
+        // En tableta y ordenador, más por fila y no más grandes
+        crossAxisCount: MediaQuery.sizeOf(context).width < 600 ? 3 : 5,
         shrinkWrap: true,
         physics: const NeverScrollableScrollPhysics(),
         mainAxisSpacing: 10,
         crossAxisSpacing: 10,
-        childAspectRatio: 0.92,
+        childAspectRatio: MediaQuery.sizeOf(context).width < 600 ? 0.92 : 1.05,
         children: [
           for (final o in opcionesDeporte(ds))
             Builder(builder: (context) {
