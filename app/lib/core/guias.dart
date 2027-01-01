@@ -94,7 +94,7 @@ const guias = <String, Guia>{
     TarjetaGuia(Icons.storefront_rounded, _verde, 'Fichar en el mercado',
         'Cada jugador tiene un precio que sube si juega bien y baja si no (verde sube, ámbar baja). Ficha barato al que va a brillar.', escena: 'fantasy_mercado'),
     TarjetaGuia(Icons.format_list_numbered_rounded, _azul, 'La alineación',
-        'Antes de cada partido elige tus titulares y el banquillo con un toque. Si un titular no juega, entra el primero del banquillo.', escena: 'fantasy_alineacion'),
+        'En el campo salen los que alineas. Toca a un jugador para alinearlo o quitarlo. Se mantiene de un partido a otro y, si un titular no juega, entra un suplente.', escena: 'fantasy_alineacion'),
     TarjetaGuia(Icons.trending_up_rounded, _oro, 'Puntos y dinero',
         'Sumas los puntos de tus titulares (el capitán, doble). Cada punto te da dinero para seguir fichando.', escena: 'fantasy_puntos'),
     TarjetaGuia(Icons.sell_rounded, _rojo, 'Vender, subastar y ceder',

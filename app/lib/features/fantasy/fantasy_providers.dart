@@ -4,6 +4,7 @@ import '../../data/models.dart';
 import '../../data/models_fantasy.dart';
 import '../../data/providers.dart';
 import '../../data/repos/fantasy_repo.dart';
+import 'alineacion_logica.dart';
 
 /// Clave (liga, miembro) para providers family.
 typedef LigaMiembro = ({String ligaId, String miembroId});
@@ -90,6 +91,31 @@ final proximoPartidoProvider = Provider.autoDispose.family<Partido?, String>((re
   return candidatos.firstOrNull;
 });
 
+/// 0131: mi alineación para un partido. Se mantiene de uno a otro hasta que la cambias.
+final miAlineacionProvider =
+    AsyncNotifierProvider.autoDispose.family<MiAlineacionNotifier, MiAlineacion, String>(MiAlineacionNotifier.new);
+
+class MiAlineacionNotifier extends AutoDisposeFamilyAsyncNotifier<MiAlineacion, String> {
+  @override
+  Future<MiAlineacion> build(String partidoId) async {
+    final (filas, heredada) = await FantasyRepo.miAlineacion(partidoId);
+    return MiAlineacion.desde(filas, heredada: heredada);
+  }
+
+  /// La enseña ya y la guarda; si falla, vuelve a la de antes.
+  Future<void> guardar(MiAlineacion nueva) async {
+    final antes = state;
+    state = AsyncData(nueva);
+    try {
+      await FantasyRepo.guardarAlineacion(arg, nueva.titulares.keys.toList(), nueva.titulares.values.toList(),
+          capitan: nueva.capitan, ariete: nueva.ariete, suplentes: nueva.suplentes);
+    } catch (_) {
+      state = antes;
+      rethrow;
+    }
+  }
+}
+
 /// Partido más reciente en curso de liquidación (jugado pero aún sin puntos): el mercado sigue cerrado hasta que se cierre.
 final partidoSinLiquidarProvider = Provider.autoDispose.family<Partido?, String>((ref, ligaId) {
   final lista = ref.watch(partidosProvider(ligaId)).valueOrNull ?? const <Partido>[];
@@ -143,4 +169,5 @@ void refrescarFantasy(WidgetRef ref, LigaMiembro k) {
   ref.invalidate(misOfertasProvider(k.ligaId));
   ref.invalidate(cesionesDisponiblesProvider(k.ligaId));
   ref.invalidate(fichasJugadorProvider);
+  ref.invalidate(miAlineacionProvider);
 }

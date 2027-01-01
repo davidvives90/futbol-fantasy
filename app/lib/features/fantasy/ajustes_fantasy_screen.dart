@@ -122,7 +122,7 @@ class _AjustesFantasyScreenState extends ConsumerState<AjustesFantasyScreen> {
     return switch (clave) {
       'precio_min' => n <= 0 ? 'Debe ser mayor que 0' : null,
       'precio_max' => n <= (_num('precio_min') ?? 0) ? 'Debe ser mayor que el mínimo' : null,
-      'max_plantilla' => n < 1 || n > 15 || n % 1 != 0 ? 'Entero entre 1 y 15' : null,
+      'max_plantilla' => n < 1 || n > 20 || n % 1 != 0 ? 'Entero entre 1 y 20' : null,
       'horas_cierre_alineacion' => n < 0 || n > 72 || n % 1 != 0 ? 'Horas enteras entre 0 y 72' : null,
       'ingreso_por_punto' => n < 0 ? 'No puede ser negativo' : null,
       'comision_venta' => n < 0 || n > 50 ? 'Entre 0 y 50' : null,

@@ -78,6 +78,41 @@ class _AjustesLigaScreenState extends ConsumerState<AjustesLigaScreen> {
     }
   }
 
+  Future<int?> _elegirNumero(String titulo, List<int> valores, int actual, String Function(int) texto) => showDialog<int>(
+        context: context,
+        builder: (c) => SimpleDialog(
+          title: Tx(titulo),
+          children: [
+            for (final x in valores)
+              SimpleDialogOption(
+                onPressed: () => Navigator.pop(c, x),
+                child: Row(children: [
+                  Icon(x == actual ? Icons.radio_button_checked : Icons.radio_button_unchecked, size: 20),
+                  const SizedBox(width: 12),
+                  Text(texto(x)),
+                ]),
+              ),
+          ],
+        ),
+      );
+
+  Future<void> _tiempoVotacion(MiLiga mi) async {
+    final actual = mi.liga.minutosVotacion;
+    final valores = {30, 60, 120, 180, 720, 1440, 2880, actual}.toList()..sort();
+    final n = await _elegirNumero('Tiempo para votar', valores, actual, textoDuracion);
+    if (n == null || n == actual || !mounted) return;
+    if (await ejecutar(context, () => LigasRepo.actualizarLiga(mi.liga.id, {'minutos_votacion': n}), ok: 'Guardado')) refrescarLigas(ref);
+  }
+
+  /// 0131: de los titulares + 1 hasta 20. Las copias de cada jugador se ajustan solas.
+  Future<void> _maxPlantilla(MiLiga mi) async {
+    final actual = mi.liga.fantasy.maxPlantilla;
+    final n = await _elegirNumero('Jugadores por plantilla', [for (var i = (mi.liga.jugadoresPorEquipo + 1).clamp(1, 20); i <= 20; i++) i],
+        actual, (x) => '$x');
+    if (n == null || n == actual || !mounted) return;
+    if (await ejecutar(context, () => LigasRepo.actualizarLiga(mi.liga.id, {'max_plantilla': n}), ok: 'Guardado')) refrescarLigas(ref);
+  }
+
   /// 0088: los expulsados no salen en la lista de jugadores; aquí se pueden readmitir.
   Future<void> _expulsados(MiLiga mi) async {
     final lista = ref.read(miembrosPorIdProvider(mi.liga.id)).values.where((m) => m.estado == EstadoMiembro.expulsado).toList()
@@ -264,7 +299,7 @@ class _AjustesLigaScreenState extends ConsumerState<AjustesLigaScreen> {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Tx('Quién rellena el acta', style: Theme.of(c).textTheme.titleLarge),
               const SizedBox(height: 4),
-              Tx('El acta es el resultado, los goles y las asistencias. El voto al mejor lo ponen siempre todos los que jugaron.',
+              Tx('El acta es el resultado, los goles y las asistencias. La votación es siempre de todos los que jugaron.',
                   style: Theme.of(c).textTheme.bodySmall),
             ]),
           ),
@@ -476,12 +511,6 @@ class _AjustesLigaScreenState extends ConsumerState<AjustesLigaScreen> {
             tr(modosConvocatoria.firstWhere((m) => m.$1 == mi.liga.modoConvocatoria, orElse: () => modosConvocatoria.first).$2),
             '/liga/convocatoria'),
         mas([
-          Opcion(
-            icono: Icons.assignment_outlined,
-            titulo: 'Quién rellena el acta',
-            texto: _textoActa(mi),
-            onTap: () => _elegirActa(mi),
-          ),
           // 0071: revelado de equipos
           _Interruptor(
             icono: Icons.theater_comedy_outlined,
@@ -513,8 +542,6 @@ class _AjustesLigaScreenState extends ConsumerState<AjustesLigaScreen> {
                 onTap: () => _sancionRoja(mi),
               ),
           ],
-          opcion(Icons.emoji_events_outlined, 'Votación tras el partido',
-              mi.liga.votaPodio ? 'Podio Top 3 (1.º, 2.º y 3.º)' : 'Notas a cada compañero', '/liga/reglas'),
           if (hayPorra && mi.liga.fantasyActivo)
             Opcion(
               icono: Icons.casino_outlined,
@@ -525,6 +552,47 @@ class _AjustesLigaScreenState extends ConsumerState<AjustesLigaScreen> {
               onTap: () => _porra(mi),
             ),
         ]),
+        // 0131: el partido se abre y se cierra solo
+        grupo('Después del partido'),
+        _Interruptor(
+          icono: Icons.autorenew,
+          titulo: 'Abrir y cerrar solo',
+          activo: mi.liga.abrirSolo,
+          on: trf('Al acabar ({n} min) se apuntan los pagos y se abre la votación', {'n': mi.liga.duracionPartidoMin}),
+          off: 'El administrador abre la votación a mano',
+          campo: 'abrir_solo',
+          ligaId: mi.liga.id,
+        ),
+        Opcion(
+          icono: Icons.timer_outlined,
+          titulo: 'Tiempo para votar',
+          texto: trf('{t} desde que acaba el partido', {'t': textoDuracion(mi.liga.minutosVotacion)}),
+          onTap: () => _tiempoVotacion(mi),
+        ),
+        Opcion(
+          icono: Icons.assignment_outlined,
+          titulo: 'Quién rellena el acta',
+          texto: _textoActa(mi),
+          onTap: () => _elegirActa(mi),
+        ),
+        opcion(
+            Icons.emoji_events_outlined,
+            'Qué se vota',
+            mi.liga.votaSoloMejor
+                ? 'Al mejor del partido'
+                : mi.liga.votaPodio
+                    ? 'A los tres mejores, por orden'
+                    : 'Notas a cada compañero',
+            '/liga/reglas'),
+        if (mi.liga.fantasyActivo) ...[
+          grupo('Fantasy'),
+          Opcion(
+            icono: Icons.groups_outlined,
+            titulo: 'Jugadores por plantilla',
+            texto: trf('Hasta {n} por mánager', {'n': mi.liga.fantasy.maxPlantilla}),
+            onTap: () => _maxPlantilla(mi),
+          ),
+        ],
         if (mi.liga.esAvanzada || _verTodo) ...[
           grupo('Módulos'),
           _Interruptor(

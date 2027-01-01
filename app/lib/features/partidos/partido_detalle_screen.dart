@@ -215,7 +215,8 @@ class _FasesPartidoState extends State<FasesPartido> {
         return EquiposTab(partido: p, mi: mi);
       case FasePartido.partido:
         if (mi.soyAdmin && e == EstadoPartido.post_partido) return VotacionAdmin(partido: p, mi: mi);
-        if (mi.soyAdmin && e == EstadoPartido.en_revision) return RevisionTab(partido: p, mi: mi);
+        // 0131: sin acta, lo que toca es ponerla (no resolver dudas)
+        if (mi.soyAdmin && e == EstadoPartido.en_revision && !p.faltaActa) return RevisionTab(partido: p, mi: mi);
         return PostPartidoTab(partido: p, mi: mi);
       case FasePartido.resultado:
         return ResultadoTab(partido: p, mi: mi);
@@ -413,7 +414,11 @@ Future<void> mostrarGestionPartido(BuildContext context, Partido partido) async 
       ('acta', Icons.sports, 'Quién rellena el acta de este partido', false),
     if (e.antesDeJugar)
       ('evento', Icons.bolt_outlined, partido.eventoEspecial == null ? 'Jornada especial (doble puntuación…)' : 'Cambiar jornada especial', false),
-    if (e.antesDeJugar) ('cancelar', Icons.event_busy_outlined, 'Cancelar partido', true),
+    // 0131: pasada la hora, «No se jugó» (si ya se habían hecho los pagos, se deshacen)
+    if (e != EstadoPartido.cerrado && e != EstadoPartido.cancelado && DateTime.now().isAfter(partido.fechaHora))
+      ('no_jugado', Icons.event_busy_outlined, 'No se jugó', true)
+    else if (e.antesDeJugar)
+      ('cancelar', Icons.event_busy_outlined, 'Cancelar partido', true),
   ];
   final accion = await showModalBottomSheet<String>(
     context: context,
@@ -463,7 +468,7 @@ Future<void> mostrarGestionPartido(BuildContext context, Partido partido) async 
                 ok: 'Hora cambiada y confirmada');
           case 'jugado':
             // marcar_jugado: genera los cargos (facturas del partido o coste total) y abre la
-            // ventana post-partido (ligas.horas_post_partido, 48 h por defecto).
+            // votación (ligas.minutos_votacion, 1 h por defecto). 0131: normalmente lo hace sola la app al acabar.
             if (await confirmar(context, 'Partido jugado',
                 'Se cargará a cada confirmado su parte del coste y se abrirá la votación.')) {
               if (context.mounted) {
@@ -535,7 +540,7 @@ Future<void> mostrarGestionPartido(BuildContext context, Partido partido) async 
                     ),
                     Padding(
                       padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-                      child: Tx('Pone el resultado, los goles y las asistencias (también desde el reloj). Los demás solo votan al mejor.',
+                      child: Tx('Pone el resultado, los goles y las asistencias (también desde el reloj). El resto solo vota.',
                           style: Theme.of(c).textTheme.bodySmall),
                     ),
                     ListTile(
@@ -558,6 +563,12 @@ Future<void> mostrarGestionPartido(BuildContext context, Partido partido) async 
             if (r == null || !context.mounted) return;
             await ejecutar(context, () => PartidosRepo.actualizar(partido.id, {'arbitro_id': r == liga ? null : r}),
                 ok: 'Guardado');
+          case 'no_jugado':
+            if (await confirmar(context, '¿No se jugó?',
+                'El partido se cancela. Si ya se habían apuntado los pagos o los votos, se deshacen. Se avisa a los inscritos.',
+                accion: 'No se jugó', tipo: TipoConfirmacion.peligro)) {
+              if (context.mounted) await ejecutar(context, () => PartidosRepo.noSeJugo(partido.id), ok: 'Partido anulado: no se cobra');
+            }
           case 'cancelar':
             if (await confirmar(context, 'Cancelar partido', '¿Seguro? Se avisará a los inscritos.', accion: 'Cancelar partido', tipo: TipoConfirmacion.peligro)) {
               if (context.mounted) {
@@ -579,18 +590,22 @@ class _SiguientePaso extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final e = partido.estado;
     final yaEmpezo = DateTime.now().isAfter(partido.fechaHora);
+    final liga = ref.watch(misLigasProvider).valueOrNull?.where((l) => l.liga.id == partido.ligaId).firstOrNull?.liga;
+    final fin = partido.fechaHora.add(Duration(minutes: liga?.duracionPartidoMin ?? 60));
+    // 0131: la app la abre al acabar (hora + duración); pasada media hora, mejor que el admin pueda hacerlo a mano
+    final abrirSolo = (liga?.abrirSolo ?? true) && DateTime.now().isBefore(fin.add(const Duration(minutes: 30)));
 
     final (IconData icono, String texto, String boton, Future<void> Function() accion)? paso = switch (e) {
       EstadoPartido.abierto || EstadoPartido.completo => (
           Icons.groups_2_outlined,
-          'Haz los equipos',
+          yaEmpezo ? 'Haz los equipos para abrir la votación. Si no se jugó, márcalo en ⋮' : 'Haz los equipos',
           e == EstadoPartido.completo ? 'Ver propuesta' : 'Empezar',
           () async => irA(FasePartido.equipos),
         ),
       EstadoPartido.equipos_hechos when yaEmpezo => (
           Icons.sports_score,
-          '¿Ya se ha jugado? Ábrelo para que voten',
-          'Partido jugado',
+          abrirSolo ? trf('La votación se abre sola a las {h}', {'h': horaCorta(fin)}) : tr('¿Ya se ha jugado? Ábrelo para que voten'),
+          abrirSolo ? 'Ya ha acabado' : 'Partido jugado',
           () async {
             if (await confirmar(context, 'Partido jugado',
                 'Se cargará a cada confirmado su parte del coste y se abrirá la votación.')) {
@@ -599,6 +614,12 @@ class _SiguientePaso extends ConsumerWidget {
               }
             }
           },
+        ),
+      EstadoPartido.en_revision when partido.faltaActa => (
+          Icons.assignment_late_outlined,
+          'Falta el acta: pon el resultado y se darán los puntos',
+          'Rellenar',
+          () async => irA(FasePartido.partido),
         ),
       EstadoPartido.en_revision => (
           Icons.report_outlined,

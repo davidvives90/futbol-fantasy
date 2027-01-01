@@ -144,7 +144,7 @@ class GuiaScreen extends ConsumerWidget {
           }),
           ('2', 'El admin hace equipos equilibrados con las estadísticas de cada uno.'),
           if (l.fantasyActivo) ('3', 'Antes del cierre, cada mánager prepara su alineación del Fantasy.'),
-          ('4', 'Se juega. El admin pulsa «Partido jugado» y se abre la votación.'),
+          ('4', l.abrirSolo ? 'Se juega. Al acabar se abre sola la votación.' : 'Se juega. El admin pulsa «Partido jugado» y se abre la votación.'),
           if (l.quienRellena == 'jugadores') ...[
             ('5', 'Cada jugador envía el resultado, quién marcó y sus notas (1 minuto).'),
             ('6', 'La app junta lo que ha puesto cada uno; si algo no cuadra, el admin lo resuelve.'),

@@ -184,10 +184,13 @@ class PartidosRepo {
   // ---- Acciones del admin --------------------------------------------------
 
   /// El partido se ha jugado: genera los cargos y abre la ventana de partes y valoraciones
-  /// (duración: `ligas.horas_post_partido`). Requiere `equipos_hechos`.
+  /// (duración: `ligas.minutos_votacion`; 0131: se abre sola al acabar). Requiere `equipos_hechos`.
   static Future<void> marcarJugado(String partidoId) async {
     await sb.rpc('marcar_jugado', params: {'p_partido': partidoId});
   }
+
+  /// 0131: no se jugó: se cancela y se deshacen los pagos, los votos y el acta.
+  static Future<void> noSeJugo(String partidoId) => sb.rpc('no_se_jugo', params: {'p_partido': partidoId});
 
   /// Cierra la ventana post-partido y cruza los partes. Devuelve el nuevo estado:
   /// `en_revision` si quedan disputas o `cerrado` si ya se han calculado los puntos.

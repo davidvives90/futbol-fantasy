@@ -240,8 +240,8 @@ class _ModoValoracion extends ConsumerWidget {
         ? 'mejor'
         : (mi.liga.modoValoracion == 'detallada' && !mi.liga.valoracionAvanzada ? 'rapida' : mi.liga.modoValoracion);
     final opciones = [
-      ('mejor', 'Solo el mejor (recomendado)', 'Cada uno vota al mejor del partido. Un toque.'),
-      ('podio', 'Podio Top 3', 'Cada uno elige a los 3 mejores por orden. 3 toques.'),
+      ('podio', 'Los tres mejores (recomendado)', 'Cada uno elige a los 3 mejores por orden. 3 toques.'),
+      ('mejor', 'Solo el mejor', 'Cada uno vota al mejor del partido. Un toque.'),
       ('rapida', 'Notas del 1 al 5', 'Una nota a cada compañero (3 = normal) y estrella MVP.'),
       if (mi.liga.valoracionAvanzada) ('detallada', 'Detallada por aspectos', 'Nota del 1 al 5 en cada aspecto (más lento).'),
     ];

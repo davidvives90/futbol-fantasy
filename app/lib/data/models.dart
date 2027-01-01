@@ -223,7 +223,9 @@ class Liga {
     this.horasTurno = 24,
     this.minimoJugadores,
     this.horasDecision = 24,
-    this.quienRellena = 'jugadores',
+    this.quienRellena = 'arbitro',
+    this.minutosVotacion = 60,
+    this.abrirSolo = true,
     this.arbitroId,
   });
 
@@ -233,6 +235,10 @@ class Liga {
 
   /// 0050: quién rellena el acta del post-partido: 'jugadores' | 'arbitro' | 'capitanes'.
   final String quienRellena;
+
+  /// 0131: cuánto dura la votación desde que acaba el partido, y si se abre y se cierra sola.
+  final int minutosVotacion;
+  final bool abrirSolo;
   final String? arbitroId;
 
   /// En estos modos los fijos aparecen en la lista (pendientes) nada más crearse el partido.
@@ -494,6 +500,8 @@ class Liga {
       minimoJugadores: m['minimo_jugadores'] == null ? null : toInt(m['minimo_jugadores']),
       horasDecision: toInt(m['horas_decision'], 24),
       quienRellena: (m['quien_rellena'] ?? 'jugadores') as String,
+      minutosVotacion: toInt(m['minutos_votacion'], 60),
+      abrirSolo: (m['abrir_solo'] ?? true) as bool,
       arbitroId: m['arbitro_id'] as String?,
     );
   }
@@ -504,7 +512,7 @@ class ParamsFantasy {
   const ParamsFantasy({
     this.precioMin = 15,
     this.precioMax = 155,
-    this.maxPlantilla = 6,
+    this.maxPlantilla = 10,
     this.bonusNoHabitual = 1.5,
     this.horasCierreAlineacion = 2,
     this.ingresoPorPunto = 0.5,
@@ -614,7 +622,7 @@ class ParamsFantasy {
   factory ParamsFantasy.fromMap(Map<String, dynamic> m) => ParamsFantasy(
         precioMin: toDouble(m['precio_min']) ?? 1,
         precioMax: toDouble(m['precio_max']) ?? 12,
-        maxPlantilla: toInt(m['max_plantilla'], 6),
+        maxPlantilla: toInt(m['max_plantilla'], 10),
         bonusNoHabitual: toDouble(m['bonus_no_habitual']) ?? 1.5,
         horasCierreAlineacion: toDouble(m['horas_cierre_alineacion']) ?? 2,
         ingresoPorPunto: toDouble(m['ingreso_por_punto']) ?? 0.10,
@@ -773,6 +781,7 @@ class Partido {
     required this.costeTotal,
     required this.estado,
     this.votacionCierra,
+    this.faltaActa = false,
     this.equiposPor,
     this.equiposEn,
     this.temporadaId,
@@ -808,6 +817,9 @@ class Partido {
   final EstadoPartido estado;
   final DateTime? votacionCierra;
 
+  /// 0131: la votación cerró sin acta: los puntos esperan a que alguien ponga el resultado.
+  final bool faltaActa;
+
   /// 0062: qué admin (o capitán) confirmó los equipos y cuándo.
   final String? equiposPor;
   final DateTime? equiposEn;
@@ -823,6 +835,7 @@ class Partido {
         costeTotal: toDouble(m['coste_total']) ?? 0,
         estado: _enum(EstadoPartido.values, m['estado'], EstadoPartido.abierto),
         votacionCierra: m['votacion_cierra'] == null ? null : DateTime.parse(m['votacion_cierra'] as String),
+        faltaActa: (m['falta_acta'] as bool?) ?? false,
         equiposPor: m['equipos_por'] as String?,
         equiposEn: m['equipos_en'] == null ? null : DateTime.parse(m['equipos_en'] as String),
         temporadaId: m['temporada_id'] as String?,
@@ -1318,7 +1331,7 @@ Map<String, dynamic> ajustesNivel(String nivel, [Map<String, dynamic> extra = co
             'prediccion_activa': false,
             'valoracion_avanzada': false,
             'modo_valoracion': 'podio',
-            'solo_mejor': true,
+            'solo_mejor': false,
             'quien_rellena': 'arbitro',
             'cesiones_activas': false,
             'modo_equipos': 'automatico',
@@ -1328,6 +1341,7 @@ Map<String, dynamic> ajustesNivel(String nivel, [Map<String, dynamic> extra = co
             'fantasy_sencillo': false,
             'prediccion_activa': true,
             'valoracion_avanzada': true,
+            'quien_rellena': 'arbitro',
             'modo_valoracion': 'detallada',
             'solo_mejor': false,
             'cesiones_activas': true,
@@ -1348,9 +1362,9 @@ Map<String, dynamic> ajustesNivel(String nivel, [Map<String, dynamic> extra = co
             'fantasy_sencillo': true,
             'prediccion_activa': true,
             'valoracion_avanzada': false,
-            // 0097: el acta la rellena una persona y los demás solo votan al mejor
+            // 0131: el acta la rellena el árbitro o el admin y los demás eligen a los tres mejores
             'modo_valoracion': 'podio',
-            'solo_mejor': true,
+            'solo_mejor': false,
             'quien_rellena': 'arbitro',
             'cesiones_activas': false,
             'modo_equipos': 'automatico',
@@ -1402,7 +1416,7 @@ const modosConvocatoria = <(String, String, String)>[
 
 /// 0050: quién rellena el acta del post-partido (resultado, goles y asistencias).
 const modosActa = <(String, String, String)>[
-  ('arbitro', 'Una persona', 'El administrador o quien elijas (también quien lleve el reloj). Los demás solo votan al mejor.'),
+  ('arbitro', 'Árbitro o administrador', 'El administrador o quien elijas (también quien lleve el reloj). El resto solo vota.'),
   ('jugadores', 'Todos los que jugaron', 'Cada uno pone lo que vio y la app lo junta.'),
   ('capitanes', 'Los capitanes', 'El capitán de cada equipo rellena el acta. Los demás solo ponen notas.'),
 ];

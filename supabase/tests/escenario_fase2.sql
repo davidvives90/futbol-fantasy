@@ -36,8 +36,8 @@ select t_check((select bool_and((select count(*) from fichas f where f.liga_id =
                   from fantasy_managers fm where fm.liga_id = :'lf'), 'reparto: 5 jugadores cada uno (todos los mánagers)');
 select t_check((select bool_and(saldo >= 0 and saldo < 275) from fantasy_managers where liga_id = :'lf'),
                'el reparto se paga del presupuesto');
-select t_check((select copias_por_jugador from ligas where id = :'lf') = ceil(4 * 6 / 11.0), 'copias = ⌈M·(N+1)/P⌉');
-select t_check((select count(*) from fichas where liga_id = :'lf') >= 4 * 6, 'copias suficientes para alineación + 1');
+select t_check((select copias_por_jugador = least(4, ceil(4 * max_plantilla / 11.0)) from ligas where id = :'lf'), 'copias = ⌈M·plantilla/P⌉');
+select t_check((select count(*) from fichas where liga_id = :'lf') >= 4 * 10, 'copias para llenar todas las plantillas');
 select t_check((select bool_and(x.precio between 40 and 60) from mercado_jugador x where liga_id = :'lf'), 'precios ~50 M');
 
 -- ═════════ Rareza e inflación

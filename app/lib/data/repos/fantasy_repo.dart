@@ -266,6 +266,12 @@ class FantasyRepo {
     return [for (final r in rows) Alineado.fromMap(r)];
   }
 
+  /// 0131: la alineación puesta para un partido: la guardada o, si no se ha tocado, la del partido anterior.
+  static Future<(List<Alineado>, bool)> miAlineacion(String partidoId) async {
+    final filas = [for (final r in (await sb.rpc('mi_alineacion', params: {'p_partido': partidoId})) as List? ?? const []) Map<String, dynamic>.from(r as Map)];
+    return ([for (final r in filas) Alineado.fromMap({...r, 'manager_id': ''})], filas.any((r) => r['copiada'] == true));
+  }
+
   /// La base de datos valida tamaño (plazas / num_equipos), pertenencia a la plantilla (o cesión recibida),
   /// hora de cierre y que haya exactamente un POR. [roles] va en el mismo orden que [jugadores].
   static Future<void> guardarAlineacion(String partidoId, List<String> jugadores, List<RolAlineacion> roles,

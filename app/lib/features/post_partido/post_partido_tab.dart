@@ -56,6 +56,25 @@ final _miEnvioProvider = FutureProvider.autoDispose.family<Map<String, dynamic>,
   );
 }
 
+/// Toca a un jugador: entra en el primer puesto libre (o sale, si ya estaba, y los demás suben).
+void tocarPodio(List<String?> podio, String id, int puestos) {
+  final l = [for (final x in podio) if (x != null) x];
+  if (l.contains(id)) {
+    l.remove(id);
+  } else if (puestos == 1) {
+    l
+      ..clear()
+      ..add(id);
+  } else if (l.length < puestos) {
+    l.add(id);
+  } else {
+    l[puestos - 1] = id;
+  }
+  for (var i = 0; i < podio.length; i++) {
+    podio[i] = i < l.length ? l[i] : null;
+  }
+}
+
 /// Borrador del post-partido (vive mientras la app esté abierta, aunque cambies de pestaña).
 class _Borrador {
   final encuentros = <ReporteEncuentro>[];
@@ -364,7 +383,7 @@ class _PostPartidoTabState extends ConsumerState<PostPartidoTab> {
     final modoActa = widget.mi.liga.quienRellena;
     final asistentes = conv.where((i) => i.estado == EstadoInscripcion.confirmado && i.equipo != null).toList()
       ..sort((a, b) => a.equipo!.compareTo(b.equipo!));
-    final asisto = asistentes.any((i) => i.miembroId == widget.mi.yo.id);
+    final asisto = !p.faltaActa && asistentes.any((i) => i.miembroId == widget.mi.yo.id);
 
     if (!asisto && !hagoActa) {
       return Vacio(
@@ -372,11 +391,15 @@ class _PostPartidoTabState extends ConsumerState<PostPartidoTab> {
         icono: Icons.lock_outline,
       );
     }
-    if (p.estado != EstadoPartido.post_partido) {
+    // 0131: la votación ya cerró y solo falta el acta: quien la rellena aún puede
+    final soloActa = p.estado == EstadoPartido.en_revision && p.faltaActa && hagoActa;
+    if (p.estado != EstadoPartido.post_partido && !soloActa) {
       return Vacio(
         p.estado == EstadoPartido.jugado
             ? 'El administrador aún no ha abierto la votación.'
-            : 'La votación ha terminado. El administrador está revisando lo que no cuadra.',
+            : p.faltaActa
+                ? 'La votación ha terminado. Falta el acta: los puntos salen en cuanto la pongan.'
+                : 'La votación ha terminado. El administrador está revisando lo que no cuadra.',
         icono: Icons.hourglass_bottom,
       );
     }
@@ -389,7 +412,7 @@ class _PostPartidoTabState extends ConsumerState<PostPartidoTab> {
         (previo['notas'] as List? ?? const []).isNotEmpty ||
         (previo['podio'] as List? ?? const []).isNotEmpty;
 
-    if (yaEnviado && !_editando) {
+    if (yaEnviado && !_editando && !soloActa) {
       return ListView(padding: const EdgeInsets.all(24), children: [
         Icon(Icons.check_circle, size: 64, color: AppColores.of(context).exito),
         const SizedBox(height: 12),
@@ -483,7 +506,16 @@ class _PostPartidoTabState extends ConsumerState<PostPartidoTab> {
         child: ListView(padding: const EdgeInsets.fromLTRB(16, 12, 16, 24), children: [
           const AvisoGuia('post_partido'),
           // 0063: participación transparente
-          ParticipacionParte(partidoId: widget.partido.id),
+          if (!soloActa) ParticipacionParte(partidoId: widget.partido.id),
+          if (soloActa)
+            Card(
+              color: cs.secondaryContainer,
+              child: const ListTile(
+                leading: Icon(Icons.assignment_late_outlined),
+                title: Tx('La votación ha terminado'),
+                subtitle: Tx('Solo falta el acta: al enviarla se reparten los puntos.'),
+              ),
+            ),
           Row(children: [
             Icon(Icons.timer_outlined, size: 18, color: cs.onSurfaceVariant),
             const SizedBox(width: 6),
@@ -505,7 +537,9 @@ class _PostPartidoTabState extends ConsumerState<PostPartidoTab> {
                     : 'El resultado y los goles los ponen los capitanes'),
                 subtitle: Tx(widget.mi.liga.votaSoloMejor
                     ? 'Tú solo votas al mejor del partido.'
-                    : 'Tú solo pones las notas de tus compañeros.'),
+                    : esPodio
+                        ? 'Tú solo eliges a los tres mejores.'
+                        : 'Tú solo pones las notas de tus compañeros.'),
               ),
             ),
           if (hagoActa) ...[
@@ -623,10 +657,18 @@ class _PostPartidoTabState extends ConsumerState<PostPartidoTab> {
           ],
 
           // ───── 3. Podio (modo Top 3): solo quien jugó
-          // 0097: solo el mejor del partido, a un toque (sin 2.º ni 3.º)
-          if (asisto && esPodio && widget.mi.liga.soloMejor) ...[
-            _Titulo(hagoActa ? '3' : '1', '¿Quién fue el mejor?'),
-            Text(tr('Un voto. No puedes votarte. El más votado es el MVP.'),
+          // 0097: solo el mejor, a un toque. 0131: los tres mejores, igual: se tocan por orden y se quitan tocándolos otra vez
+          if (asisto && esPodio) ...[
+            _Titulo(hagoActa ? '3' : '1', widget.mi.liga.soloMejor ? '¿Quién fue el mejor?' : 'Los 3 mejores del partido',
+                ayuda: widget.mi.liga.soloMejor ? null : Ayuda.podio),
+            Text(
+                widget.mi.liga.soloMejor
+                    ? tr('Un voto. No puedes votarte. El más votado es el MVP.')
+                    : trf('Tócalos por orden: 1.º = {a} pts, 2.º = {b}, 3.º = {c}. El que más sume es el MVP.', {
+                        'a': widget.mi.liga.puntosPodio[0],
+                        'b': widget.mi.liga.puntosPodio[1],
+                        'c': widget.mi.liga.puntosPodio[2],
+                      }),
                 style: t.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
             const SizedBox(height: 12),
             GridView.count(
@@ -639,16 +681,13 @@ class _PostPartidoTabState extends ConsumerState<PostPartidoTab> {
               children: [
                 for (final a in companeros)
                   Builder(builder: (context) {
-                    final sel = b.podio[0] == a.miembroId;
+                    final puesto = b.podio.indexOf(a.miembroId);
+                    final sel = puesto >= 0;
                     return InkWell(
                       borderRadius: BorderRadius.circular(18),
                       onTap: () {
                         HapticFeedback.selectionClick();
-                        setState(() {
-                          b.podio[0] = sel ? null : a.miembroId;
-                          b.podio[1] = null;
-                          b.podio[2] = null;
-                        });
+                        setState(() => tocarPodio(b.podio, a.miembroId, widget.mi.liga.soloMejor ? 1 : 3));
                       },
                       child: AnimatedContainer(
                         duration: const Duration(milliseconds: 180),
@@ -669,53 +708,17 @@ class _PostPartidoTabState extends ConsumerState<PostPartidoTab> {
                               overflow: TextOverflow.ellipsis,
                               style: t.labelLarge?.copyWith(
                                   color: sel ? cs.onPrimary : null, fontWeight: sel ? FontWeight.w800 : null)),
-                          if (sel) Icon(Icons.star_rounded, size: 18, color: cs.onPrimary),
+                          if (sel)
+                            widget.mi.liga.soloMejor
+                                ? Icon(Icons.star_rounded, size: 18, color: cs.onPrimary)
+                                : Text(ordinal(puesto + 1),
+                                    style: t.titleSmall?.copyWith(color: cs.onPrimary, fontWeight: FontWeight.w900)),
                         ]),
                       ),
                     );
                   }),
               ],
             ),
-          ],
-          if (asisto && esPodio && !widget.mi.liga.soloMejor) ...[
-            _Titulo(hagoActa ? '3' : '1', 'Los 3 mejores del partido', ayuda: Ayuda.podio),
-            Text(
-              trf('Elige por orden. 1.º = {a} pts, 2.º = {b}, 3.º = {c}. No puedes votarte. El que más sume es el MVP.', {
-                'a': widget.mi.liga.puntosPodio[0],
-                'b': widget.mi.liga.puntosPodio[1],
-                'c': widget.mi.liga.puntosPodio[2],
-              }),
-              style: t.bodySmall?.copyWith(color: cs.onSurfaceVariant),
-            ),
-            const SizedBox(height: 8),
-            for (var i = 0; i < 3; i++)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: DropdownButtonFormField<String?>(
-                  key: ValueKey('podio-${i}-${b.podio[i]}'),
-                  value: b.podio[i],
-                  isExpanded: true,
-                  decoration: InputDecoration(
-                    labelText: ['🥇 1.º mejor', '🥈 2.º mejor', '🥉 3.º mejor'].map(tr).toList()[i],
-                    border: const OutlineInputBorder(),
-                  ),
-                  items: [
-                    DropdownMenuItem<String?>(value: null, child: Tx('— Sin elegir —')),
-                    for (final a in companeros)
-                      if (b.podio[i] == a.miembroId || !b.podio.contains(a.miembroId))
-                        DropdownMenuItem<String?>(
-                          value: a.miembroId,
-                          child: Row(children: [
-                            AvatarMiembro(miembros[a.miembroId], radio: 12),
-                            const SizedBox(width: 8),
-                            Expanded(child: Text(miembros[a.miembroId]?.nombre ?? '…', overflow: TextOverflow.ellipsis)),
-                            PuntoEquipo(a.equipo!),
-                          ]),
-                        ),
-                  ],
-                  onChanged: (v) => setState(() => b.podio[i] = v),
-                ),
-              ),
           ],
 
           // ───── 3. Notas (solo quien jugó)
