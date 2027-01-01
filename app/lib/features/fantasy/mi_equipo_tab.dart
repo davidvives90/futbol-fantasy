@@ -9,7 +9,6 @@ import '../../data/models_fantasy.dart';
 import '../../data/providers.dart';
 import 'mi_alineacion.dart';
 import 'fantasy_providers.dart';
-import 'widgets_fantasy.dart';
 import '../../data/repos/fantasy_repo.dart';
 import '../../core/supabase.dart';
 import '../../core/graficas.dart';

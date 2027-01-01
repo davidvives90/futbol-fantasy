@@ -10,7 +10,7 @@ import '../../core/deportes.dart';
 import '../../core/idioma.dart';
 import '../../core/info.dart';
 import '../../core/theme.dart';
-import '../../core/ui.dart';
+import '../../core/ui.dart' hide mostrarAyuda;
 import '../../core/utils.dart';
 import '../../data/models.dart';
 import '../../data/models_fantasy.dart';
