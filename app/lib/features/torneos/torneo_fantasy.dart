@@ -103,8 +103,8 @@ class _TorneoFantasyTabState extends ConsumerState<TorneoFantasyTab> {
                 padding: const EdgeInsets.all(16),
                 child: Row(children: [
                   _Dato(valor: '$misPuntos', texto: tr('Puntos')),
-                  _Dato(valor: puestoGrupo < 0 ? '–' : '${puestoGrupo + 1}.º', texto: tr('En tu equipo')),
-                  _Dato(valor: yo < 0 ? '–' : '${yo + 1}.º', texto: trf('De {n} en total', {'n': ranking.length})),
+                  _Dato(valor: puestoGrupo < 0 ? '–' : ordinal(puestoGrupo + 1), texto: tr('En tu equipo')),
+                  _Dato(valor: yo < 0 ? '–' : ordinal(yo + 1), texto: trf('De {n} en total', {'n': ranking.length})),
                 ]),
               ),
             ),

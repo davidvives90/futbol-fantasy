@@ -23,6 +23,15 @@ String idiomaActual = 'es';
 /// «1 jugador», «3 jugadores».
 String plural(num n, String uno, String varios) => trf(n == 1 ? uno : varios, {'n': n});
 
+/// «1.º» en español y gallego, «1st» en inglés y «1.» en los demás.
+String ordinal(int n) {
+  if (idiomaActual == 'es' || idiomaActual == 'gl') return '$n.º';
+  if (idiomaActual != 'en') return '$n.';
+  final d = n % 100;
+  if (d > 10 && d < 14) return '${n}th';
+  return '$n${const {1: 'st', 2: 'nd', 3: 'rd'}[n % 10] ?? 'th'}';
+}
+
 /// Número con decimales como se escribe en el idioma elegido: 9,3 (9.3 en inglés).
 String decimal(num v, [int decimales = 1]) {
   final x = v.toStringAsFixed(decimales);
