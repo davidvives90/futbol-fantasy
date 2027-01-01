@@ -1,6 +1,5 @@
-# Rutas que deben servir una página concreta
+# Cloudflare Pages: la ruta de destino va sin index.html y sin comodín, o la regla se ignora por «bucle infinito»
 /privacidad.html   /privacidad          301
-/i/*               /i/index.html        200
-/v/*               /v/index.html        200
-/t/*               /t/index.html        200
-/app/*             /app/index.html      200
+/i/:codigo         /i/                  200
+/v/:codigo         /v/                  200
+/t/:codigo         /t/                  200

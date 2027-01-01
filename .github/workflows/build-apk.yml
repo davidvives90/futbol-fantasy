@@ -330,6 +330,18 @@ jobs:
           npx --yes wrangler@4 pages project create pachanga-fantasy --production-branch main 2>&1 | tail -2 || true
           npx --yes wrangler@4 pages deploy ../sitio --project-name pachanga-fantasy --branch main \
             --commit-message "Versión ${{ github.run_number }}" --commit-dirty=true
+          # Los enlaces que se comparten tienen que abrir de verdad (fallaron en silencio al pasar a Cloudflare)
+          sleep 20; mal=0
+          for u in "i/ABC123|inv_web" "v/PRUEBA|votar_t" "t/prueba|ver-torneo" "app/|flutter" "privacidad|Privacidad\|privacidad"; do
+            ruta="${u%%|*}"; texto="${u#*|}"; ok=no
+            for n in 1 2 3; do
+              cod=$(curl -sL -o /tmp/pag -w '%{http_code}' "https://www.pachangafantasy.com/$ruta")
+              if [ "$cod" = 200 ] && grep -q "$texto" /tmp/pag; then ok=si; break; fi
+              sleep 15
+            done
+            echo "$ruta → $cod $ok"; [ $ok = si ] || { echo "::error::No abre https://www.pachangafantasy.com/$ruta ($cod)"; mal=1; }
+          done
+          echo "ENLACES_MAL=$mal" >> "$GITHUB_ENV"
 
       - name: Publicar en GitHub Pages
         uses: peaceiris/actions-gh-pages@v4
@@ -339,3 +351,7 @@ jobs:
           publish_branch: gh-pages
           force_orphan: true
           commit_message: Web ${{ github.sha }}
+
+      - name: Aviso si algún enlace no abre
+        if: env.ENLACES_MAL == '1'
+        run: echo "::error::Hay enlaces públicos que no abren (ver el paso de Cloudflare)"; exit 1
