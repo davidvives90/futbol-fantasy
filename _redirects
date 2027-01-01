@@ -1,0 +1,6 @@
+# Cloudflare Pages: la ruta de destino va sin index.html y sin comodín, o la regla se ignora por «bucle infinito»
+/privacidad.html   /privacidad          301
+/i/:codigo         /i/                  200
+/v/:codigo         /v/                  200
+/t/:codigo         /t/                  200
+/l/:codigo         /l/                  200

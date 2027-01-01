@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pachanga Fantasy</title>
+  <meta name="robots" content="noindex">
+  <meta property="og:title" content="Únete a una liga">
+  <meta property="og:description" content="Te han invitado a jugar. Toca para entrar en la liga.">
+  <meta property="og:image" content="https://www.pachangafantasy.com/logo.png">
+  <meta property="og:site_name" content="Pachanga Fantasy">
+  <link rel="icon" type="image/png" href="/favicon.png">
+  <link rel="stylesheet" href="/estilos.css">
+  <script src="/i18n.js"></script>
+</head>
+<body>
+<header class="barra">
+  <div class="contenedor">
+    <a class="marca" href="/"><img src="/logo.png" alt="">Pachanga Fantasy</a>
+    <nav>
+      <a href="/#que-hace" data-t="nav_funciones">Qué hace</a>
+      <a href="/#como" data-t="nav_como">Cómo funciona</a>
+    </nav>
+    <label class="selector-idioma"><svg class="ic-peq" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></svg><select id="idioma" aria-label="Idioma / Language"></select></label>
+    <a class="boton rojo peq" href="/app/" data-t="entrar">Entrar</a>
+  </div>
+</header>
+<section class="heroe simple">
+  <div class="contenedor">
+    <div>
+      <h1 id="titulo" data-t="inv_t">¡Te han invitado a una liga!</h1>
+      <p class="entradilla" id="sub"></p>
+      <div id="opciones">
+        <div class="botones">
+          <a class="boton blanco" id="web" data-t="inv_entrar">Entrar en la liga</a>
+          <a class="boton oro" id="bajar" href="https://github.com/davidvives90/futbol-fantasy/releases/latest" data-t="inv_bajar">Descargar la app para Android</a>
+        </div>
+        <p class="nota-iphone" data-t="inv_nota">Si no tienes cuenta, se crea en un momento y la invitación se guarda.</p>
+        <p class="nota-iphone" id="tengo"><a style="color:#fff" id="app" data-t="inv_yaapp">Ya tengo la app: abrirla</a></p>
+        <p class="nota-iphone"><span data-th="inv_codigo"></span> <code id="codigo" style="background:#fff;color:#7A0A1C;padding:3px 10px;border-radius:8px"></code></p>
+      </div>
+    </div>
+  </div>
+</section>
+<script>
+  // /i/<código> → a qué liga te invitan, y de ahí a la app web (/app/#/unirse) o a la de Android
+  (function () {
+    var API = 'https://wyybdsxnmxgfntyrzjmq.supabase.co/rest/v1/rpc/invitacion_publica', CLAVE = 'sb_publishable_nbc_WP9tz7KfkMSKioXptg_QQNtjTlu';
+    var $ = function (x) { return document.getElementById(x); };
+    var token = decodeURIComponent((location.pathname.split('/')[2] || new URLSearchParams(location.search).get('c') || '').trim());
+    // 0084: el código corto de un jugador (7 caracteres) entra sin contraseña
+    if (/^[A-Za-z0-9]{7}$/.test(token)) { location.replace('/app/#/entrar?c=' + encodeURIComponent(token.toUpperCase())); return; }
+    $('codigo').textContent = token || '—';
+    $('web').href = '/app/#/unirse?codigo=' + encodeURIComponent(token);
+    $('app').href = 'io.futbolfantasy://invite/' + encodeURIComponent(token);
+    var android = /Android/i.test(navigator.userAgent);
+    $('tengo').hidden = !android; $('bajar').hidden = !android;
+    var liga = null, caducado = false;
+    function pintar() {
+      if (caducado) { $('titulo').textContent = pfT('inv_cad_t'); $('sub').textContent = pfT('inv_cad_d'); $('opciones').hidden = true; return; }
+      if (!liga) return;
+      $('titulo').textContent = pfT('inv_liga').replace('{l}', liga.liga);
+      var x = [liga.deporte === 'Fútbol' ? (liga.modalidad === 'sala' ? 'Fútbol sala ' + liga.por_equipo + ' × ' + liga.por_equipo : 'Fútbol ' + liga.por_equipo) : liga.deporte];
+      if (liga.proximo) x.push(new Date(liga.proximo).toLocaleString(document.documentElement.lang || 'es', { weekday: 'long', hour: '2-digit', minute: '2-digit' }));
+      if (liga.jugadores > 1) x.push(pfT('inv_jug').replace('{n}', liga.jugadores));
+      $('sub').textContent = x.join(' · ');
+    }
+    document.addEventListener('pf-idioma', pintar);
+    if (!token) { caducado = true; pintar(); return; }
+    // Los enlaces largos de antes no dicen la liga: se entra igual
+    if (token.length > 12) return;
+    fetch(API, { method: 'POST', headers: { apikey: CLAVE, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_codigo: token }) })
+      .then(function (r) { return r.ok ? r.json() : Promise.reject(); })
+      .then(function (r) { if (r) liga = r; else caducado = true; pintar(); })
+      .catch(function () { /* sin conexión con el servidor: se entra igual con el botón */ });
+  })();
+</script>
+<footer>
+  <div class="contenedor">
+    <span>© 2026 Pachanga Fantasy</span>
+    <a href="/privacidad" data-t="pie_priv">Política de privacidad</a>
+    <a href="/condiciones" data-t="pie_cond">Condiciones del servicio</a>
+    <a href="/borrar-cuenta" data-t="pie_borrar">Borrar tu cuenta</a>
+    <a href="mailto:hola@pachangafantasy.com" data-t="pie_contacto">Contacto</a>
+  </div>
+</footer>
+</body>
+</html>
